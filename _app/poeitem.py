@@ -44,7 +44,7 @@ SLOT_FOR_CLASS = {
     "Quivers": "offhand", "Life Flasks": "flask", "Mana Flasks": "flask", "Charms": "charm",
 }
 TWO_HANDED = {"Staves", "Quarterstaves", "Bows", "Crossbows", "Talismans", "Traps", "Two Hand Maces", "Two Hand Swords", "Two Hand Axes"}
-PAIRS = {"One Hand Maces", "One Hand Swords", "One Hand Axes", "Daggers"}  # two of the same kind can be used at once, other weapons cannot
+PAIRS = {"One Hand Maces", "One Hand Swords", "One Hand Axes", "Daggers", "Claws", "Flails"}  # two of them can be used at once, also two different ones. A spear only goes into the main hand (as in Path of Building 2)
 IN_ONE_HAND = {"Two Hand Maces", "Two Hand Swords", "Two Hand Axes"}  # with Giant’s Blood
 CASTER = {"Staves", "Wands", "Sceptres"}  # all other weapons are martial weapons
 _WEAPON_WORDS = ("Staves", "Wands", "Sceptres", "Quarterstaves", "Bows", "Crossbows", "Talismans", "Spears",
@@ -504,8 +504,7 @@ def in_set(equip: dict, n: int) -> dict:
 def with_item(now: dict, slot: str, item: dict) -> dict:
     """The gear with this item. The offhand is taken off if there is no place for it next to the new weapon."""
     new = {**now, slot: item}
-    off = new.get("offhand")
-    if slot == "weapon" and off and (item["class"] != "Bows" if off["class"] == "Quivers" else two_handed(item, new)):
+    if slot == "weapon" and new.get("offhand") and not together(item, new["offhand"], new):
         new["offhand"] = None
     return new
 
@@ -519,20 +518,36 @@ def two_handed(item: dict | None, equip: dict) -> bool:
     return not ("Giant's Blood" in allocated() or helmet and "in one hand" in helmet.get("text", ""))
 
 
+def beside_two_handed(main: dict, off: dict) -> bool:
+    """Three passives allow something in the other hand next to a weapon that needs both."""
+    names, cl = allocated(), off["class"]
+    return (main["class"] == "Bows" and cl == "Wands" and "Arcane Archery" in names
+            or main["class"] == "Talismans" and cl == "Sceptres" and off["rarity"] != "Unique" and "Lord of the Wilds" in names
+            or main["class"] == "Staves" and cl == "Foci" and "Instruments of Power" in names)
+
+
+def together(main: dict, off: dict, equip: dict) -> bool:
+    """Whether what is in the other hand can stay there next to this weapon."""
+    if off["class"] == "Quivers":
+        return main["class"] == "Bows"
+    return not two_handed(main, equip) or beside_two_handed(main, off)
+
+
 def hands(item: dict, equip: dict, swap: bool = False) -> list[str]:
     """In which hand of this set the item can go, next to what is in the other one. swap: a second weapon can also replace a shield or a focus."""
     cl, main, off = item["class"], equip.get("weapon"), equip.get("offhand")
     if slot_type(cl) == "offhand":
-        return ["offhand"] if cl == "Quivers" and (not main or main["class"] == "Bows") or cl != "Quivers" and not two_handed(main, equip) else []
+        return ["offhand"] if not main or together(main, item, equip) else []
     if two_handed(item, equip):
         return ["weapon"]
+    if main and beside_two_handed(main, item):
+        return ["offhand", "weapon"] if swap else ["offhand"]
     second = main and not two_handed(main, equip) and (not off or swap or slot_type(off["class"]) == "weapon")
     if cl == "Sceptres":  # in either hand, but not in both
         if swap and second and main["class"] != "Sceptres":
             return ["offhand"] if off and off["class"] == "Sceptres" else ["offhand", "weapon"]
         return ["weapon"] if not second or main["class"] == "Sceptres" else ["offhand"] if off else ["offhand", "weapon"]
-    pair = lambda a, b: a == b or {a, b} <= IN_ONE_HAND | PAIRS and a.split()[-1] == b.split()[-1]  # noqa: E731 - with Giant’s Blood also one- with two-handed
-    return ["weapon", "offhand"] if second and cl in PAIRS | IN_ONE_HAND and pair(cl, main["class"]) else ["weapon"]
+    return ["weapon", "offhand"] if second and cl in PAIRS | IN_ONE_HAND and main["class"] in PAIRS | IN_ONE_HAND | {"Spears"} else ["weapon"]  # with Giant’s Blood also one- with two-handed
 
 
 TWO_HANDED_WORN, NO_BOW = "Not possible: your weapon is two-handed.", "Quiver: only usable with a bow."
@@ -990,7 +1005,7 @@ def pairs(item: dict, equip: dict, char: dict, others: list[tuple[dict, str]], m
 
     None if the item has nothing to do with this, an empty list if there is no partner for it."""
     relevant, off_type = set(char.get("relevant_weapons", [])), slot_type(item["class"]) == "offhand"
-    sets = [n for n in sets_in_use(equip) if two_handed(in_set(equip, n).get("weapon"), in_set(equip, n))]
+    sets = [n for n in sets_in_use(equip) if two_handed(w := in_set(equip, n).get("weapon"), in_set(equip, n)) and not beside_two_handed(w, item)]
     if not sets or item["class"] == "Quivers" or not off_type and (slot_type(item["class"]) != "weapon" or two_handed(item, equip) or relevant and item["class"] not in relevant):
         return None
     out = []

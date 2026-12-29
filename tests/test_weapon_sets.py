@@ -34,12 +34,30 @@ class Sets(unittest.TestCase):
         self.assertEqual(self.where(item("Staves"), weapon=item("Staves")), (["weapon"], ["weapon2"]))
         self.assertEqual(self.where(item("Targes"), weapon=item("Maces", "M"), offhand=item("Targes"))[0], ["offhand"])
 
-    def test_two_weapons_of_the_same_kind(self):
+    def test_two_weapons_at_once(self):
         self.assertEqual(self.where(item(SWORD), weapon=item(SWORD), offhand=item(SWORD))[0], ["weapon", "offhand"])
         self.assertEqual(self.where(item(SWORD), weapon=item(SWORD))[0], ["weapon", "offhand"])  # the other hand is empty
         self.assertEqual(self.where(item(SWORD), weapon=item(SWORD), offhand=item("Targes"))[0], ["weapon"])
-        self.assertEqual(self.where(item("Daggers"), weapon=item(SWORD))[0], ["weapon"])
-        self.assertEqual(self.where(item("Spears"), weapon=item("Spears"))[0], ["weapon"])  # these cannot be used in pairs
+        self.assertEqual(self.where(item("Daggers"), weapon=item(SWORD))[0], ["weapon", "offhand"], "they can be different ones")
+        self.assertEqual(self.where(item("Flails"), weapon=item("Spears"))[0], ["weapon", "offhand"])
+        self.assertEqual(self.where(item("Spears"), weapon=item("Spears"))[0], ["weapon"])  # these only go into the main hand
+        self.assertEqual(self.where(item(SWORD), weapon=item("Wands"))[0], ["weapon"])
+        self.assertEqual(self.where(item(SWORD), weapon=item(MACE2))[0], ["weapon"])
+        self.assertEqual(self.where(item(SWORD), ["Giant's Blood"], weapon=item(MACE2))[0], ["weapon", "offhand"])
+
+    def test_passives_that_allow_something_next_to_a_two_handed_weapon(self):
+        """The app said “Not possible”, although the passive allows exactly this."""
+        for name, main, off in (("Arcane Archery", BOW, "Wands"), ("Lord of the Wilds", "Talismans", "Sceptres"), ("Instruments of Power", "Staves", "Foci")):
+            for have in (True, False):
+                with self.subTest(name, have=have), mock.patch.object(poeitem, "allocated", lambda: {name} if have else set()):
+                    worn, new = {"weapon": item(main)}, item(off)
+                    self.assertEqual(poeitem.hands(new, worn), ["offhand"] if have else [] if off == "Foci" else ["weapon"])
+                    self.assertEqual(bool(poeitem.no_place(new, worn, 1, "offhand")), off == "Foci" and not have)
+                    kept = poeitem.with_item({"weapon": item("Wands"), "offhand": new}, "weapon", item(main))["offhand"]
+                    self.assertEqual(kept is new, have, "it stays in the other hand")
+        with mock.patch.object(poeitem, "allocated", lambda: {"Lord of the Wilds", "Arcane Archery"}):
+            self.assertEqual(poeitem.hands({**item("Sceptres"), "rarity": "Unique"}, {"weapon": item("Talismans")}), ["weapon"], "only one that is not unique")
+            self.assertEqual(poeitem.hands(item("Quivers"), {"weapon": item(BOW)}), ["offhand"], "and a quiver as before")
 
     def test_sceptres_go_into_either_hand_but_not_into_both(self):
         self.assertEqual(self.where(item("Sceptres"), weapon=item("Wands"), offhand=item("Sceptres"))[0], ["offhand"])

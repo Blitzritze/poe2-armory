@@ -1834,7 +1834,7 @@ def empty_other_hand(slot: str) -> list[tuple[str, str]]:
         if slot == hand:
             gear = poeitem.in_set(read_gear()[0], n)
             main, off = gear.get("weapon"), gear.get("offhand")
-            if main and off and (main["class"] != "Bows" if off["class"] == "Quivers" else poeitem.two_handed(main, gear)):
+            if main and off and not poeitem.together(main, off, gear):
                 old = set_slot(other, "")
                 return [(other, old)] if old else []
     return []
