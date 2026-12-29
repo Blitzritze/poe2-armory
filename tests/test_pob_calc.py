@@ -682,6 +682,32 @@ class Calculating(unittest.TestCase):
                     effect = server.pob_effect(known, after, only)
                     self.assertEqual([d["key"] for d in effect["defence"]], ["physical"] if "7" in what[1] else [], (what, only))
 
+    def test_a_weapon_for_the_empty_first_set(self):
+        """It was compared with bare hands: every skill “works with this weapon”. The Character tab shows the numbers of the second set."""
+        better, real = STAFF.replace("30(26-34)%", "34(26-34)%"), self.process.ask
+
+        def ask(p, command, *arguments):
+            r = real(p, command, *arguments)
+            if command == "skills" and arguments[0] == 1:
+                r = {**r, "skills": [{**x, "off": not p.new, "AverageDamage": 200} for x in r["skills"]]}
+            if command == "load":
+                p.new = "34(26-34)%" in arguments[0]
+            stats = {"PhysicalMaximumHitTaken": 1200 if command == "load" and p.new else 1000 if command == "nodes" and arguments[0] == 2 else 500}
+            return {**r, "stats": {**r["stats"], **stats}} if "stats" in r else r
+        self.process.new = False
+        with mock.patch.object(self.process, "ask", ask):
+            a = self.asked({"weapon2": STAFF})
+            known = self.until(lambda: self.c.character(a))
+            self.assertEqual((known["problems"], list(known["sets"])), ([], [2]))
+            r = self.until(lambda: self.c.item(a, "weapon", better, {"weapon2": STAFF, "weapon": better}))
+            self.assertEqual((r["against"], any("works" in s for s in r["skills"])), (2, False))
+            self.assertEqual([(d["key"], d["before"], d["after"]) for d in r["defence"] if d["key"] == "physical"], [("physical", 1000, 1200)])
+        self.c.stop()
+        a = self.asked({"weapon": STAFF, "weapon2": STAFF})
+        self.assertNotIn("against", self.until(lambda: self.c.item(a, "weapon", better, {"weapon": better, "weapon2": STAFF})))
+        text = server.pob_text({"variants": [{"slot_label": "Weapon", "pob": {"skills": [], "defence": [], "not_counted": [], "against": 2}}]})
+        self.assertIn("compared with the weapons of set 2", text)
+
     def test_an_item_for_the_second_set_if_it_is_the_only_one(self):
         """What it does for the largest hits, as for a character with the same weapons in the first set. With weapons in both sets the hits are those of the first one."""
         better, real = STAFF.replace("30(26-34)%", "34(26-34)%"), self.process.ask

@@ -1596,7 +1596,8 @@
     "Start anyway": "เริ่มเลย",
     "The app is loading the passive tree and the data of the game. The tour begins by itself.": "แอปกำลังโหลดตารางพาสซีฟและข้อมูลเกม ทัวร์จะเริ่มเอง",
     "your level {0} stays": "เลเวล {0} ของคุณคงเดิม",
-    "Cannot be compared": "เปรียบเทียบไม่ได้"
+    "Cannot be compared": "เปรียบเทียบไม่ได้",
+    "Your first weapon set is empty, so this is compared with set {0}.": "ชุดอาวุธแรกของคุณว่างอยู่ จึงเทียบกับชุดที่ {0}"
   },
   "server": {
     "Texts of your game": "ข้อความของเกม",

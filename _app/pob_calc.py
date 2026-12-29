@@ -780,14 +780,17 @@ class Calculator:
             self._load(folder, build(c, gear, enemy))
             return {"nodes": lambda x: self._nodes(asked, known, x), "supports": lambda x: self._supports(known, *x), "like": lambda x: self._like(known, *x)}[what[0]](what[1])
         slot, text = what
-        sets, number = known["sets"], next((n for n, pair in poeitem.WEAPON_SETS.items() if slot in pair), None)
+        sets, number, against = known["sets"], next((n for n, pair in poeitem.WEAPON_SETS.items() if slot in pair), None), None
         if number:  # another weapon can also change the offhand and the set, so it is loaded like a character of its own
             answer = self._load(folder, build(c, new_gear or {**gear, slot: text}, enemy))
             item = answer["items"].get(SLOTS[slot])
             after = {number: self.process.ask("skills", number)["skills"]}
             before = {number: sets.get(number) or known["empty"]}
             stats = (known["stats"], answer["stats"]) if number == 1 else ({}, {})
-            if number == next(iter(sets)) != 1:  # the first set is empty, so Life and defences are those of this one
+            if number == 1 and 1 not in sets:  # empty so far. The page shows the numbers of another set, and nobody fights with bare hands
+                against = next(iter(sets))
+                before, stats = {1: sets[against]}, (stats_of(known), answer["stats"])
+            elif number == next(iter(sets)) != 1:  # the first set is empty, so Life and defences are those of this one
                 stats = stats_of(known), self.process.ask("nodes", number, "")["stats"]
             skills = skill_changes(before, after, number)
         else:
@@ -801,7 +804,7 @@ class Calculator:
             stats, skills = (stats_of(known), after), skill_changes(sets, {n: a["skills"] for n, a in answers.items()})
         if bad := item_problems(text, item):
             return {"unknown": bad}
-        return {"skills": skills, "defence": defence_changes(*stats), "not_counted": not_counted(text, item)}
+        return {"skills": skills, "defence": defence_changes(*stats), "not_counted": not_counted(text, item), **({"against": against} if against else {})}
 
     def _nodes(self, asked: Asked, known: dict, ids: tuple[str, ...]) -> dict:
         """ids: “123”, “-123” to take it away, “123:2” if it only counts in weapon set 2. An aura of set 2 with it is there in the other sets as well, and one of set 1 does not get it."""

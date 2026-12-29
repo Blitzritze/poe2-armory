@@ -4867,6 +4867,7 @@ def pob_text(comparison: dict) -> str:
             parts.append("damage of the skills unchanged")
         parts += [f"largest {d['key']} hit survived {d['before'] or 'immune'} → {d['after'] or 'immune'}" for d in p["defence"]]
         parts += [f"not counted: {'; '.join(p['not_counted'])}"] if p["not_counted"] else []
+        parts += [f"weapon set 1 is empty, so this is compared with the weapons of set {p['against']}"] if p.get("against") else []
         lines.append(f"- as {va['slot_label']}: {'; '.join(parts) or 'no change'}")
     enemy = {"None": "normal monsters of the player’s level", "Boss": "a boss", "Pinnacle": "a pinnacle boss"}[pob_settings()["enemy"]]
     return (f"\nCalculated by Path of Building 2, without charges and ailments. Damage as in the skill window of the game, largest hits against {enemy}. Its values for this "

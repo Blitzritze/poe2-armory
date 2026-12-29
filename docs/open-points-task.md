@@ -177,7 +177,7 @@ Keep this table up to date and push it with every group. State: open, done, gone
 | 25. Answer without a verdict | done | | |
 | 29. Lost clicks in crafting | done | | Also for the loot, Kept, “What to look for” and the notables nearby |
 | 32. Rune with two lines | done | | |
-| 35. Empty first weapon set | open | | |
+| 35. Empty first weapon set | done | | |
 | 36. Passives to give up | open | | |
 | 40. Another tier of a support | open | | |
 | 43. “What next?” and ascendancy points | open | | |

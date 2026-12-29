@@ -1597,7 +1597,8 @@
     "Start anyway": "Всё равно начать",
     "The app is loading the passive tree and the data of the game. The tour begins by itself.": "Приложение загружает дерево пассивок и данные игры. Обзор начнётся сам.",
     "your level {0} stays": "твой уровень {0} остаётся",
-    "Cannot be compared": "Сравнить нельзя"
+    "Cannot be compared": "Сравнить нельзя",
+    "Your first weapon set is empty, so this is compared with set {0}.": "Твой первый набор оружия пуст, поэтому сравнение идёт с набором {0}."
   },
   "server": {
     "Texts of your game": "Тексты твоей игры",

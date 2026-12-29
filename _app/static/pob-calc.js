@@ -27,6 +27,7 @@ function pobHtml(p) {
   const hits = p.defence.map(d => pobRow(d.key === 'physical' ? L('Largest physical hit') : L`Largest hit: <span class="e-${d.key}">${ELEM[d.key]}</span>`,
     `<span class="vn">${d.before ?? '∞'} → ${d.after ?? '∞'}</span>${d.percent == null ? '' : ' ' + percentSpan(d.percent)}`));
   return `<div class="pob">${head}<div class="deltas">${rows.join('')}${hits.join('')}</div>` +
+    (p.against ? `<div class="quiet small">${L`Your first weapon set is empty, so this is compared with set ${p.against}.`}</div>` : '') +
     (p.skills.length && !changed.length ? L('<div class="quiet small">The damage of your skills stays the same.</div>') : '') +
     (p.not_counted.length ? `<div class="quiet small">${L`Not counted: ${esc(p.not_counted.map(G).join('; '))}`}</div>` : '') + '</div>';
 }

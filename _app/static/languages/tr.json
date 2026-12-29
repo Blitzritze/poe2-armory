@@ -1597,7 +1597,8 @@
     "Start anyway": "Yine de başlat",
     "The app is loading the passive tree and the data of the game. The tour begins by itself.": "Uygulama pasif ağacını ve oyun verilerini yüklüyor. Tur kendiliğinden başlar.",
     "your level {0} stays": "seviyen {0} olarak kalır",
-    "Cannot be compared": "Karşılaştırılamaz"
+    "Cannot be compared": "Karşılaştırılamaz",
+    "Your first weapon set is empty, so this is compared with set {0}.": "İlk silah setin boş, bu yüzden set {0} ile karşılaştırılıyor."
   },
   "server": {
     "Texts of your game": "Oyununun metinleri",

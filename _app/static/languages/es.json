@@ -1596,7 +1596,8 @@
     "Start anyway": "Empezar de todos modos",
     "The app is loading the passive tree and the data of the game. The tour begins by itself.": "La aplicación está cargando el árbol de pasivas y los datos del juego. El recorrido empieza solo.",
     "your level {0} stays": "tu nivel {0} se mantiene",
-    "Cannot be compared": "No se puede comparar"
+    "Cannot be compared": "No se puede comparar",
+    "Your first weapon set is empty, so this is compared with set {0}.": "Tu primer set de armas está vacío, así que esto se compara con el set {0}."
   },
   "server": {
     "Texts of your game": "Textos de tu juego",

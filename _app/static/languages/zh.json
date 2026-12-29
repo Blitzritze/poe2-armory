@@ -1596,7 +1596,8 @@
     "Start anyway": "仍要開始",
     "The app is loading the passive tree and the data of the game. The tour begins by itself.": "程式正在載入天賦樹和遊戲資料。導覽會自動開始。",
     "your level {0} stays": "你的等級 {0} 保持不變",
-    "Cannot be compared": "無法比較"
+    "Cannot be compared": "無法比較",
+    "Your first weapon set is empty, so this is compared with set {0}.": "你的第 1 套武器是空的，所以這裡是和第 {0} 套比較。"
   },
   "server": {
     "Texts of your game": "遊戲文字",

@@ -1596,7 +1596,8 @@
     "Start anyway": "それでも始める",
     "The app is loading the passive tree and the data of the game. The tour begins by itself.": "パッシブツリーとゲームデータを読み込んでいます。ツアーは自動で始まります。",
     "your level {0} stays": "レベル{0}のまま",
-    "Cannot be compared": "比較できません"
+    "Cannot be compared": "比較できません",
+    "Your first weapon set is empty, so this is compared with set {0}.": "1つ目の武器セットが空なので、セット{0}と比較しています。"
   },
   "server": {
     "Texts of your game": "ゲームのテキスト",
