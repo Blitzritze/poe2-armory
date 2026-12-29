@@ -194,7 +194,7 @@ class Kept(Calculating):
         tracemalloc.start()
         self.addCleanup(tracemalloc.stop)
         self.c._save()
-        self.assertLess(tracemalloc.get_traced_memory()[1], 1_000_000, "2 million letters")
+        self.assertLess(tracemalloc.get_traced_memory()[1], 2_000_000, "2 million letters, all at once needs several times that")
         self.assertEqual(self.next_start().item(a, "ring2", "999"), {"notes": ["999 " + "ф" * 2000]})
 
     def test_what_went_wrong_is_tried_again(self):

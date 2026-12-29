@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 import urllib.error
 import zipfile
@@ -119,7 +120,14 @@ class Installing(unittest.TestCase):
         self.before = self.content()
 
     def tearDown(self):
-        shutil.rmtree(self.dir)
+        until = time.monotonic() + 20
+        while True:
+            try:
+                return shutil.rmtree(self.dir)
+            except PermissionError:  # Windows keeps the folder of a program until it has ended
+                if time.monotonic() > until:
+                    raise
+                time.sleep(.2)
 
     @staticmethod
     def write(p, text):
