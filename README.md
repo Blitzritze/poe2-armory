@@ -361,7 +361,7 @@ Click **Self-test** in the **Settings** tab. It checks the game log, copying ite
 
 If that does not help, click **Copy for a bug report** there and [report the bug](https://github.com/Blitzritze/poe2-armory/issues/new?template=bug.yml). The app takes out names, folders, addresses and keys. You see the text before you copy it.
 
-If the app does not start at all, use **`Start Armory (console).cmd`** to see the messages. Otherwise they are in `_app\armory.log`. Check this file for personal data before you share it, because it contains item and character names and folder paths.
+If the app cannot start, a window says why. **`Start Armory (console).cmd`** shows all messages. Otherwise they are in `_app\armory.log`. Check this file for personal data before you share it, because it contains item and character names and folder paths.
 </details>
 
 ## Built with Claude

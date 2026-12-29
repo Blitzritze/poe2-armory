@@ -30,7 +30,7 @@ Everything the app can do, tab by tab. For installation see the [README](../READ
 
 The tray icon belongs to the overlay. If the overlay is not installed, your browser opens instead. You then quit under **Settings** with **Quit Armory**.
 
-Messages and errors are in `_app\armory.log`. `Start Armory (console).cmd` shows them in a window instead.
+If the app cannot start, a window says why. Messages and errors are in `_app\armory.log`. `Start Armory (console).cmd` shows them in a window instead.
 
 If an older Armory is still running, the new one closes it. After an update the overlay reloads itself, and the browser asks you to reload the page.
 
