@@ -172,11 +172,11 @@ def write(p: Path, text: str) -> None:
 def append(p: Path, text: str, newline: str | None = "") -> None:
     """Adds something at the end. A file that an editor has saved as UTF-16 becomes UTF-8 first, otherwise nobody could read the rest.
     If its last line is not complete, the new text gets a line of its own: otherwise it would belong to the entry before. If the disk is full, nothing half stays behind."""
-    if p.exists() and p.read_bytes()[:2] in translation.UTF16:
+    if translation.exists(p) and translation.read_bytes(p)[:2] in translation.UTF16:
         write(p, read(p))
-    old = p.read_bytes() if p.exists() else b""
+    old = translation.read_bytes(p) if translation.exists(p) else b""
     try:
-        with open(p, "a", encoding="utf-8", newline=newline) as f:
+        with translation.patiently(lambda: open(p, "a", encoding="utf-8", newline=newline)) as f:
             f.write("\n" * (old[-1:] not in (b"", b"\n")) + text)
     except OSError:
         if p.exists():
@@ -1368,7 +1368,7 @@ def search_words(code: str | None = None) -> search_builder.Words:
     if code != "en" and not d:
         raise RuntimeError("The texts of the game in your language are not loaded yet. Please try again in a moment.")
     gems = gamedata.DIR / "names.json"  # comes with the first build that is read in
-    key = (code, id(d), len(d.data["mods"]) if d else 0, gamedata.data().get("loaded"), gems.stat().st_mtime_ns if gems.exists() else 0)
+    key = (code, id(d), len(d.data["mods"]) if d else 0, gamedata.data().get("loaded"), translation.stat(gems).st_mtime_ns if translation.exists(gems) else 0)
     if _SEARCH_WORDS["key"] != key:
         _SEARCH_WORDS.update(key=key, words=search_builder.Words(d))
     return _SEARCH_WORDS["words"]
@@ -2082,7 +2082,7 @@ def allocated_names() -> frozenset:
     """Names of the allocated notables and keystones. Some of them change which weapons you can use."""
     try:
         path = C.tree
-        saved, (of, names) = path.stat().st_mtime_ns, _ALLOCATED.get(path, (None, frozenset()))
+        saved, (of, names) = translation.stat(path).st_mtime_ns, _ALLOCATED.get(path, (None, frozenset()))
         if of != saved and (tree.DIR / "compact.json").exists():
             nodes = tree.compact()["nodes"]
             names = frozenset(nodes[k]["n"] for k in tree.read(path)["current"]["nodes"] if nodes[k]["t"] in ("notable", "keystone"))
@@ -4331,8 +4331,8 @@ class all_or_nothing:
         try:
             for p, copy in self.copies.items():
                 copy.unlink(missing_ok=True)
-                if p.exists():
-                    shutil.copy2(p, copy)
+                if translation.exists(p):
+                    translation.patiently(shutil.copy2, p, copy)
         except OSError:
             self._remove(self.copies.values())
             raise
@@ -4343,8 +4343,8 @@ class all_or_nothing:
             try:
                 if kind and not copy.exists():
                     p.unlink(missing_ok=True)
-                elif kind and (not p.exists() or p.read_bytes() != copy.read_bytes()):
-                    os.replace(copy, p)
+                elif kind and (not translation.exists(p) or translation.read_bytes(p) != copy.read_bytes()):
+                    translation.patiently(os.replace, copy, p)
                 done.append(copy)
             except OSError as e:
                 kept = p.with_name(f"{p.name}.{datetime.now():%Y-%m-%d_%H%M%S}.old")
@@ -5285,7 +5285,7 @@ def preload_key() -> tuple:
     asked = pob_ready()
     files = (C.gear, C.drops, C.kept, C.stash, C.skills, C.tree, C.guide_gems, tree.DIR / "compact.json", gamedata.DIR / "mods.json", gamedata.DIR / "supports.json")
     char = read_char()
-    return (C.dir, language_of_game(), char.get("class"), char.get("act"), asked.key if asked else None, *(p.stat().st_mtime_ns if p.exists() else 0 for p in files))
+    return (C.dir, language_of_game(), char.get("class"), char.get("act"), asked.key if asked else None, *(translation.stat(p).st_mtime_ns if translation.exists(p) else 0 for p in files))
 
 
 STUCK_S = 60
@@ -6292,7 +6292,7 @@ def as_they_are(*files: Path) -> str:
     parts = []
     for p in files:
         try:
-            st = p.stat()
+            st = translation.stat(p)
             parts.append(f"{st.st_size}-{st.st_mtime_ns}")
         except FileNotFoundError:
             parts.append("empty")
