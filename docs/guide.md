@@ -376,7 +376,7 @@ Click a node to see the way there and what it costs. Questions of the app, for e
 How your tree gets into the app:
 
 - **From the game log:** **Read from the game log** builds the whole tree from every point the log has for your character. If you like, the app also follows your points while you play. See [below](#points-from-the-game).
-- **Read a screenshot:** open the tree in the game, press `Win+Shift+S`, then click **Screenshot** under **Your tree** and choose the picture. This works with guide screenshots for the target too. It takes about 10 seconds, runs on your PC and needs no AI. Maintain the ascendancy by hand.
+- **Read a screenshot:** open the tree in the game, press `Win+Shift+S`, then click **Screenshot** under **Your tree** and choose the picture. This works with guide screenshots for the target too. It takes about 10 seconds, runs on your PC and needs no AI. Maintain the ascendancy by hand. Nothing should cover the tree: below a tooltip the app can only guess, and it names these passives so that you can check them. A JPEG can lose thin lines.
 - **Read a build file:** fills the target, including the ascendancy. See [Build files](#build-files).
 - **Targets:** one for each act, one final tree and as many of your own as you like. With the automatic setting the app uses the target of your current act.
 - **Edit by hand:** **Edit** above the tree, then click as in the game. Right-click an attribute node to choose the attribute. **Undo** appears as soon as there is something to undo.

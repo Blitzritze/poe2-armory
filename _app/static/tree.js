@@ -794,7 +794,11 @@ async function readScreenshot(kind, picture, button) {
       (added.length ? L`+${added.length} new${important(added).length ? ': ' + esc(important(added).join(', ')) : ''}. ` : L('No new nodes. ')) +
       (path.length ? L`−${path.length} removed${important(path).length ? ': ' + esc(important(path).join(', ')) : ''}. ` : '') +
       (kind === 'target' && !a.import.whole ? L('The screenshot shows only part of the target: only that area was replaced. ') : '') +
-      L('Please maintain the ascendancy by hand (it is arranged differently in the screenshot).');
+      L('Please maintain the ascendancy by hand (it is arranged differently in the screenshot).') +
+      (a.import.guessed?.length ? L`<div class="warning small">⚠ Something covers the tree in the picture. The app can only guess these passives, please check them: ${esc(a.import.guessed.map(name).join(', '))}</div>` : '') +
+      (a.import.apart ? L`<div class="warning small">⚠ Passives without a visible way to your start: ${a.import.apart}. They were left out. Take a picture that nothing covers.</div>` : '') +
+      (a.import.jpeg ? L('<div class="warning small">⚠ This picture is a JPEG. It can lose thin lines, and with them passives. A screenshot with Win+Shift+S is better.</div>') : '') +
+      (path.length >= 10 && path.length > .2 * Object.keys(a.import.before.nodes).length ? L('<div class="warning small">⚠ The picture has taken away a large part of your tree. If that is wrong, click “Undo”.</div>') : '');
     fitView(); draw();
   } catch (e) {
     TREE.message = `<span class="error">${esc(e.message)}</span>`;

@@ -608,9 +608,14 @@ class Tree(Page):
         r = self.run_page("tree.js", ["readScreenshot"], """
             const L = (x, ...v) => typeof x === 'string' ? x : String.raw({ raw: x }, ...v), LS = L, esc = L, rest = () => {}, targetKey = () => 'final', saveNow = rest, rememberImport = rest, loaded = rest, renderTreePage = rest, fitView = rest, draw = rest;
             const node = (n, name, t = 'notable') => ({ n, name, t }), TREE = { K: { 1: node('Raw Power', 'Rohe Kraft'), 2: node('Mana', 'Mana', 'normal'), 3: node('Clarity', 'Klarheit', 'keystone') } };
-            const api = async () => ({ import: { recognised: 2, source: 'Screenshot', added: ['1', '2'], removed: ['3'], whole: true } });
-            return readScreenshot('current', {}, null).then(() => TREE.message.replace(/<[^>]+>/g, ''));""", 1)[0]
-        self.assertIn("+2 new: Rohe Kraft. −1 removed: Klarheit.", r)
+            const api = async () => ({ import: { recognised: 2, source: 'Screenshot', added: ['1', '2'], removed: ['3'], whole: true, before: { nodes: {} }, ...given } });
+            return readScreenshot('current', {}, null).then(() => TREE.message.replace(/<[^>]+>/g, ''));""", {}, {"guessed": ["1"], "apart": 4, "jpeg": True}, {"guessed": [], "apart": 0, "jpeg": False},
+                          {"removed": ["3"] * 10, "before": {"nodes": {str(i): "main" for i in range(40)}}}, {"removed": ["3"] * 10, "before": {"nodes": {str(i): "main" for i in range(60)}}})
+        self.assertIn("+2 new: Rohe Kraft. −1 removed: Klarheit.", r[0])
+        self.assertEqual([x.count("⚠") for x in r], [0, 3, 0, 1, 0])
+        for said in ("please check them: Rohe Kraft", "way to your start: 4", "is a JPEG"):
+            self.assertIn(said, r[1])
+        self.assertIn("a large part of your tree", r[3])
 
     def test_your_own_names_for_targets(self):
         """They went through the translation: a target called “Boss” was “a boss”, and in a German app “Life” was “Leben”."""

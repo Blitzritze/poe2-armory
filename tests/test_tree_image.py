@@ -51,6 +51,14 @@ class Recognised(unittest.TestCase):
             self.assertEqual(self.read(own, *row, hidden=covered), list("12345"), "the app took the shorter way over a passive you cannot have")
         self.assertEqual(self.read("Druid1", *way, hidden=covered), list("145h"))
 
+    def test_what_is_only_guessed_is_named(self):
+        """Below a tooltip the app takes the shortest way, and nobody was told."""
+        row = ["01", "12", "23", "34", "45"]
+        find = lambda *gold, hidden=(): tree_image.recognise(self.TREE, tree_image.visible(self.TREE, ["Druid2"]), np.asarray(self.picture(*gold, hidden=hidden)).astype(np.int32), SCALE, 0, 0, "0")  # noqa: E731
+        self.assertEqual((find(*row)[0], find(*row)[3]), (list("12345"), []))
+        nodes, _, apart, guessed = find(*row, hidden=(155, 445))
+        self.assertEqual((nodes, apart, guessed), (list("12345"), [], ["2", "3"]), "1 and 4 have a line in the picture")
+
     def test_the_program(self):
         """The app starts it with the ascendancies you can have."""
         for own, lines, found in (("Druid2", ["01", "12", "23", "34", "45"], "12345"), ("Druid2 Druid1", ["01", "1h", "h4", "45"], "145h")):

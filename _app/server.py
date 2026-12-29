@@ -5663,6 +5663,15 @@ def save_tree(kind: str, nodes: dict, attributes: dict, source: str | None = Non
     return tree_answer(target_key if kind == "target" else None)
 
 
+def is_jpeg(picture: Path) -> bool:
+    """The copy is always called .png, so its first bytes say it."""
+    try:
+        with open(picture, "rb") as f:
+            return f.read(2) == b"\xff\xd8"
+    except OSError:
+        return False
+
+
 def tree_screenshot(kind: str, picture: dict, target_key: str | None = None) -> dict:
     """Recognises allocated nodes in a screenshot and puts them into the current or the target tree."""
     if kind not in ("current", "target"):
@@ -5707,7 +5716,8 @@ def tree_screenshot(kind: str, picture: dict, target_key: str | None = None) -> 
         new = tree.take_over(b, result["nodes"], area, class_["start"], asc["start"] if asc else None)
         answer = save_tree(kind, new, b["attributes"], source=source, target_key=target_key)
     answer["import"] = {"added": sorted(set(new) - old), "removed": sorted(old - set(new)), "whole": whole,
-                        "recognised": len(result["nodes"]), "source": source, "before": before}
+                        "recognised": len(result["nodes"]), "source": source, "before": before, "jpeg": is_jpeg(target),
+                        "guessed": [k for k in result.get("guessed") or () if k in new], "apart": n if (n := len(result.get("separated") or ())) > 2 else 0}  # a single golden line can also be something else
     return answer
 
 

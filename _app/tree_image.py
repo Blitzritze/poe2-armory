@@ -162,6 +162,9 @@ def is_gold(A, px, py):
     return colour_at(A, px, py) == "gold"
 
 
+TRACE = .3  # less gold than this on a line can also be something else in the picture
+
+
 def recognise(data, edges, A, s, tx, ty, start):
     H, W, _ = A.shape
     K = data["nodes"]
@@ -214,6 +217,7 @@ def recognise(data, edges, A, s, tx, ty, start):
         everything.setdefault(e[0], []).append((e[1], v))
         everything.setdefault(e[1], []).append((e[0], v))
 
+    guessed = set()  # passives on such a way where nothing in the picture says that you have them, for example under a tooltip
     for _ in range(20):
         parts = {x for e in certain for x in e} - seen
         if not parts:
@@ -238,11 +242,14 @@ def recognise(data, edges, A, s, tx, ty, start):
                     heapq.heappush(heap, (cy, n + 1, y))
         if hit is None:
             break
-        x = hit
+        x, dark = hit, False
         while costs[x][2] is not None:
             before = costs[x][2]
+            line = max(values.get((before, x), 0), values.get((x, before), 0))
+            if dark and line < TRACE and x != hit:
+                guessed.add(x)
             certain.add((before, x))
-            x = before
+            x, dark = before, line < TRACE
         seen, g = reachable(certain)
     # Short ends (e.g. to a notable) often disappear under the frames of the nodes:
     # 65% coloured and attached to the connected tree is enough (measured on guide images: real ones ≥ 0.7, mistakes ≤ 0.6).
@@ -254,7 +261,7 @@ def recognise(data, edges, A, s, tx, ty, start):
         seen, g = reachable(certain)
     separated = {x for e in certain for x in e} - seen
     # Paths in another colour are normal points (not weapon sets), so they are no type of their own
-    return sorted(seen - {start}), len(values), sorted(separated), {}
+    return sorted(seen - {start}), len(values), sorted(separated), sorted(guessed)
 
 
 def visible(data, own):
@@ -277,10 +284,10 @@ def main():
         return
     _, s, tx, ty = fine
     A = np.asarray(image).astype(np.int32)
-    nodes, n_edges, separated, kinds = recognise(data, edges, A, s, tx, ty, start)
+    nodes, n_edges, separated, guessed = recognise(data, edges, A, s, tx, ty, start)
     H, W = A.shape[:2]
     area = [(0 - tx) / s, (0 - ty) / s, (W - tx) / s, (H - ty) / s]
-    print(json.dumps({"nodes": nodes, "kinds": kinds, "area_rect": area, "scale": s, "quality_of_match": [rough[0], fine[0]],
+    print(json.dumps({"nodes": nodes, "guessed": guessed, "area_rect": area, "scale": s, "quality_of_match": [rough[0], fine[0]],
                       "edges_in_image": n_edges, "separated": separated}))
 
 
