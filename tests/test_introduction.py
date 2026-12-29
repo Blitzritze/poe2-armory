@@ -12,6 +12,7 @@ from datetime import datetime
 from html.parser import HTMLParser
 from pathlib import Path
 from unittest import mock
+from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / "_app"), str(ROOT / "tests")]
@@ -244,6 +245,27 @@ class ExampleCharacter(Profile):
 
     PAGES = ("/api/state", "/api/drops", "/api/craft", "/api/campaign", "/api/tracker", "/api/endgame", "/api/notes", "/api/archive", "/api/skills", "/api/tree",
              "/api/pob-calc", "/api/pob-calc/tree", "/api/pob-calc/skills", "/api/pob-calc/wanted")
+
+    def test_a_click_belongs_to_the_character_on_the_page(self):
+        """The game log, the overlay or another window changes the character: a click in the next two seconds went into the tree of the other one."""
+        shutil.copytree(self.base / "A", self.base / "Übung 2")
+        c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=30)
+        self.addCleanup(c.close)
+
+        def send(path, data, seen):
+            c.request("POST", path, json.dumps(data), {"X-Token": "token", "Content-Type": "application/json", **({"X-Character": quote(seen)} if seen else {})})
+            r = c.getresponse()
+            return r.status, json.loads(r.read())
+        goals = lambda: [len(json.loads((self.base / f / "goals.json").read_text(encoding="utf-8"))["goals"]) if (self.base / f / "goals.json").exists() else 0 for f in ("A", "Übung 2")]  # noqa: E731
+        before, new = goals(), {"action": "new", "text": "Something"}
+        self.assertEqual(send("/api/goals", new, "A")[0], 200)
+        with mock.patch.object(server, "C", server.Paths(self.base / "Übung 2")):
+            status, answer = send("/api/goals", new, "A")
+            self.assertEqual((status, answer["error"]), (409, "Another character is active by now, so nothing was changed."))
+            self.assertEqual(goals(), [before[0] + 1, before[1]])
+            self.assertEqual((send("/api/goals", new, "Übung 2")[0], send("/api/goals", new, None)[0]), (200, 200), "also with other letters, and for a page from before the update")
+            self.assertEqual(goals(), [before[0] + 1, before[1] + 2])
+            self.assertNotEqual(send("/api/profiles", {"action": "?"}, "A")[0], 409, "choosing another character always works")
 
     def test_your_own_character_stays_as_it_is(self):
         self.ask("/api/state", example=False)

@@ -23,11 +23,14 @@ let INVENTORY = null, LAYOUT = null;
 const TOUR = (() => { try { return JSON.parse(sessionStorage.getItem('armory-tour')); } catch { return null; } })();
 const WHOSE = TOUR ? { 'X-Example': '1' } : {};
 
+// What you change belongs to the character you see. The game, the overlay or another window can have chosen another one a moment ago, then the app refuses it
+const sending = () => ({ 'Content-Type': 'application/json', 'X-Token': window.TOKEN, ...WHOSE, ...(!TOUR && SETUP.profileStart ? { 'X-Character': encodeURIComponent(SETUP.profileStart) } : {}) });
+
 let running = 0;  // questions to the AI and everything else whose answer would be lost if the page was loaded again
 async function api(path, data, retry = true) {
   if (path.startsWith('/api/ai/') && !await aiReady()) throw new Error(L('No AI is set up yet.'));
   const opt = data === undefined ? { headers: WHOSE } : {
-    method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Token': window.TOKEN, ...WHOSE }, body: JSON.stringify(data),
+    method: 'POST', headers: sending(), body: JSON.stringify(data),
   };
   if (data !== undefined) running++;
   const r = await fetch(path, opt).finally(() => { if (data !== undefined) { running--; poll.newest = poll.asked; } });  // what poll() has asked before is out of date
@@ -37,6 +40,7 @@ async function api(path, data, retry = true) {
     const m = html.match(/window\.TOKEN = "([0-9a-f]+)"/);
     if (m && m[1] !== window.TOKEN) { window.TOKEN = m[1]; return api(path, data, false); }
   }
+  if (r.status === 409) poll(true);  // it loads the page of the other character
   const unread = { error: L`Response ${r.status}` }, j = await r.json().catch(() => unread);
   if (!r.ok || j === unread) throw new Error(LS(j.error) || L`Error ${r.status}`);  // the state of the update also has an “error”, that is an answer
   if (j.game_language && j.game_language !== gameTexts) {

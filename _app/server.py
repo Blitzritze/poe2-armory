@@ -31,7 +31,7 @@ import webbrowser
 from datetime import datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 import updates
 
@@ -625,7 +625,7 @@ def tracker_answer() -> dict:
     remaining = [{**q, **({"options": [c["reward"] for c in campaign.CHOICES[q["id"]]]} if q["id"] in campaign.CHOICES and not q.get("guide") else {})}
                  for q in char.get("quests", []) if not q.get("done") and q.get("act") == act]
     m = None if is_example() else map_current()  # it is in the campaign at the moment, its maps are for the endgame tab
-    return {"language": language_key(), "area": place_in_game(area or "") or None, "act": act, "example": is_example(),
+    return {"language": language_key(), "profile": C.dir.name, "area": place_in_game(area or "") or None, "act": act, "example": is_example(),
             "here": [quest_in_game(q) for q in remaining if q.get("area") == area],
             "rest": [quest_in_game(q) for q in remaining if q.get("area") != area],
             "map": {k: place_in_game(m[k]) if k == "name" else m[k] for k in ("name", "level", "seconds_now", "inside", "deaths")} | {"items": len(m["items"])} if m else None}
@@ -6399,6 +6399,10 @@ def log_text(data: bytes) -> list[str]:
     return [z.rstrip("\r") for z in data.decode("utf-8", "replace").split("\n")]
 
 
+# Requests that are about the app and not about the character the page shows
+FOR_THE_APP = {"/api/profiles", "/api/introduction", "/api/game-focus", "/api/language", "/api/autostart", "/api/update", "/api/quit", "/api/ai", "/api/answer/sound", "/api/self-test"}
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "PoE2Armory"
 
@@ -6633,6 +6637,8 @@ class Handler(BaseHTTPRequestHandler):
             u, ASKED.example = urlparse(self.path).path, None
             if self.headers.get("X-Example") and u not in ("/api/introduction", "/api/game-focus"):
                 raise RuntimeError("This is the example of the introduction. Nothing can be changed here.")
+            if (seen := self.headers.get("X-Character")) and unquote(seen) != C.dir.name and u not in FOR_THE_APP:
+                return self._json({"error": "Another character is active by now, so nothing was changed."}, 409)
             if u == "/api/drops/archive":
                 with LOCK, all_or_nothing(C.drops, C.history, archive_file()):
                     everything = read_drops()

@@ -93,7 +93,7 @@ const mmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 const mapSeconds = () => data.map.seconds_now + (data.map.inside ? Math.floor((Date.now() - fetchedAt) / 1000) : 0);
 
 async function post(path, d, retry = true) {
-  const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Token': window.TOKEN }, body: JSON.stringify(d) });
+  const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Token': window.TOKEN, 'X-Character': encodeURIComponent(data.profile) }, body: JSON.stringify(d) });
   if (r.status === 403 && retry) {  // app restarted: get the new token
     const m = (await fetch('/static/tracker.html', { cache: 'no-store' }).then(x => x.text())).match(/window\.TOKEN = "([0-9a-f]+)"/);
     if (m) { window.TOKEN = m[1]; return post(path, d, false); }

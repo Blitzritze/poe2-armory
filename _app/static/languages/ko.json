@@ -1678,6 +1678,7 @@
     "Not possible: your weapon is two-handed.": "장착 불가: 양손 무기를 쓰고 있습니다.",
     "Requires level {0} (you: {1}).": "레벨 {0} 필요 (현재 {1}).",
     "Requires {0} {1}, you would only have {2}.": "{1} {0} 필요, 장착하면 {2}밖에 되지 않습니다.",
+    "Another character is active by now, so nothing was changed.": "그사이 다른 캐릭터가 활성화되어 아무것도 바꾸지 않았어요.",
     "{0} trap: {1} ({2}) requires {3}, you would only have {4} left.": "{0} 부족 주의: {1}({2})에 {3} 필요, 장착하면 {4}밖에 남지 않습니다.",
     "Charm slots: only {0}, you are using {1} charms.": "Charm 슬롯은 {0}개뿐인데 Charm을 {1}개 쓰고 있습니다.",
     "Prefix": "접두어",

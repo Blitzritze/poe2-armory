@@ -1679,6 +1679,7 @@
     "Not possible: your weapon is two-handed.": "Impossible : tu as une arme à deux mains.",
     "Requires level {0} (you: {1}).": "Demande le niveau {0} (toi : {1}).",
     "Requires {0} {1}, you would only have {2}.": "Demande {0} {1}, tu n’aurais que {2}.",
+    "Another character is active by now, so nothing was changed.": "Un autre personnage est actif entre-temps, rien n’a donc été modifié.",
     "{0} trap: {1} ({2}) requires {3}, you would only have {4} left.": "Piège d’attribut ({0}) : {1} ({2}) demande {3}, il ne te resterait que {4}.",
     "Charm slots: only {0}, you are using {1} charms.": "Emplacements de charm : {0} seulement, tu utilises {1} charms.",
     "Prefix": "Préfixe",

@@ -283,7 +283,7 @@ async function saveAll() {
 // The page is closed or loaded again right after a click: the browser still sends this, nobody waits for the answer
 function saveOnLeaving() {
   for (const [id, clicks] of TREE.unsaved) {
-    fetch('/api/tree', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', 'X-Token': window.TOKEN, ...WHOSE }, body: JSON.stringify(clicksOf(id, clicks)) }).catch(() => {});
+    fetch('/api/tree', { method: 'POST', keepalive: true, headers: sending(), body: JSON.stringify(clicksOf(id, clicks)) }).catch(() => {});
   }
 }
 window.addEventListener('pagehide', saveOnLeaving);

@@ -1678,6 +1678,7 @@
     "Not possible: your weapon is two-handed.": "สวมใส่ไม่ได้: กำลังใช้อาวุธสองมืออยู่",
     "Requires level {0} (you: {1}).": "ต้องเลเวล {0} (ตอนนี้ {1})",
     "Requires {0} {1}, you would only have {2}.": "ต้องมี {0} {1} แต่จะเหลือแค่ {2}",
+    "Another character is active by now, so nothing was changed.": "ตอนนี้ตัวละครอื่นถูกเลือกอยู่ จึงไม่มีอะไรเปลี่ยนแปลง",
     "{0} trap: {1} ({2}) requires {3}, you would only have {4} left.": "{0} ไม่พอ: {1} ({2}) ต้องการ {3} แต่จะเหลือแค่ {4}",
     "Charm slots: only {0}, you are using {1} charms.": "มีช่อง Charm แค่ {0} ช่อง แต่ใช้อยู่ {1} ชิ้น",
     "Prefix": "พรีฟิกซ์",

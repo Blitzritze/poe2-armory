@@ -34,6 +34,8 @@ class Page(unittest.TestCase):
 
     def run_page(self, file: str, names: list[str], scenario: str, *cases):
         """What the scenario prints. With cases: what it returns for each of them, as “given”. A name can be from another file: “app.js:fmt”."""
+        if asks := [n for n in names if n in ("api", "app.js:api", "saveOnLeaving")]:  # they say for which character they ask
+            names, scenario = ["sending" if asks == ["api"] else "app.js:sending", *names], "globalThis.TOUR ??= null; globalThis.SETUP ??= { profileStart: 'Übung 1' };" + scenario
         r = subprocess.run(["node", "-e", RUN, str(STATIC / file), json.dumps(names), scenario, *([json.dumps(cases, ensure_ascii=False)] if cases else [])], capture_output=True, text=True, encoding="utf-8", timeout=20)
         self.assertEqual(r.returncode, 0, r.stderr)
         return json.loads(r.stdout)
