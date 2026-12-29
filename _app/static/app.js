@@ -375,7 +375,7 @@ function renderCharmSlots() {
 }
 $('#charm-slots').addEventListener('change', async e => { e.target.blur(); if (!await saveChar({ charm_slots: +e.target.value || null })) renderCharmSlots(); });
 tooltipArea($('#inventory'), t => { const el = t.closest('[data-slot]'); return el ? itemHtml(S.equip[el.dataset.slot]) + L('<div class="tip-note">Click: open in wiki</div>') : ''; });
-$('#inventory').addEventListener('click', e => { const b = e.target.closest('[data-set]'); if (b) { chooseWeaponSet(+b.dataset.set); return; } const el = e.target.closest('[data-slot]'); const it = el && S.equip[el.dataset.slot]; if (it) window.open(wikiUrl(wikiName(it)), '_blank'); });
+$('#inventory').addEventListener('click', e => { const b = e.target.closest('[data-set]'); if (b) { chooseWeaponSet(+b.dataset.set); return; } const el = e.target.closest('[data-slot]'); const it = el && S.equip[el.dataset.slot]; if (it) window.open(wikiUrl(wikiName(it)), '_blank', 'noopener'); });
 
 // ---------- Loot ----------
 async function loadDrops() {

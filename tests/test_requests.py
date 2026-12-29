@@ -69,7 +69,7 @@ class Files(unittest.TestCase):
             for path in ("/static///host/share/x.png", "/static/../server.py", "/api/image?name=%2F%2Fhost%2Fshare%2Fx.png", "/api/image?name=%5C%5Chost%5Cshare%5Cx.png"):
                 self.assertEqual(get(path).status, 403, path)
             r = get("/static/style.css")
-            self.assertEqual((r.status, r.headers["X-Frame-Options"]), (200, "DENY"))
+            self.assertEqual((r.status, r.headers["X-Frame-Options"], r.headers["Cross-Origin-Resource-Policy"]), (200, "DENY", "same-origin"))
 
 
 class Pictures(unittest.TestCase):

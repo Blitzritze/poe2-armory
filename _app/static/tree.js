@@ -533,7 +533,7 @@ cv.addEventListener('wheel', e => {
 cv.addEventListener('contextmenu', e => {
   e.preventDefault();
   const r = cv.getBoundingClientRect(), k = nodeAt(e.clientX - r.left, e.clientY - r.top);
-  if (!TREE.edit) { if (k && TREE.K[k].n) window.open(wikiUrl(TREE.K[k].n), '_blank'); return; }
+  if (!TREE.edit) { if (k && TREE.K[k].n) window.open(wikiUrl(TREE.K[k].n), '_blank', 'noopener'); return; }
   if (!k || TREE.K[k].t !== 'attribute' || !treeOf(TREE.edit).nodes[k]) return;
   const order = [undefined, 'str', 'dex', 'int'];
   changeTree(TREE.edit, b => {
