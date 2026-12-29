@@ -548,6 +548,7 @@
     "Archive|button": "Archiver",
     "Waystone check": "Contrôle de la waystone",
     "stock unknown": "stock inconnu",
+    "Copy this currency in Stash mode, then the app knows how much you have.": "Copie cette monnaie en Mode Réserve, l’app saura alors combien tu en as.",
     "you have {0} · {1}%": "tu as {0} · {1} %",
     "you have {0}: not enough": "tu as {0} : pas assez",
     "Price note: {0}": "Prix indiqué : {0}",

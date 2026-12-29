@@ -547,6 +547,7 @@
     "Archive|button": "アーカイブ",
     "Waystone check": "Waystoneの確認",
     "stock unknown": "所持数不明",
+    "Copy this currency in Stash mode, then the app knows how much you have.": "スタッシュモードでこのカレンシーをコピーすると、所持数がアプリに伝わります。",
     "you have {0} · {1}%": "所持{0}・{1}%",
     "you have {0}: not enough": "所持{0}：足りません",
     "Price note: {0}": "価格メモ：{0}",

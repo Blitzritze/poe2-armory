@@ -547,6 +547,7 @@
     "Archive|button": "เก็บถาวร",
     "Waystone check": "ตรวจ Waystone",
     "stock unknown": "ไม่ทราบจำนวนที่มี",
+    "Copy this currency in Stash mode, then the app knows how much you have.": "คัดลอกเงินตรานี้ในโหมดคลัง แล้วแอปจะรู้ว่าคุณมีเท่าไร",
     "you have {0} · {1}%": "มี {0} · {1}%",
     "you have {0}: not enough": "มี {0}: ไม่พอ",
     "Price note: {0}": "ราคาที่ระบุ: {0}",

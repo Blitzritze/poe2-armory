@@ -548,6 +548,7 @@
     "Archive|button": "Arşivle",
     "Waystone check": "Waystone kontrolü",
     "stock unknown": "miktar bilinmiyor",
+    "Copy this currency in Stash mode, then the app knows how much you have.": "Bu para birimini Depo modu açıkken kopyala, uygulama ne kadar olduğunu öğrensin.",
     "you have {0} · {1}%": "sende {0} · %{1}",
     "you have {0}: not enough": "sende {0}: yetmiyor",
     "Price note: {0}": "Fiyat notu: {0}",

@@ -548,6 +548,7 @@
     "Archive|button": "В архив",
     "Waystone check": "Проверка waystone",
     "stock unknown": "запас неизвестен",
+    "Copy this currency in Stash mode, then the app knows how much you have.": "Скопируй эту валюту в режиме «Тайник», и приложение узнает, сколько её у тебя.",
     "you have {0} · {1}%": "у тебя {0} · {1}%",
     "you have {0}: not enough": "у тебя {0}: не хватает",
     "Price note: {0}": "Пометка о цене: {0}",

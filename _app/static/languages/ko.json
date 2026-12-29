@@ -547,6 +547,7 @@
     "Archive|button": "아카이브로",
     "Waystone check": "Waystone 확인",
     "stock unknown": "보유량 알 수 없음",
+    "Copy this currency in Stash mode, then the app knows how much you have.": "보관함 모드에서 이 화폐를 복사하면 앱이 보유량을 알 수 있어요.",
     "you have {0} · {1}%": "보유 {0} · {1}%",
     "you have {0}: not enough": "보유 {0}: 부족함",
     "Price note: {0}": "가격 표시: {0}",

@@ -75,6 +75,17 @@ class Server(unittest.TestCase):
         self.assertEqual((c["tag"], c["notes"][0]), ("Market · 5 Exalted Orb", "You have 2 Exalted Orb, that is not enough."))
         self.assertEqual(self.show(it, {"Exalted Orb": "Erhabene Sphäre"})["content"]["tag"], "Market · 5 Erhabene Sphäre", "as it is called in the game")
 
+    def test_a_market_offer_in_a_currency_you_never_copied(self):
+        """It counted as “you have none”, and the AI was told that you cannot pay."""
+        it = item("Boots")
+        it["price"] = {"quantity": 5, "name": "Divine Orb", "short": "divine", "kind": "b/o"}
+        self.assertNotIn("not enough", " ".join(self.show(it)["content"]["notes"]))
+        for entry, has, affordable, words in (({}, None, None, "unknown, the player has not copied it"), ({"Divine Orb": {"amount": 0}}, 0, False, "NOT affordable")):
+            with mock.patch.object(server, "read_stash", lambda: {"items": entry}):
+                m = server.market_info(it)
+            self.assertEqual((m["has"], m["affordable"]), (has, affordable))
+            self.assertIn(words, server.market_text(m))
+
     def test_the_class_in_a_remark(self):
         """“Bows: not a weapon for your build according to the guide.” stood in English above an item called “Bögen”."""
         with mock.patch.dict(CHAR, {"relevant_weapons": ["Wands"]}):

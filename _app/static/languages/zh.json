@@ -547,6 +547,7 @@
     "Archive|button": "封存",
     "Waystone check": "Waystone 檢查",
     "stock unknown": "持有數量不明",
+    "Copy this currency in Stash mode, then the app knows how much you have.": "在倉庫模式中複製這種通貨，程式就知道你有多少。",
     "you have {0} · {1}%": "你有 {0} · {1}%",
     "you have {0}: not enough": "你有 {0}：不夠",
     "Price note: {0}": "標價：{0}",

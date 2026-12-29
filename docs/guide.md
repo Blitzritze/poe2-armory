@@ -242,7 +242,7 @@ If you are back in the game when the AI is done, a message appears with the verd
 
 Switch on **Vendor mode** at the top right before you copy items from a vendor, and switch it off afterwards. While it is on, copied items count as vendor items and get **Buy** or **Discard**. You can correct a single item with **Is a drop** or **Is a vendor item** under **More**.
 
-An item copied from the market has a price note and becomes a market offer. The card shows the price and whether your stash covers it. The AI weighs the improvement against the price but does not estimate market values. **Bought: equip** and **Bought: keep** subtract the price from your stash.
+An item copied from the market has a price note and becomes a market offer. The card shows the price and whether your stash covers it. For a currency you have never copied in **Stash** mode, it says that the stock is unknown. The AI weighs the improvement against the price but does not estimate market values. **Bought: equip** and **Bought: keep** subtract the price from your stash.
 
 ## Character
 

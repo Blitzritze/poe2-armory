@@ -3418,7 +3418,8 @@ def check_instruction(market: bool, kept: bool, crafts: bool) -> str:
         "The player already has all the others: never **Buy**.\n"
         + ("Items with “(market, price …)” are offered by another player: verdict **Buy** or **Discard** (= do not buy). "
            "Weigh the improvement according to the app’s comparison against the price: price, amount in the stash and whether it is affordable "
-           "are given with the item (calculated by the app). Not affordable means **Discard**, unless you name a concrete way to the currency. Mind "
+           "are given with the item (calculated by the app). Not affordable means **Discard**, unless you name a concrete way to the currency. An unknown amount does not mean that it is not affordable: "
+           "judge the improvement and say that you do not know the amount. Mind "
            "currency that is reserved for goals. You do not know market values: do not estimate a market price and do not say whether the "
            "price is “cheap”, but whether buying is worth it for this character.\n" if market else "")
         + "Waystones (Item Class: Waystones): verdict **Run**, **Reroll** (with what exactly) or **Discard**; name the mods "
@@ -6217,8 +6218,7 @@ def market_info(item: dict | None) -> dict | None:
         return None
     has = None
     if p["name"]:
-        entry = read_stash()["items"].get(p["name"])
-        has = (entry or {}).get("amount") or 0
+        has = read_stash()["items"].get(p["name"], {}).get("amount")  # never copied: nobody knows how many there are
     name = p["name"] or p["short"]
     return {**p, "display": f"{p['quantity']:g} {name}", "has": has,
             "affordable": None if has is None else has >= p["quantity"],
@@ -6246,7 +6246,7 @@ def market_bought(text: str) -> tuple[str, str]:
 def market_text(m: dict) -> str:
     """For the AI: price and whether you can afford it, calculated by the app."""
     if m["has"] is None:
-        status = f"The app does not know the currency “{m['short']}”, amount unknown."
+        status = f"Amount of {m['name']} in the stash: unknown, the player has not copied it." if m["name"] else f"The app does not know the currency “{m['short']}”, amount unknown."
     elif not m["affordable"]:
         status = f"In the stash: {m['has']:g} {m['name']} → NOT affordable."
     else:
