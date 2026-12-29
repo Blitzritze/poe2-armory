@@ -1687,6 +1687,8 @@
     "Attribute requirements not checked: the app does not know your attributes yet. Enter your values in the Character tab.": "Requisitos de atributos sin comprobar: la app aún no conoce tus atributos. Introduce tus valores en la pestaña Personaje.",
     "Another character is active by now, so nothing was changed.": "Ahora hay otro personaje activo, así que no se ha cambiado nada.",
     "Claude Code is signed in with an API key or a cloud provider, which costs money per request. Please sign in with your Claude subscription.": "Claude Code ha iniciado sesión con una clave API o un proveedor en la nube, lo que cuesta dinero por solicitud. Inicia sesión con tu suscripción de Claude.",
+    "PoE 2 Armory could not start.": "PoE 2 Armory no se ha podido iniciar.",
+    "Windows does not let the app write into its folder. Move the whole folder to a place of your own, for example Documents, and start it again.": "Windows no permite que la app escriba en su carpeta. Mueve toda la carpeta a un lugar tuyo, por ejemplo Documentos, y vuelve a iniciarla.",
     "{0} trap: {1} ({2}) requires {3}, you would only have {4} left.": "Trampa de atributos ({0}): {1} ({2}) necesita {3}, solo te quedarían {4}.",
     "Charm slots: only {0}, you are using {1} charms.": "Solo tienes {0} espacio(s) de charm y estás usando {1} charms.",
     "Prefix": "Prefijo",

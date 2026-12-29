@@ -1687,6 +1687,8 @@
     "Attribute requirements not checked: the app does not know your attributes yet. Enter your values in the Character tab.": "능력치 요구 사항을 확인하지 못했어요. 앱이 아직 능력치를 몰라요. 캐릭터 탭에서 수치를 입력하세요.",
     "Another character is active by now, so nothing was changed.": "그사이 다른 캐릭터가 활성화되어 아무것도 바꾸지 않았어요.",
     "Claude Code is signed in with an API key or a cloud provider, which costs money per request. Please sign in with your Claude subscription.": "Claude Code가 API 키나 클라우드 제공업체로 로그인되어 있어 요청마다 비용이 들어요. Claude 구독으로 로그인하세요.",
+    "PoE 2 Armory could not start.": "PoE 2 Armory를 시작하지 못했어요.",
+    "Windows does not let the app write into its folder. Move the whole folder to a place of your own, for example Documents, and start it again.": "Windows가 앱이 자기 폴더에 쓰지 못하게 막고 있어요. 폴더 전체를 문서 같은 내 폴더로 옮긴 뒤 다시 시작하세요.",
     "{0} trap: {1} ({2}) requires {3}, you would only have {4} left.": "{0} 부족 주의: {1}({2})에 {3} 필요, 장착하면 {4}밖에 남지 않습니다.",
     "Charm slots: only {0}, you are using {1} charms.": "Charm 슬롯은 {0}개뿐인데 Charm을 {1}개 쓰고 있습니다.",
     "Prefix": "접두어",

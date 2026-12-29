@@ -182,6 +182,19 @@ class Copying(unittest.TestCase):
             print("a long line " * 1000, flush=True)
             disk.full = False
 
+    def test_a_start_that_fails_says_why(self):
+        """Without a console window the app ended and nobody knew why, for example unpacked into “Program Files”."""
+        def shown(problem, program="C:/x/pythonw.exe"):
+            with mock.patch.object(server.subprocess, "Popen") as run, mock.patch.object(sys, "executable", program), mock.patch.object(server.os, "name", "nt"):
+                server.tell_why(problem)
+            return run.call_args[0][0][-1] if run.called else None
+        text = shown(PermissionError(13, "Permission denied", "A/character.json"))
+        for part in ("could not start", "Permission denied", "Move the whole folder"):
+            self.assertIn(part, text)
+        self.assertNotIn("Move the whole folder", shown(SystemExit("No free port found.")))
+        self.assertIn("No free port found.", shown(SystemExit("No free port found.")))
+        self.assertEqual([shown(SystemExit(0)), shown(SystemExit(None)), shown(ValueError("x"), "C:/x/python.exe")], [None] * 3, "a normal end, and with a console window it stands there")
+
     def test_a_log_in_use_does_not_stop_the_start(self):
         """Windows neither renames nor opens a file that another program holds. While an older Armory was running, a second start could end without a word."""
         log, really = self.dir / "armory.log", open

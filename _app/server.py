@@ -7564,5 +7564,20 @@ def main():
         pass
 
 
+def tell_why(e: BaseException) -> None:
+    """Without a console window nobody sees why the app does not start. A program of its own shows it, so this one can end: after an update the old version waits for that."""
+    reason = e.code if isinstance(e, SystemExit) else f"{type(e).__name__}: {e}"
+    if not isinstance(reason, str) or os.name != "nt" or Path(sys.executable).stem.lower() != "pythonw":
+        return
+    text = [translation.ls("PoE 2 Armory could not start."), reason]
+    if isinstance(e, PermissionError):
+        text.append(translation.ls("Windows does not let the app write into its folder. Move the whole folder to a place of your own, for example Documents, and start it again."))
+    subprocess.Popen([sys.executable, "-I", "-c", "import ctypes, sys; ctypes.windll.user32.MessageBoxW(None, sys.argv[1], 'PoE 2 Armory', 0x10030)", "\n\n".join(text)])
+
+
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except (SystemExit, Exception) as problem:
+        tell_why(problem)
+        raise

@@ -1688,6 +1688,8 @@
     "Attribute requirements not checked: the app does not know your attributes yet. Enter your values in the Character tab.": "Nitelik gereksinimleri kontrol edilmedi: uygulama niteliklerini henüz bilmiyor. Değerlerini Karakter sekmesine gir.",
     "Another character is active by now, so nothing was changed.": "Şu anda başka bir karakter etkin, bu yüzden hiçbir şey değiştirilmedi.",
     "Claude Code is signed in with an API key or a cloud provider, which costs money per request. Please sign in with your Claude subscription.": "Claude Code bir API anahtarı veya bulut sağlayıcısıyla oturum açmış, bu istek başına para tutar. Lütfen Claude aboneliğinle oturum aç.",
+    "PoE 2 Armory could not start.": "PoE 2 Armory başlatılamadı.",
+    "Windows does not let the app write into its folder. Move the whole folder to a place of your own, for example Documents, and start it again.": "Windows uygulamanın kendi klasörüne yazmasına izin vermiyor. Tüm klasörü sana ait bir yere, örneğin Belgeler’e taşı ve yeniden başlat.",
     "{0} trap: {1} ({2}) requires {3}, you would only have {4} left.": "{0} tuzağı: {1} ({2}) için {3} gerekiyor, sende yalnızca {4} kalır.",
     "Charm slots: only {0}, you are using {1} charms.": "Yalnızca {0} charm yuvan var, {1} charm kullanıyorsun.",
     "Prefix": "Prefix",

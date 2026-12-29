@@ -1687,6 +1687,8 @@
     "Attribute requirements not checked: the app does not know your attributes yet. Enter your values in the Character tab.": "能力値の必要条件は未確認です。アプリはまだあなたの能力値を知りません。キャラクタータブで値を入力してください。",
     "Another character is active by now, so nothing was changed.": "別のキャラクターに切り替わっていたため、何も変更していません。",
     "Claude Code is signed in with an API key or a cloud provider, which costs money per request. Please sign in with your Claude subscription.": "Claude CodeがAPIキーまたはクラウドプロバイダーでサインインされており、リクエストごとに料金がかかります。Claudeのサブスクリプションでサインインしてください。",
+    "PoE 2 Armory could not start.": "PoE 2 Armoryを起動できませんでした。",
+    "Windows does not let the app write into its folder. Move the whole folder to a place of your own, for example Documents, and start it again.": "Windowsがアプリのフォルダーへの書き込みを許可していません。フォルダーごと「ドキュメント」など自分の場所に移して、もう一度起動してください。",
     "{0} trap: {1} ({2}) requires {3}, you would only have {4} left.": "{0}不足：{1}（{2}）には{3}必要ですが、{4}しか残りません。",
     "Charm slots: only {0}, you are using {1} charms.": "Charm枠は{0}つだけですが、Charmを{1}個使っています。",
     "Prefix": "プレフィックス",

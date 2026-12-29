@@ -1688,6 +1688,8 @@
     "Attribute requirements not checked: the app does not know your attributes yet. Enter your values in the Character tab.": "Требования к характеристикам не проверены: приложение ещё не знает твоих характеристик. Введи свои значения на вкладке «Персонаж».",
     "Another character is active by now, so nothing was changed.": "Сейчас активен другой персонаж, поэтому ничего не изменено.",
     "Claude Code is signed in with an API key or a cloud provider, which costs money per request. Please sign in with your Claude subscription.": "В Claude Code выполнен вход с ключом API или через облачного провайдера, это стоит денег за каждый запрос. Войди с подпиской Claude.",
+    "PoE 2 Armory could not start.": "PoE 2 Armory не удалось запустить.",
+    "Windows does not let the app write into its folder. Move the whole folder to a place of your own, for example Documents, and start it again.": "Windows не даёт приложению записывать в свою папку. Перемести всю папку в своё место, например в «Документы», и запусти снова.",
     "{0} trap: {1} ({2}) requires {3}, you would only have {4} left.": "Ловушка характеристик ({0}): {1} ({2}) — нужно {3}, у тебя осталось бы только {4}.",
     "Charm slots: only {0}, you are using {1} charms.": "Слотов для чармов только {0}, а чармов надето {1}.",
     "Prefix": "Префикс",

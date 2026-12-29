@@ -1687,6 +1687,8 @@
     "Attribute requirements not checked: the app does not know your attributes yet. Enter your values in the Character tab.": "ยังไม่ได้ตรวจสอบความต้องการค่าสถานะ: แอปยังไม่รู้ค่าสถานะของคุณ ใส่ค่าของคุณในแท็บตัวละคร",
     "Another character is active by now, so nothing was changed.": "ตอนนี้ตัวละครอื่นถูกเลือกอยู่ จึงไม่มีอะไรเปลี่ยนแปลง",
     "Claude Code is signed in with an API key or a cloud provider, which costs money per request. Please sign in with your Claude subscription.": "Claude Code ลงชื่อเข้าใช้ด้วยคีย์ API หรือผู้ให้บริการคลาวด์ ซึ่งเสียเงินต่อคำขอ โปรดลงชื่อเข้าใช้ด้วยการสมัครสมาชิก Claude ของคุณ",
+    "PoE 2 Armory could not start.": "เริ่ม PoE 2 Armory ไม่ได้",
+    "Windows does not let the app write into its folder. Move the whole folder to a place of your own, for example Documents, and start it again.": "Windows ไม่ให้แอปเขียนลงในโฟลเดอร์ของตัวเอง ย้ายทั้งโฟลเดอร์ไปยังที่ของคุณ เช่น เอกสาร แล้วเริ่มใหม่",
     "{0} trap: {1} ({2}) requires {3}, you would only have {4} left.": "{0} ไม่พอ: {1} ({2}) ต้องการ {3} แต่จะเหลือแค่ {4}",
     "Charm slots: only {0}, you are using {1} charms.": "มีช่อง Charm แค่ {0} ช่อง แต่ใช้อยู่ {1} ชิ้น",
     "Prefix": "พรีฟิกซ์",
