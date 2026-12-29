@@ -165,13 +165,13 @@ Keep this table up to date and push it with every group. State: open, done, gone
 
 | Point | State | Commit | Notes, Windows |
 |---|---|---|---|
-| Baseline | open | | |
+| Baseline | done | | 0.28.1, 9,134 values, the same as in windows.json |
 | **A** | | | Tests, numbers, push: |
 | 11. Level of a build out of its name | done | | |
-| 13. A shield both sets use | open | | |
+| 13. A shield both sets use | done | | |
 | 14. Importing a code can lower the level | open | | |
-| 19. “Equip” archives a weapon of set 2 | open | | |
-| 20. Overwrite gear | open | | |
+| 19. “Equip” archives a weapon of set 2 | done | | |
+| 20. Overwrite gear | done | | |
 | 22. Way of the Stonefist | open | | |
 | 23. Item copied while its language loads | open | | |
 | 25. Answer without a verdict | open | | |

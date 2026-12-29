@@ -1444,6 +1444,11 @@ def _key(item: dict | None) -> tuple | None:
     return (item["class"], base, item["ilvl"]) if base else None
 
 
+def same_piece(a: dict | None, b: dict | None) -> bool:
+    """Whether both are one item that was crafted on in between: the same name, base and item level."""
+    return bool(a and b) and a["name"] == b["name"] and _key(a) is not None and _key(a) == _key(b)
+
+
 def archived_drops() -> list[dict]:
     """Archived drops (only blocks with a plain time stamp) from the app's archives of yesterday and today."""
     out = []
@@ -2352,6 +2357,15 @@ def take_from_loot(text: str) -> dict | None:
     return e
 
 
+def take_from_kept(item: dict, text: str) -> list[dict]:
+    """The item is worn now, so it is not in the stash any more, also if something was crafted on it since. → the entries that are gone from the list"""
+    items = read_kept()
+    gone = [a for a in items if a["text"] == same_text(text) or same_piece(item, poeitem.parse(a["text"]))]
+    if gone:
+        write_kept([a for a in items if a not in gone])
+    return gone
+
+
 def loot_again(text: str) -> str | None:
     """Exactly this item is still in the loot: no second entry, only the vendor switch is applied. None if it is not there."""
     with LOCK:
@@ -2384,8 +2398,7 @@ def keep_copied(item: dict, text: str) -> str:
             return "already kept"
         moved = take_from_loot(text)
         for a in items:
-            old = poeitem.parse(a["text"]) or {}
-            if old.get("name") == item["name"] and _key(old) is not None and _key(old) == _key(item):
+            if same_piece(item, poeitem.parse(a["text"])):
                 a["text"] = text
                 write_kept(items)
                 add_to_history(f"{item['name']} updated (in the stash)")
@@ -2456,7 +2469,7 @@ def gear_mode(on: bool, setup: bool = False, weapon_set: int = 1) -> None:
 
 def wear_copied(item: dict, text: str) -> str:
     """Puts a copied item into its slot. What was there goes to the archive. Returns what is shown for it."""
-    with LOCK, all_or_nothing(C.gear, C.drops, C.history, archive_file()):
+    with LOCK, all_or_nothing(C.gear, C.kept, C.drops, C.history, archive_file()):
         slot = setup_slot(item)
         return _wear_copied(item, text, slot) if slot else "already recorded"
 
@@ -2469,19 +2482,14 @@ def _wear_copied(item: dict, text: str, slot: str) -> str:
         if raw.get(slot) == poeitem.SAME:
             return "already recorded"
         text = poeitem.SAME
-    better = pob_code.alike(item, there)  # the same item, only its text says more
     before = {s: raw.get(s) or "" for s in poeitem.WORN_SLOTS}
-    for other in poeitem.SET_SLOTS:  # “the same as in set 1” means the old weapon
-        if raw.get(other) == poeitem.SAME and slot == other[:-1] and not better:
-            set_slot(other, raw.get(slot) or "")
-    set_slot(slot, text)
-    off = [] if better or not there else [(slot, there["text"])]
-    off += empty_other_hand(slot)
+    # The same item: its text says more, or something was crafted on it. With two that fit nobody knows, so it counts as another one and the message offers the other slot
+    off = put_on(slot, text, pob_code.alike(item, there) or [s for s in poeitem.WORN_SLOTS if raw.get(s) != poeitem.SAME and same_piece(item, equip.get(s))] == [slot])
     after = read_gear()[1]
-    off = [(s, t) for s, t in off if t not in after.values()]
     headers = [(f"{now()} · {translation.ls(f'taken off ({poeitem.SLOT_LABEL[s]})')}", t) for s, t in off]
     put_in_archive(headers)
     take_from_loot(copied)
+    kept = take_from_kept(item, copied)
     label, old = poeitem.SLOT_LABEL.get(slot, slot), there["name"] if off and there else None
     add_to_history(f"{item['name']} recorded as {label}." if not old else f"{item['name']} recorded as {label}, {old} taken off.")
     STATUS.setdefault("_gear_done", []).append(slot)
@@ -2489,7 +2497,7 @@ def _wear_copied(item: dict, text: str, slot: str) -> str:
     similar = [s for s in (weapon_slots(item, equip) if slot.startswith(("weapon", "offhand")) else [s for s in ("ring1", "ring2", *poeitem.CHARM_SLOTS) if s[:4] == slot[:4] and equip.get(s)]) if s != slot] if old else []
     STATUS["gear_last"] = {"slot": slot, "label": label, "name": item["name"], "old": old, "others": [{"slot": s, "label": poeitem.SLOT_LABEL[s], "name": (equip.get(s) or {}).get("name")} for s in similar]}
     STATUS["_gear_before"] = {"before": {s: t for s, t in before.items() if (after.get(s) or "") != t}, "after": {s: after.get(s) or "" for s, t in before.items() if (after.get(s) or "") != t},
-                              "archive": [archive_file().name, headers], "text": copied}
+                              "archive": [archive_file().name, headers], "text": copied, "kept": kept}
     return f"Gear: {label} (instead of {old})" if old else f"Gear: {label}"
 
 
@@ -2503,9 +2511,11 @@ def undo_gear(other: str | None = None) -> None:
         if other and other not in [x["slot"] for x in last["others"]]:
             raise RuntimeError("Unknown slot.\x04setup")
         archive = C.archive / Path(b["archive"][0]).name
-        with all_or_nothing(C.gear, C.drops, C.history, archive_file(), archive):
+        with all_or_nothing(C.gear, C.kept, C.drops, C.history, archive_file(), archive):
             set_slots(b["before"])
             remove_from_archive(archive, b["archive"][1])
+            if b["kept"]:
+                write_kept(read_kept() + b["kept"])
             if other:
                 _wear_copied(poeitem.parse(b["text"]), b["text"], other)
             else:
@@ -7293,12 +7303,16 @@ def setup_slot(item: dict) -> str | None:
     done = STATUS.setdefault("_gear_done", [])
     norm = lambda t: (t or "").replace("\r\n", "\n").strip()  # noqa: E731
     other_set = [] if STATUS.get("_gear_setup") else [s for n, both in poeitem.WEAPON_SETS.items() if n != (STATUS.get("gear_set") or 1) for s in both]
-    if there := next((s for s, t in raw.items() if s not in other_set and norm(t) == norm(item.get("text"))), None):
+    if there := next((s for s in raw if s not in other_set and norm(worn_text(raw, s)) == norm(item.get("text"))), None):
         done.append(there)
         return None
     type_, cl = poeitem.slot_type(item["class"]), item["class"]
     if same := next((s for s in poeitem.WORN_SLOTS if equip.get(s) and s not in done and s not in other_set and pob_code.alike(item, equip[s])), None):
         return same  # the same item from an export code, the text of the game says more
+    # Crafted on since. Two magic rings can have the same name, so one that was copied just now is another one. If two fit, the app cannot know which one it is
+    crafted = {s[:-1] if raw.get(s) == poeitem.SAME else s for s in poeitem.WORN_SLOTS if s not in other_set and same_piece(item, equip.get(s)) and (item["rarity"] == "Rare" or s not in done)}
+    if len(crafted) == 1:
+        return crafted.pop()
 
     def free(*slots):
         return next((x for x in slots if not equip.get(x)), None) or next((x for x in slots if x not in done), slots[0])

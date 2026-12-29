@@ -144,6 +144,91 @@ class GearMode(unittest.TestCase):
         self.copy(item("Better Staff", "Staves", "Ashen Staff"))
         self.assertEqual((self.worn()["weapon"], self.worn()["weapon2"]), ("Better Staff", "Staff"), "set 2 keeps the old one")
 
+    def both_sets(self, offhand: str, **more) -> None:
+        """One weapon and one offhand for both sets."""
+        server.set_slots({"weapon": item("Old", "Bows", "Crude Bow") if "Quiver" in offhand else item("Old", "Wands", "Withered Wand"), "offhand": offhand,
+                          "weapon2": poeitem.SAME, "offhand2": poeitem.SAME, **more})
+
+    def hands(self) -> dict:
+        return {s: n for s, n in self.worn().items() if s.startswith(("weapon", "offhand"))}
+
+    def test_an_offhand_both_sets_use(self):
+        """Set 1 gets a two-handed weapon. The offhand was gone from set 2 as well."""
+        staff, everything = item("Staff", "Staves", "Ashen Staff"), {"weapon": "Staff", "weapon2": "Old", "offhand2": "Other"}
+        for offhand in (item("Other", "Shields", "Tower Shield"), item("Other", "Foci", "Twig Focus"), item("Other", "Quivers", "Broadhead Quiver")):
+            with self.subTest(offhand.split("\r\n")[0]):
+                self.both_sets(offhand)
+                server.gear_mode(True)
+                self.copy(staff)
+                self.assertEqual((self.hands(), self.archive()), (everything, ""))
+                server.undo_gear()
+                self.assertEqual((self.hands(), server.read_gear()[1]["offhand2"]), (dict.fromkeys(("weapon", "weapon2"), "Old") | dict.fromkeys(("offhand", "offhand2"), "Other"), poeitem.SAME))
+                server.gear_mode(True, weapon_set=2)
+                self.copy(staff)
+                self.assertEqual((self.hands(), self.archive()), ({"weapon": "Old", "offhand": "Other", "weapon2": "Staff"}, ""), "the other way round")
+
+    def test_equip_with_two_sets(self):
+        """“Equip” in the loot tab and in Kept: only what no set wears any more goes to the archive."""
+        shield, staff = item("Other", "Shields", "Tower Shield"), item("Staff", "Staves", "Ashen Staff")
+        with self.page() as post:
+            for from_ in ("drops/equip", "kept"):
+                for slot, now in (("weapon", {"weapon": "Staff", "weapon2": "Old", "offhand2": "Other"}), ("weapon2", {"weapon": "Old", "offhand": "Other", "weapon2": "Staff"})):
+                    with self.subTest(from_, slot=slot):
+                        self.both_sets(shield)
+                        server.archive_file().unlink(missing_ok=True)
+                        server.write_kept([{"id": "k", "time": "2026-12-20 10:00:00", "text": staff, "reason": ""}] if from_ == "kept" else [])
+                        if from_ == "drops/equip":
+                            server.gear_mode(False)
+                            self.copy(staff)
+                        post(from_, {"id": "k" if from_ == "kept" else server.read_drops()[0]["id"], "action": "equip", "slot": slot, "keep_old": True})
+                        self.assertEqual(self.hands(), now)
+                        self.assertNotIn("taken off", self.archive())
+                        self.assertEqual(server.read_kept(), [], "set 2 wears it, so it is not in the stash")
+                        post("drops/equip" if from_ == "drops/equip" else "kept", {"id": self.another(from_), "action": "equip", "slot": "weapon2" if slot == "weapon" else "weapon"})
+                        self.assertEqual((self.archive().count("taken off"), self.hands()), (2, {"weapon": "Staff" if slot == "weapon" else "Second", "weapon2": "Second" if slot == "weapon" else "Staff"}), "now nobody wears them")
+
+    def another(self, from_: str) -> str:
+        text = item("Second", "Staves", "Ashen Staff")
+        if from_ == "kept":
+            server.write_kept([{"id": "k2", "time": "2026-12-20 10:00:00", "text": text, "reason": ""}])
+            return "k2"
+        self.copy(text)
+        return next(e["id"] for e in server.read_drops() if "Second" in e["text"])
+
+    def test_a_kept_item_that_is_worn_now(self):
+        """It stayed on the list of kept items."""
+        self.addCleanup(server.write_kept, [])
+        kept = [{"id": "a", "time": "2026-12-20 10:00:00", "text": server.same_text(item("New")), "reason": "good"}, {"id": "b", "time": "2026-12-20 10:00:00", "text": server.same_text(item("Another")), "reason": ""}]
+        for copied in (item("New"), item("New", more="\r\n{ Suffix Modifier }\r\n+9 to Strength")):  # as it was kept, or with something crafted on it
+            server.set_slots({"ring1": item("Old One"), "ring2": item("Old Two")})
+            server.gear_mode(True)
+            server.write_kept(kept)
+            self.copy(copied)
+            self.assertEqual([a["id"] for a in server.read_kept()], ["b"])
+            server.undo_gear("ring2")
+            self.assertEqual([a["id"] for a in server.read_kept()], ["b"])
+            server.undo_gear()
+            self.assertEqual(sorted(server.read_kept(), key=lambda a: a["id"]), kept, "it is not worn after all")
+
+    def test_a_ring_that_was_crafted(self):
+        """It went into the other slot, and the ring there to the archive."""
+        better = lambda name: item(name, more="\r\n{ Suffix Modifier }\r\n+9 to Strength")  # noqa: E731
+        for slot, name in (("ring1", "Old One"), ("ring2", "Old Two")):
+            for again in ("", "\r\n{ Suffix Modifier }\r\n+5 to Dexterity"):
+                self.assertEqual(self.copy(better(name) + again), f"Gear: {poeitem.SLOT_LABEL[slot]}")
+                self.assertEqual((self.worn(), self.archive()), ({"ring1": "Old One", "ring2": "Old Two"}, ""))
+        server.set_slot("ring1", item("Old Two"))
+        server.gear_mode(True)
+        self.assertEqual(self.copy(better("Old Two")), "Gear: Ring 1 (instead of Old Two)", "both fit: it says what it has done")
+        self.assertEqual([x["slot"] for x in server.STATUS["gear_last"]["others"]], ["ring2"])
+
+    def test_a_weapon_of_both_sets_that_was_crafted(self):
+        self.both_sets(item("Other", "Foci", "Twig Focus"))
+        server.gear_mode(True, weapon_set=2)
+        self.copy(item("Old", "Wands", "Withered Wand", "\r\n{ Suffix Modifier }\r\n+9 to Strength"))
+        gear, raw = server.read_gear()
+        self.assertEqual((raw["weapon2"], "+9 to Strength" in gear["weapon"]["text"], self.archive()), (poeitem.SAME, True, ""))
+
     def test_two_weapons_of_the_same_kind(self):
         server.set_slots({"weapon": item("Old Left", "One Hand Maces", "Slim Mace"), "offhand": item("Old Right", "One Hand Maces", "Slim Mace")})
         for name in ("New Left", "New Right"):
