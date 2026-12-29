@@ -63,6 +63,32 @@ class Changelog(unittest.TestCase):
             self.assertRegex(v["date"], r"^\d{4}-\d{2}-\d{2}$")
 
 
+    def test_the_complete_list(self):
+        text = "# All changes in 1.2.0\n\nIntro.\n\n## New (1)\n\n- Compare X (420c8a8)\n\n## AI (2)\n\n- Read (a) thing (1234567)\n- Say why (89abcdef0)\n"
+        areas = [["New", ["Compare X"]], ["AI", ["Read (a) thing", "Say why"]]]
+        self.assertEqual(updates.read_all_changes(text), areas)
+        found = updates.changes({"en": LOG}, "en", "1.0.0", "1.2.0", {"1.2.0": text})
+        self.assertEqual([(v["version"], v["all"]) for v in found], [("1.2.0", areas), ("1.1.0", [])], "a version before 1.17.0 has no such list")
+
+    def test_the_complete_list_of_this_version(self):
+        """_app/tools/all_changes.py writes it. Without it the package is not built."""
+        everything = updates.all_changes(ROOT)
+        self.assertIn(updates.VERSION, everything)
+        for version, text in everything.items():
+            for area, amount in re.findall(r"(?m)^## (.+) \((\d+)\)$", text):
+                self.assertEqual(len(dict(map(tuple, updates.read_all_changes(text)))[area]), int(amount), (version, area))
+
+    def test_the_titles_of_commits(self):
+        sys.path.insert(0, str(ROOT / "_app" / "tools"))
+        import all_changes
+        import package
+        areas = all_changes.grouped([("aaaaaaa", "fix(ai): read a verdict"), ("bbbbbbb", "feat(loot): compare Runic Ward"), ("ccccccc", "test(ai): try more"), ("ddddddd", "perf(game-data): load less"),
+                                     ("eeeeeee", "fix: keep the window"), ("fffffff", "fix(ai)!: ask again"), ("0000000", "Merge x")])
+        self.assertEqual(areas, [("New", ["Compare Runic Ward (bbbbbbb)"]), ("AI", ["Read a verdict (aaaaaaa)", "Ask again (fffffff)"]), ("Game data", ["Load less (ddddddd)"]), ("The app itself", ["Keep the window (eeeeeee)"])])
+        notes = package.release_notes({"text": "Short.", "sections": [["New", ["**C**"]]]}, "# All\n\nIntro\n\n## AI (1)\n\n- Read a verdict (aaaaaaa)\n\n## Loot (1)\n\n- X (bbbbbbb)\n", "A.zip")
+        self.assertEqual([z for z in notes.split("\n") if z.startswith(("#", "**D"))], ["### New", "**Download:** `A.zip`, unpack it and run `Start Armory.cmd`. The other files are for the update button.", "## All changes (2)", "### AI (1)", "### Loot (1)"])
+        self.assertLess(len(package.release_notes(updates.read_changelog((ROOT / "CHANGELOG.md").read_text(encoding="utf-8"))[0], updates.all_changes(ROOT)[updates.VERSION], "A.zip")), 125000, "more is refused by GitHub")
+
     def test_what_is_new_in_every_language(self):
         import server
         old = server.language

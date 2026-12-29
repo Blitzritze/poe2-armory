@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -97,6 +98,15 @@ def pack(target: Path, folder: Path) -> None:
                 z.write(p, f"{folder.name}/{p.relative_to(folder).as_posix()}")
 
 
+def release_notes(version: dict, everything: str, package: str) -> str:
+    """The text of the release on GitHub: first what matters, then every single change. GitHub makes links out of the commits."""
+    areas = re.split(r"(?m)^(?=## )", everything.replace("\r", ""))[1:]
+    amount = sum(z.startswith("- ") for a in areas for z in a.split("\n"))
+    return "\n\n".join(z for z in [version["text"], *(f"### {n}\n" + "\n".join(f"- {z}" for z in items) for n, items in version["sections"]),
+                                   f"**Download:** `{package}`, unpack it and run `Start Armory.cmd`. The other files are for the update button.",
+                                   f"## All changes ({amount})", *(f"#{a.strip()}" for a in areas)] if z).strip() + "\n"
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("output", type=Path)
@@ -132,13 +142,14 @@ def main() -> None:
     logs = {p.stem.partition(".")[2] or "en": p.read_text(encoding="utf-8") for p in ROOT.glob("CHANGELOG*.md")}
     if not any(v["version"] == version for v in updates.read_changelog(logs["en"])):
         sys.exit(f"CHANGELOG.md has no entry for {version}.")
-    info = {"version": version, "programs": programs, "changelog": logs,
+    if version not in (everything := updates.all_changes(ROOT)):
+        sys.exit(f"docs/changes/{version}.md is missing. Run python _app/tools/all_changes.py before the release commit.")
+    info = {"version": version, "programs": programs, "changelog": logs, "all_changes": everything,
             **{kind: {"name": p.name, "size": p.stat().st_size, "sha256": sha256(p)} for kind, p in (("app", small), ("full", big))}}
     (out / "update.json").write_text(json.dumps(info, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     (out / "SHA256SUMS.txt").write_text("".join(f"{info[k]['sha256']}  {info[k]['name']}\n" for k in ("app", "full")), encoding="ascii", newline="\n")  # sha256sum -c fails with the line ends of Windows
     notes = next(v for v in updates.read_changelog(logs["en"]) if v["version"] == version)  # text of the release on GitHub
-    (out / "notes.md").write_text("\n\n".join([notes["text"]] + [f"### {n}\n" + "\n".join(f"- {z}" for z in items) for n, items in notes["sections"]]
-                                              + [f"**Download:** `{big.name}`, unpack it and run `Start Armory.cmd`. The other files are for the update button."]).strip() + "\n", encoding="utf-8")
+    (out / "notes.md").write_text(release_notes(notes, everything[version], big.name), encoding="utf-8")
     for p in (small, big):
         print(f"{p.name}: {p.stat().st_size / 1e6:.1f} MB")
     print(f"{len(files)} files of the app, programs {programs}, unpacked {sum(p.stat().st_size for p in folder.rglob('*') if p.is_file()) / 1e6:.0f} MB")

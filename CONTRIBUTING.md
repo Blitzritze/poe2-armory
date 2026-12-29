@@ -121,7 +121,7 @@ Refs: #21
 - **Breaking change:** a `!` after the type and a footer `BREAKING CHANGE:` that says what players have to do, for example if stored data can no longer be read
 - **One change per commit.** If you need two types, make two commits
 
-The changelog is not made from these messages. Commits are for people who read the code, [CHANGELOG.md](CHANGELOG.md) is for players. But every `feat`, `fix` and `perf` that players notice needs a line there.
+The changelog is not made from these messages. Commits are for people who read the code, [CHANGELOG.md](CHANGELOG.md) is for players. But every `feat`, `fix` and `perf` that players notice needs a line there. The titles of these three also become the complete list of a version, on GitHub and in the app behind **See more**, so write them so that players understand them.
 
 ## Publishing a version
 
@@ -138,7 +138,7 @@ Version numbers are `major.feature.patch`, as in [Semantic Versioning](https://s
    $env:ARMORY_POB = 1; python -m unittest tests.test_pob_calc
    ```
 
-3. Set `VERSION` in `_app\updates.py`. The tests check that it matches the changelog. The commit is called `build(release): 1.3.0`.
+3. Set `VERSION` in `_app\updates.py` and run `python _app\tools\all_changes.py`. It writes the complete list into `docs\changes`. The tests check that both match the changelog. The commit is called `build(release): 1.3.0`.
 4. Push a tag like `v1.2.3`. GitHub runs the tests, builds the package, starts it once and publishes the release.
 
 To try a package before: `python _app\tools\package.py build`, then `python _app\tools\try_package.py build`. The versions of Python, its packages and Electron are in `_app\tools\runtime.json` with their checksums. Changing one of them makes the next update bigger, because players then need the whole package.

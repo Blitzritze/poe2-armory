@@ -96,10 +96,27 @@ def read_changelog(text: str) -> list[dict]:
     return out
 
 
-def changes(logs: dict[str, str], language: str, after: str, until: str) -> list[dict]:
-    """All versions after the installed one, in the language of the app. A version that is not translated is in English."""
+def read_all_changes(text: str) -> list[list]:
+    """docs/changes/1.17.0.md → [["AI", ["Read a verdict …"]], …], without the commits (tools/all_changes.py writes it)."""
+    areas = []
+    for block in re.split(r"(?m)^## ", text.replace("\r", ""))[1:]:
+        title, _, lines = block.partition("\n")
+        if items := [re.sub(r" \([0-9a-f]{7,}\)$", "", z[2:].strip()) for z in lines.split("\n") if z.startswith("- ")]:
+            areas.append([re.sub(r" \(\d+\)$", "", title.strip()), items])
+    return areas
+
+
+def changes(logs: dict[str, str], language: str, after: str, until: str, everything: dict[str, str] | None = None) -> list[dict]:
+    """All versions after the installed one, in the language of the app. A version that is not translated is in English.
+    everything: the complete list of a version, always in English, for “See more”."""
     own = {v["version"]: v for v in read_changelog(logs.get(language) or "")}
-    return [own.get(v["version"], v) for v in read_changelog(logs.get("en") or "") if version_key(after) < version_key(v["version"]) <= version_key(until)]
+    return [{**own.get(v["version"], v), "all": read_all_changes((everything or {}).get(v["version"]) or "")}
+            for v in read_changelog(logs.get("en") or "") if version_key(after) < version_key(v["version"]) <= version_key(until)]
+
+
+def all_changes(base: Path) -> dict[str, str]:
+    """{"1.17.0": text of docs/changes/1.17.0.md}. Versions before have no such list."""
+    return {p.stem: p.read_text(encoding="utf-8") for p in sorted((base / "docs" / "changes").glob("*.md"))}
 
 
 # --- Looking for a new version ---------------------------------------------------------------------
