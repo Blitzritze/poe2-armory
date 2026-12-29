@@ -1200,6 +1200,8 @@
     "Please leave the app open. It comes back by itself.": "เปิดแอปค้างไว้ เดี๋ยวจะกลับมาเอง",
     "The app does not answer. Please start it again with “Start Armory.cmd”.": "แอปไม่ตอบสนอง เริ่มใหม่ด้วย “Start Armory.cmd”",
     "What is new": "มีอะไรใหม่",
+    "See more": "ดูเพิ่มเติม",
+    "All {0} changes by area": "การเปลี่ยนแปลงทั้งหมด {0} รายการ แยกตามส่วน (ภาษาอังกฤษ)",
     "Close": "ปิด",
     "Check for updates": "ตรวจหาอัปเดต",
     "Vendor mode: copied items count as vendor items that you could buy": "โหมดร้านค้า: ไอเทมที่คัดลอกจะนับเป็นของจากร้านที่คุณซื้อได้",

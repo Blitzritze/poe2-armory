@@ -5950,7 +5950,7 @@ def update_details() -> dict:
     d = {**update_status(), "kind": how, "checked": UPDATE["checked"], "at_start": ai._read().get("update_check", True) is not False}
     if found:
         info = found["info"]
-        d.update(changes=updates.changes(info.get("changelog") or {}, language(), updates.VERSION, found["version"]), page=found["page"],
+        d.update(changes=updates.changes(info.get("changelog") or {}, language(), updates.VERSION, found["version"], info.get("all_changes")), page=found["page"],
                  size=info[updates.download_kind(MAIN_DIR, info)]["size"])
     return d
 
@@ -5960,7 +5960,7 @@ def own_changelog() -> list[dict]:
     logs = {"en": read(APP_DIR.parent / "CHANGELOG.md")}  # English is the source and has no file of its own
     if language() != "en":
         logs[language()] = read(APP_DIR.parent / f"CHANGELOG.{language()}.md")
-    return updates.changes(logs, language(), "0.0.0", updates.VERSION)
+    return updates.changes(logs, language(), "0.0.0", updates.VERSION, updates.all_changes(APP_DIR.parent))
 
 
 def look_for_update() -> None:

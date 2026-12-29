@@ -1201,6 +1201,8 @@
     "Please leave the app open. It comes back by itself.": "Не закрывай приложение. Оно вернётся само.",
     "The app does not answer. Please start it again with “Start Armory.cmd”.": "Приложение не отвечает. Запусти его снова через «Start Armory.cmd».",
     "What is new": "Что нового",
+    "See more": "Показать больше",
+    "All {0} changes by area": "Все изменения по разделам: {0} (на английском)",
     "Close": "Закрыть",
     "Check for updates": "Проверить обновления",
     "Vendor mode: copied items count as vendor items that you could buy": "Режим «Торговец»: скопированные предметы считаются товаром торговца, который можно купить",

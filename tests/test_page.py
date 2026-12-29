@@ -1104,6 +1104,22 @@ class UpdateWindow(Page):
                               {"answers": [loads, failed]}, {"answers": [loads, None, {**failed, "error": None}]}, {"answers": [loads, None, None]}, {"answers": [loads, {"status": 500, "error": "x"}, loads]})
         self.assertEqual(shown, [[["The download is damaged. Please try again."], True, False, "Downloading"], [[], False, True, "Restarting"], [[], False, False, "Restarting"], [[], False, False, "Downloading"]])
 
+    def test_see_more(self):
+        """1.17.0 had 29 lines for 503 changes. First the most important ones, the rest and the complete list behind a click."""
+        fixed, few = [f"f{n}" for n in range(12)], [["New", ["n0"]], ["Fixed", [f"f{n}" for n in range(9)]]]
+        long = [["Important", ["i0"]], ["New", ["n0", "n1", "n2"]], ["Fixed", fixed], ["Known issues", ["k0"]]]
+        every = [["AI", ["Read a verdict", "Say why"]], ["Loot", ["X"]]]
+        shown = self.run_page("updates.js", ["changeList", "changeSections"], """
+            const esc = t => t, changeText = esc, SECTION_NAME = { Important: 'Important', New: 'New', Fixed: 'Fixed', 'Known issues': 'Known issues' }, L = (t, ...v) => (Array.isArray(t) ? String.raw({ raw: t }, ...v) : t);
+            const html = changeSections(given), at = html.indexOf('<details class="change-more">'), items = h => (h.match(/<li>[^<]*/g) || []).map(x => x.slice(4));
+            return [items(at < 0 ? html : html.slice(0, at)), at < 0 ? null : [items(html.slice(at)), (html.slice(at).match(/<b>[^<]*/g) || []).map(x => x.slice(3)), (html.slice(at).match(/<summary>[^<]*/g) || []).map(x => x.slice(9).trim())]];""",
+                              {"sections": long, "all": every}, {"sections": long, "all": []}, {"sections": few, "all": []}, {"sections": [["Fixed", fixed]]})
+        first = ["i0", "n0", "n1", "n2", *fixed[:5], "k0"]
+        self.assertEqual(shown[0], [first, [[*fixed[5:], "Read a verdict", "Say why", "X"], ["All 3 changes by area"], ["See more", "AI", "Loot"]]])
+        self.assertEqual(shown[1], [first, [fixed[5:], [], ["See more"]]])
+        self.assertEqual(shown[2], [["n0", *(f"f{n}" for n in range(9))], None], "two lines more are no reason for a click")
+        self.assertEqual(shown[3], [fixed[:8], [fixed[8:], [], ["See more"]]])
+
     def test_trying_again(self):
         """After a failed update the window with what has changed opened no more, only the old error came."""
         new = {"available": "9.9.9", "version": "1.0.0", "changes": [], "kind": "package", "size": 1}
@@ -1487,7 +1503,7 @@ class Switches(Page):
 
 class Folded(Page):
     # Drawn again only by your own click, in a window of its own, or with a memory of its own (campaign.js)
-    WITHOUT = {"app.js": ["ai-entry", "older", "archive-old"], "build-file.js": ["more"], "campaign.js": ["act-all", "act-part"], "pob-calc.js": ["more", "more", "more"], "self-test.js": [""], "setup.js": ["setup-details"] * 3}
+    WITHOUT = {"updates.js": ["", "change-more"], "app.js": ["ai-entry", "older", "archive-old"], "build-file.js": ["more"], "campaign.js": ["act-all", "act-part"], "pob-calc.js": ["more", "more", "more"], "self-test.js": [""], "setup.js": ["setup-details"] * 3}
 
     def test_the_tiers_of_an_item_stay_open(self):
         """They folded up again as soon as you copied another item."""

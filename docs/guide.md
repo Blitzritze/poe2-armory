@@ -561,7 +561,7 @@ The language applies to everything, including the answers of the AI. **Automatic
 
 ## Updates
 
-The app checks GitHub for a new version when it starts and then once a day. Only the list of versions is requested, nothing about you is sent. You can switch this off in the Settings tab under **Version and data**, where you also find **Check for updates** and **What is new**.
+The app checks GitHub for a new version when it starts and then once a day. Only the list of versions is requested, nothing about you is sent. You can switch this off in the Settings tab under **Version and data**, where you also find **Check for updates** and **What is new**. Of every version you first see the most important lines. **See more** opens the rest, and from 1.17.0 on every single change, sorted by area. That list is only in English.
 
 What happens after **Update now**:
 

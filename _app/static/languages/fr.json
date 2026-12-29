@@ -1201,6 +1201,8 @@
     "Please leave the app open. It comes back by itself.": "Laisse l’app ouverte. Elle revient toute seule.",
     "The app does not answer. Please start it again with “Start Armory.cmd”.": "L’app ne répond pas. Relance-la avec « Start Armory.cmd ».",
     "What is new": "Nouveautés",
+    "See more": "Voir plus",
+    "All {0} changes by area": "Les {0} changements par domaine (en anglais)",
     "Close": "Fermer",
     "Check for updates": "Chercher des mises à jour",
     "Vendor mode: copied items count as vendor items that you could buy": "Mode Marchand : les objets copiés comptent comme des objets de marchand que tu pourrais acheter",

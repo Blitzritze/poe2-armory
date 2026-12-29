@@ -1200,6 +1200,8 @@
     "Please leave the app open. It comes back by itself.": "請不要關閉程式，它會自己回來。",
     "The app does not answer. Please start it again with “Start Armory.cmd”.": "程式沒有回應。請用「Start Armory.cmd」重新啟動。",
     "What is new": "更新內容",
+    "See more": "顯示更多",
+    "All {0} changes by area": "依領域列出全部 {0} 項變更（英文）",
     "Close": "關閉",
     "Check for updates": "檢查更新",
     "Vendor mode: copied items count as vendor items that you could buy": "商人模式：複製的物品會當成你可以購買的商人物品",

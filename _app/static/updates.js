@@ -7,10 +7,26 @@ const megabytes = n => (n < 1e6 ? '< 1' : Math.round(n / 1e6)) + ' MB';
 
 // The entries of CHANGELOG.md, written for players. Only links to the internet stay links, the others lead to files of the repository
 const changeText = t => inline(esc(t)).replace(/\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');
+function changeList(items) { return `<ul>${items.map(z => `<li>${changeText(z)}</li>`).join('')}</ul>`; }
+// The first lines of a version, the rest is behind “See more”. What is important and what does not work yet always stands there
+function changeSections(v) {
+  const first = [], rest = [], all = v.all || [], amount = v.sections.reduce((n, [, items]) => n + items.length, 0);
+  let room = all.length || amount > 10 ? 8 : Infinity;
+  for (const [name, items] of v.sections) {
+    const always = name === 'Important' || name === 'Known issues', n = always ? items.length : Math.min(room, items.length);
+    const part = (some, title) => `<div class="${name === 'Important' ? 'change-important' : ''}">${title ? `<b>${SECTION_NAME[name]}</b>` : ''}${changeList(some)}</div>`;
+    if (n) first.push(part(items.slice(0, n), true));
+    if (n < items.length) rest.push(part(items.slice(n), !n));
+    if (!always) room -= n;
+  }
+  const total = all.reduce((n, [, items]) => n + items.length, 0);
+  const list = total ? `<b>${L`All ${total} changes by area`}</b>` + all.map(([area, items]) => `<details><summary>${esc(area)} <span class="quiet small">${items.length}</span></summary>${changeList(items)}</details>`).join('') : '';
+  return first.join('') + (rest.length || list ? `<details class="change-more"><summary>${L('See more')}</summary>${rest.join('')}${list}</details>` : '');
+}
 function changesHtml(versions) {
   return versions.map(v => `<section class="change"><h4>${esc(v.version)}${v.date ? ` <span class="quiet small">${esc(v.date)}</span>` : ''}</h4>` +
     v.text.split(/\n\s*\n/).filter(Boolean).map(t => `<p>${changeText(t)}</p>`).join('') +
-    v.sections.map(([name, items]) => `<div class="${name === 'Important' ? 'change-important' : ''}"><b>${SECTION_NAME[name]}</b><ul>${items.map(z => `<li>${changeText(z)}</li>`).join('')}</ul></div>`).join('') + '</section>').join('');
+    changeSections(v) + '</section>').join('');
 }
 
 // Called with every state from the server (app.js)

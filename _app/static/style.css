@@ -816,6 +816,8 @@ dialog.ask progress { width: 100%; accent-color: var(--gold); }
 .change h4 { margin: 12px 0 6px; }
 .change ul { margin: 4px 0 10px; padding-left: 20px; }
 .change li { margin: 3px 0; }
+.change-more > summary { width: fit-content; margin: 2px 0 8px; color: var(--gold); cursor: pointer; } .change-more > summary:hover { text-decoration: underline; }
+.change-more details { margin: 4px 0; } .change-more details > summary { width: fit-content; cursor: pointer; }
 .change-important { padding: 8px 12px; border-left: 3px solid var(--warn); background: rgba(217, 164, 65, .1); }
 html.overlay #update-hint { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 55; flex-wrap: nowrap; white-space: nowrap;
   border: 1px solid var(--gold); border-radius: 10px; background: rgba(18, 18, 23, .97); -webkit-app-region: no-drag; }

@@ -1200,6 +1200,8 @@
     "Please leave the app open. It comes back by itself.": "アプリを閉じないでください。自動で戻ります。",
     "The app does not answer. Please start it again with “Start Armory.cmd”.": "アプリが応答しません。「Start Armory.cmd」で起動し直してください。",
     "What is new": "更新履歴",
+    "See more": "もっと見る",
+    "All {0} changes by area": "分野別のすべての変更：{0}件（英語）",
     "Close": "閉じる",
     "Check for updates": "更新を確認",
     "Vendor mode: copied items count as vendor items that you could buy": "商人モード：コピーしたアイテムを、購入できる商人の品として扱います",

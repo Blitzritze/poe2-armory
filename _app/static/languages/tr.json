@@ -1201,6 +1201,8 @@
     "Please leave the app open. It comes back by itself.": "Lütfen uygulamayı açık bırak. Kendiliğinden geri gelir.",
     "The app does not answer. Please start it again with “Start Armory.cmd”.": "Uygulama yanıt vermiyor. Lütfen “Start Armory.cmd” ile yeniden başlat.",
     "What is new": "Yenilikler",
+    "See more": "Daha fazla göster",
+    "All {0} changes by area": "Alanlara göre tüm {0} değişiklik (İngilizce)",
     "Close": "Kapat",
     "Check for updates": "Güncellemeleri denetle",
     "Vendor mode: copied items count as vendor items that you could buy": "Satıcı modu: kopyalanan eşyalar, satın alabileceğin satıcı eşyaları sayılır",

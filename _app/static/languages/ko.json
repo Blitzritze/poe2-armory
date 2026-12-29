@@ -1200,6 +1200,8 @@
     "Please leave the app open. It comes back by itself.": "앱을 닫지 마세요. 자동으로 다시 나타납니다.",
     "The app does not answer. Please start it again with “Start Armory.cmd”.": "앱이 응답하지 않습니다. “Start Armory.cmd”로 다시 시작하세요.",
     "What is new": "새로운 소식",
+    "See more": "더 보기",
+    "All {0} changes by area": "분야별 전체 변경 사항 {0}개 (영어)",
     "Close": "닫기",
     "Check for updates": "업데이트 확인",
     "Vendor mode: copied items count as vendor items that you could buy": "상인 모드: 복사한 아이템을 살 수 있는 상인 아이템으로 봅니다",
