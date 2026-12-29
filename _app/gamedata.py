@@ -18,7 +18,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import network
@@ -32,6 +32,7 @@ PAUSE_S = 0.5          # between two pages
 INDEX_PAGE = "Modifiers"  # this page lists all pages with mods
 FORMAT = 2             # raise this when the structure of the stored data changes
 READER = 5             # raise this when more or something else is read from the pages: everything is loaded again once, and the old data stays until then
+SHORTER_DAYS = 3       # a page with far fewer modifiers than before counts if it still says the same after so many days
 SOCKETABLE = ("socketable", "Rune", "SoulCore", "UniqueRune", "Idol", "AbyssalEye")  # until 22 December 2026 poe2db had all of them in the first list
 _MARK = re.compile(r"no_\w+_spell_mods|\w+_implicit_skill")  # staves and wands have such marks, and modifiers bring them: some others cannot come then
 BLOOD = {"karui": "Komaki", "ezomyte": "Eldra", "maraketh": "Rithva", "vampire": "Sevira"}  # {tag on poe2db: the name in “Bloodvial of …”}
@@ -742,7 +743,7 @@ _KNOWN: dict = {}
 def known_bases() -> dict[str, list[dict]]:
     """The same without loading anything. The file is only read again if it has changed."""
     try:
-        st = (DIR / "names.json").stat()
+        st = translation.stat(DIR / "names.json")
     except OSError:
         return {}
     key = (str(DIR), st.st_mtime_ns, st.st_size)
@@ -1006,6 +1007,7 @@ def update(patch: str, items: list[dict], progress=lambda i, n: None, source=fet
         if len(pages) < max(40, len(old) * 0.8):
             raise RuntimeError(f"Index incomplete ({len(pages)} pages), old data stays.")
         new, errors, bases = {}, {}, dict(data().get("bases") or {})
+        same_reader, before_that, shorter = status().get("reader", 1) == READER, status().get("shorter") or {}, {}
         for i, s in enumerate(pages + list(BASE_PAGES), 1):
             progress(i, len(pages) + len(BASE_PAGES))
             time.sleep(pause)
@@ -1022,7 +1024,12 @@ def update(patch: str, items: list[dict], progress=lambda i, n: None, source=fet
                 for part, mods in d.items():  # a whole list is gone or has another name: the page has changed, not the game
                     before = len((old.get(s) or {}).get(part) or [])
                     if before >= 8 and len(mods) < before * 0.7:
-                        raise ValueError(f"only {len(mods)} instead of {before} mods")
+                        since = known[1] if (known := before_that.get(f"{s} {part}")) and known[0] == len(mods) else datetime.now().strftime(TIME_FORMAT)
+                        shorter[f"{s} {part}"] = [len(mods), since]
+                        # Whoever loaded the data while the website had a mistake would keep it for good otherwise
+                        trusted = not same_reader or datetime.now() - datetime.strptime(since, TIME_FORMAT) >= timedelta(days=SHORTER_DAYS)
+                        if not mods or not trusted:
+                            raise ValueError(f"only {len(mods)} instead of {before} mods")
                 new[s] = d
             except Exception as e:  # noqa: BLE001 - one broken page must not hold up the others
                 errors[s] = str(e)[:160]
@@ -1054,6 +1061,9 @@ def update(patch: str, items: list[dict], progress=lambda i, n: None, source=fet
             if meta.get("patch") != patch:
                 meta.update(patch=patch, patch_since=stamp)
             meta.pop("failed", None)
+            meta.pop("shorter", None)
+            if left := {k: x for k, x in shorter.items() if k.rsplit(" ", 1)[0] in errors}:
+                meta["shorter"] = left
             _write("status.json", meta)
         return report
     except Exception as e:  # the app keeps its data and says so, also after a restart

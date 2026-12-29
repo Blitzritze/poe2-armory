@@ -10,6 +10,7 @@ import threading
 import time
 import unittest
 import urllib.error
+from datetime import datetime, timedelta
 from pathlib import Path
 from unittest import mock
 
@@ -162,6 +163,31 @@ class Lists(Folder):
         with self.assertRaisesRegex(RuntimeError, "only 0 instead of 12 mods.*old data stays"):
             self.load({"AnotherName": self.RUNES})
         self.assertEqual(len(gamedata.data()["pages"]["Page_1"]["sockets"]), 12)
+
+    def test_a_page_that_stays_shorter_counts(self):
+        """For a day poe2db had 52 modifiers of weapons on the page of the Bucklers. Whoever loaded it then kept them: the right page was shorter, and it was refused every day."""
+        wrong, right = {"Rune": [f"Rune {i}" for i in range(12)]}, {"Rune": self.RUNES[:7]}
+        amount = lambda: len(gamedata.data()["pages"]["Page_1"]["sockets"])  # noqa: E731
+        self.load(wrong)
+        with mock.patch.object(gamedata, "SHORTER_DAYS", 3), mock.patch.object(gamedata, "datetime", mock.Mock(wraps=datetime)) as clock:
+            for day, runes, there in ((0, right, 12), (2, right, 12), (3, {"Rune": self.RUNES[:6]}, 12), (4, right, 12), (6, right, 12), (7, right, 7)):
+                clock.now.return_value = datetime(2026, 12, 24, 12) + timedelta(days=day)
+                one = lambda s: s  # noqa: E731
+                with mock.patch.multiple(gamedata, page_list=lambda text: [f"Page_{i}" for i in range(50)], read_bases=lambda text, s: {}, BASE_PAGES=(),
+                                         read_page=lambda s: {"sockets": (runes if s == "Page_1" else wrong)["Rune"]}, compare_data=lambda a, b: []):
+                    gamedata.update("1.0", [], source=one, pause=0)
+                self.assertEqual((day, amount()), (day, there))
+        self.assertNotIn("shorter", gamedata.status(), "nothing is left of it")
+
+    def test_a_new_way_of_reading_takes_a_shorter_page(self):
+        """Everything is loaded once more then. The amounts cannot be compared, but a list with nothing in it is still a mistake."""
+        self.load(self.ONE)
+        gamedata.set_status(reader=gamedata.READER - 1)
+        with self.assertRaisesRegex(RuntimeError, "only 0 instead of 12 mods.*old data stays"):
+            self.load({})
+        self.assertEqual(len(gamedata.data()["pages"]["Page_1"]["sockets"]), 12, "until it has worked, the old data is shown")
+        self.load({"socketable": self.RUNES[:7]})
+        self.assertEqual(len(gamedata.data()["pages"]["Page_1"]["sockets"]), 7)
 
     def test_the_app_says_that_it_uses_old_data(self):
         """The old data stays in use, and the player sees that, also after a restart, until loading works again."""
