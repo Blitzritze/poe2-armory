@@ -333,9 +333,9 @@ def item_problems(text: str, there: dict | None) -> list[str]:
     if not there or not there.get("base"):
         return [WHOLE_ITEM]
     theirs = [y for lines in there["lines"].values() for x in lines for y in x.split("\n")]
-    exact, similar = {x.lower() for x in theirs}, " / ".join(map(_words, theirs))
+    exact = {x.lower() for x in theirs}
     rows = [x for m in item["mods"] for x in map(_row, m["lines"]) if not _STATE.match(x)]
-    bad = [x for x in rows if x.lower() not in exact] + [x for x in map(_row, item["runes"]) if not _STATE.match(x) and _words(x) not in similar]
+    bad = [x for x in rows if x.lower() not in exact]
     names = {"Armour": ("armour",), "Evasion Rating": ("evasion",), "Energy Shield": ("energy_shield",), "Critical Hit Chance": ("crit",), "Physical Damage": ("physical_min", "physical_max")}
     runes, more = [z for z in there["lines"].get("runeModLines", []) if not z.startswith("Bonded:")], _rounded_apart(item["text"], there)
     for label, value in item["properties"]:
@@ -358,9 +358,15 @@ def _same_base(item: dict, label: str, shown: list[float], theirs: list[float], 
     return bool(here and there) and all(abs(a - b) <= 1 for a, b in zip(here, there))
 
 
-def not_counted(there: dict) -> list[str]:
-    """Lines that arrived and that Path of Building 2 does not calculate. Not a reason against its numbers, but the player has to see them."""
-    return [x[0] for x in there.get("unread", []) if not _STATE.match(x[0])]
+def lost_runes(text: str, there: dict) -> list[str]:
+    """Lines of runes that are on the item and not in Path of Building 2: it loses one of a rune with two lines if there are others next to it. Everything else on the item is right."""
+    similar = " / ".join(_words(y) for lines in there["lines"].values() for x in lines for y in x.split("\n"))
+    return list(dict.fromkeys(x for x in map(_row, (poeitem.parse(text) or {"runes": []})["runes"]) if not _STATE.match(x) and _words(x) not in similar))
+
+
+def not_counted(text: str, there: dict) -> list[str]:
+    """Lines that Path of Building 2 does not calculate. Not a reason against its numbers, but the player has to see them."""
+    return [x[0] for x in there.get("unread", []) if not _STATE.match(x[0])] + lost_runes(text, there)
 
 
 def missing_parts(c: dict, answer: dict) -> list[str]:
@@ -795,7 +801,7 @@ class Calculator:
             stats, skills = (stats_of(known), after), skill_changes(sets, {n: a["skills"] for n, a in answers.items()})
         if bad := item_problems(text, item):
             return {"unknown": bad}
-        return {"skills": skills, "defence": defence_changes(*stats), "not_counted": not_counted(item)}
+        return {"skills": skills, "defence": defence_changes(*stats), "not_counted": not_counted(text, item)}
 
     def _nodes(self, asked: Asked, known: dict, ids: tuple[str, ...]) -> dict:
         """ids: “123”, “-123” to take it away, “123:2” if it only counts in weapon set 2. An aura of set 2 with it is there in the other sets as well, and one of set 1 does not get it."""
@@ -817,7 +823,7 @@ class Calculator:
         answers = {n: self.process.ask("item", n, SLOTS[slot], text) for n in known["sets"] if number in (None, 1, n)}
         first = next(iter(answers.values()))
         return {"stats": first["stats"], "stats_of": {n: a["stats"] for n, a in answers.items()}, "sets": {**known["sets"], **{n: a["skills"] for n, a in answers.items()}},
-                "unknown": item_problems(text, first["item"])}
+                "unknown": item_problems(text, first["item"]) or lost_runes(text, first["item"])}
 
     def _supports(self, known: dict, place: int, names: tuple[str, ...]) -> dict:
         n = next((k for k, skills in known["sets"].items() if place <= len(skills) and not skills[place - 1]["off"]), next(iter(known["sets"])))
@@ -840,7 +846,7 @@ class Calculator:
         unknown = {g["name"] for x in answer["groups"] if not x.get("source") for g in x["gems"] if not g["known"]}
         if unknown:
             notes.append(f"Path of Building 2 does not know these gems, they are not counted: {', '.join(sorted(unknown))}.")
-        lines = [x for slot, i in answer["items"].items() if not slot.startswith("Charm") for x in not_counted(i)]
+        lines = [x for slot, text in texts.items() if not slot.startswith("charm") and (i := answer["items"].get(SLOTS[slot])) and i.get("base") for x in not_counted(text, i)]
         out |= {"gear": lines, "gems": sorted(unknown)}
         if lines:
             notes.append(f"Lines of your gear that Path of Building 2 does not count: {'; '.join(lines[:6])}")

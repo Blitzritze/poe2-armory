@@ -238,6 +238,17 @@ class Checks(unittest.TestCase):
         life = boots.replace("+56% to Cold Resistance", "Regenerate 1.1% of maximum Life per second")
         self.assertEqual([says(life, f"Regenerate {n}% of maximum Life per second") for n in (1.12, 1.3)], [[], ["Regenerate 1.1% of maximum Life per second"]])
 
+    def test_a_rune_line_it_loses(self):
+        """One line of a rune with two was missing next to other runes, and every number of the character was hidden."""
+        lost = "Increases and Reductions to Movement Speed also apply to Energy Shield Recharge Rate"
+        boots = "\n".join(["Item Class: Boots", "Rarity: Rare", "Test Stride", "Rough Greaves", "--------", "Sockets: S S", "--------", "+14% to Cold Resistance (rune)", f"{lost} (rune)", "--------",
+                           '{ Prefix Modifier "Hale" }', "+20 to maximum Life"])
+        whole = there(boots)
+        less = {**whole, "lines": {**whole["lines"], "runeModLines": ["+14% to Cold Resistance"]}}
+        self.assertEqual((pob_calc.item_problems(boots, whole), pob_calc.not_counted(boots, whole)), ([], []))
+        self.assertEqual((pob_calc.item_problems(boots, less), pob_calc.not_counted(boots, less)), ([], [lost]))
+        self.assertEqual(pob_calc.item_problems(boots, {**less, "lines": {**less["lines"], "runeModLines": ["+12% to Cold Resistance"]}}), ["+14% to Cold Resistance"], "a wrong number is still a reason against all")
+
     def test_only_runes_with_the_same_stat_are_rounded_together(self):
         """Two different ones also loosened every value of the character panel by up to 1%, and an item that is not up to date went unnoticed."""
         text = "60% increased effect of Socketed Augment Items"

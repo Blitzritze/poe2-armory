@@ -176,7 +176,7 @@ Keep this table up to date and push it with every group. State: open, done, gone
 | 23. Item copied while its language loads | done | | In the game: a game in another language, copy an item right after the first start and switch the character |
 | 25. Answer without a verdict | done | | |
 | 29. Lost clicks in crafting | done | | Also for the loot, Kept, “What to look for” and the notables nearby |
-| 32. Rune with two lines | open | | |
+| 32. Rune with two lines | done | | |
 | 35. Empty first weapon set | open | | |
 | 36. Passives to give up | open | | |
 | 40. Another tier of a support | open | | |
