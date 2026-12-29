@@ -4383,7 +4383,7 @@ def check_pob_code(d: dict) -> dict:
                    and q.get("act", 99) <= int(char.get("act") or 1)] if any(not q["same"] for q in quests) else []
     known = {k["name"]: k["ascendancies"] for k in class_list()} if c["class"] else {}
     who = {"level": c["level"], "class": c["class"] if c["class"] in known else "", "ascendancy": c["ascendancy"] if c["ascendancy"] in known.get(c["class"], []) else "", "act": pob_code.act_of(c),
-           "now": {"level": int(char.get("level") or 1), "class": own_class, "ascendancy": own_asc}}
+           "now": {"level": int(char.get("level") or 1), "class": own_class, "ascendancy": own_asc}, "level_stays": level_stays(c, char)}
     return {**({"code": d["code"]} if pob_code.is_link(link) else {}), "sets": {k: [{"id": x["id"], "title": x["title"], "active": x["active"]} for x in c[f]] for k, f in (("item_set", "item_sets"), ("skill_set", "skill_sets"), ("tree", "trees"))},
             "chosen": r["chosen"], "items": items, "missing": [{"label": poeitem.SLOT_LABEL[s], "now": equip[s]["name"]} for s in poeitem.WORN_SLOTS if equip.get(s) and s not in r["gear"]],
             "skills": gems, "weapon_supports": r["skills"]["weapon"], "missing_skills": [n for n in skills if n not in {s["name"] for s in gems}] if gems else [],
@@ -4464,6 +4464,11 @@ def import_pob_code(d: dict) -> dict:
     return {**pob_last(), "done": list(done)}
 
 
+def level_stays(code: dict, char: dict) -> bool:
+    """The code can be older than the character, whose level the game log knows. Only for another class the lower level is meant."""
+    return code["level"] < int(char.get("level") or 1) and code["class"] in ("", class_parts(char)[0])
+
+
 def _import_pob_code(r: dict, parts: dict) -> dict[str, int]:
     before: dict = {"gear": {}, "skills": {}, "who": {}, "quests": read_char().get("quests")}
     after: dict = {"gear": {}, "skills": {}, "who": {}}
@@ -4540,7 +4545,7 @@ def _import_pob_code(r: dict, parts: dict) -> dict[str, int]:
                 done["needs"] = 1
     if parts.get("who"):
         char, c = read_char(), r["code"]
-        change = {"level": c["level"]} if c["level"] else {}
+        change = {"level": c["level"]} if c["level"] and not level_stays(c, char) else {}
         classes = {k["name"]: k["ascendancies"] for k in class_list()}
         if c["class"] in classes:
             change["class"] = class_text(c["class"], c["ascendancy"] if c["ascendancy"] in classes[c["class"]] else "", (char.get("build") or {}).get("name") or "")

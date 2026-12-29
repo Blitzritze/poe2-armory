@@ -114,7 +114,7 @@ async function previewPobCode(code, r) {
           (r.weapon_supports.length ? `<div>${esc(LS('Weapon'))}<span class="quiet">: ${r.weapon_supports.map(n => esc(G(n))).join(', ')}</span></div>` : '') + '</div>' +
           (r.missing_skills.length ? L`<div class="quiet small pob-note">Not in the code, stays as it is: ${r.missing_skills.map(n => esc(G(n))).join(', ')}</div>` : '')) : '') +
         (p ? pobPart('passives', !p.same && !other, L('Passive Tree'), `${L`${p.amount} points`} · ${pobState(p.same, p.now ? L`${p.now} points` : '')}`) : '') +
-        (w ? pobPart('who', newer, L('Level and class'), `${named(w)} · ${named(w) === named(w.now) ? L('<span class="quiet">same as now</span>') : L`now ${named(w.now)}`}`) : '');
+        (w ? pobPart('who', newer, L('Level and class'), `${named(w)} · ${named(w) === named(w.now) ? L('<span class="quiet">same as now</span>') : L`now ${named(w.now)}`}${w.level && w.level_stays ? ` · ${L`your level ${w.now.level} stays`}` : ''}`) : '');
       update();
     };
     draw();

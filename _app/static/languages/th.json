@@ -1594,7 +1594,8 @@
     "Not now": "ไว้ทีหลัง",
     "You can start the tour again at any time, in the settings under <b>Version and data</b>.": "คุณเริ่มทัวร์ใหม่ได้ทุกเมื่อในการตั้งค่า ใต้ <b>เวอร์ชันและข้อมูล</b>",
     "Start anyway": "เริ่มเลย",
-    "The app is loading the passive tree and the data of the game. The tour begins by itself.": "แอปกำลังโหลดตารางพาสซีฟและข้อมูลเกม ทัวร์จะเริ่มเอง"
+    "The app is loading the passive tree and the data of the game. The tour begins by itself.": "แอปกำลังโหลดตารางพาสซีฟและข้อมูลเกม ทัวร์จะเริ่มเอง",
+    "your level {0} stays": "เลเวล {0} ของคุณคงเดิม"
   },
   "server": {
     "Texts of your game": "ข้อความของเกม",

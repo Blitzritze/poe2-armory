@@ -887,6 +887,19 @@ class TakingOver(unittest.TestCase):
         char = server.read_char()
         self.assertEqual((char["level"], char["class"]), (40, "Druid / Oracle (Plant Oracle)"))
 
+    def test_the_higher_level_stays(self):
+        """Only the ascendancy is new: the level of an older code replaced the one of the character."""
+        code = pack(build(skills='<SkillSet id="1"><Skill enabled="true"><Gem nameSpec="Entangle" level="5" quality="0" enabled="true"/></Skill></SkillSet>', head='level="30" className="Druid" ascendClassName="Oracle"'))
+        server.write_json(server.C.character, {**server.read_char(), "class": "Druid", "level": 40})
+        who = server.check_pob_code({"code": code})["who"]
+        self.assertEqual((who["level"], who["now"]["level"], who["level_stays"]), (30, 40, True))
+        server.import_pob_code({"code": code, "parts": {"who": True}})
+        self.assertEqual((server.read_char()["level"], server.read_char()["class"]), (40, "Druid / Oracle (Plant Oracle Druid)"))
+        server.write_json(server.C.character, {**server.read_char(), "class": "Druid", "level": 20})
+        self.assertFalse(server.check_pob_code({"code": code})["who"]["level_stays"])
+        server.import_pob_code({"code": code, "parts": {"who": True}})
+        self.assertEqual(server.read_char()["level"], 30)
+
     def test_tree(self):
         spec = '<Spec treeVersion="1_0" nodes="1,2,3,4,5,999"><WeaponSet1 nodes="4"/><Overrides><AttributeOverride strNodes="3" dexNodes="" intNodes=""/></Overrides></Spec>'
         code = pack(build(spec=spec))

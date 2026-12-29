@@ -1594,7 +1594,8 @@
     "Not now": "今はしない",
     "You can start the tour again at any time, in the settings under <b>Version and data</b>.": "ツアーは、設定の<b>バージョンとデータ</b>からいつでももう一度始められます。",
     "Start anyway": "それでも始める",
-    "The app is loading the passive tree and the data of the game. The tour begins by itself.": "パッシブツリーとゲームデータを読み込んでいます。ツアーは自動で始まります。"
+    "The app is loading the passive tree and the data of the game. The tour begins by itself.": "パッシブツリーとゲームデータを読み込んでいます。ツアーは自動で始まります。",
+    "your level {0} stays": "レベル{0}のまま"
   },
   "server": {
     "Texts of your game": "ゲームのテキスト",

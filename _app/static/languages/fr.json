@@ -1595,7 +1595,8 @@
     "Not now": "Pas maintenant",
     "You can start the tour again at any time, in the settings under <b>Version and data</b>.": "Tu peux relancer la visite à tout moment, dans les réglages sous <b>Version et données</b>.",
     "Start anyway": "Commencer quand même",
-    "The app is loading the passive tree and the data of the game. The tour begins by itself.": "L’application charge l’arbre des talents et les données du jeu. La visite commencera d’elle-même."
+    "The app is loading the passive tree and the data of the game. The tour begins by itself.": "L’application charge l’arbre des talents et les données du jeu. La visite commencera d’elle-même.",
+    "your level {0} stays": "ton niveau {0} reste"
   },
   "server": {
     "Texts of your game": "Textes de ton jeu",

@@ -322,7 +322,7 @@ If you use [Path of Building 2](https://github.com/PathOfBuildingCommunity/PathO
 | Character panel | Strength, Dexterity, Intelligence, Life, Energy Shield, Mana, Spirit, resistances, armour, evasion and block |
 | Quest rewards | Resistances, Life, Spirit, charm slots and so on, with the reward you have chosen. Nothing is unticked |
 | Passive tree | Your current tree with its attributes. Not the target, that comes from a [build file](#build-files) |
-| Level and class | Ticked if the level in the code is higher |
+| Level and class | Ticked if the level in the code is higher or the ascendancy is new. If your level is the higher one, it stays |
 
 - **Lines the app cannot read** are shown in red, and the item is not ticked then. It never guesses a value.
 - **Some items have to be copied in the game:** weapons whose base has elemental damage of its own, such as a Crackling Quarterstaff, because the code does not say how much, weapons with a modifier that makes other modifiers stronger, and items the app does not know yet after a patch.
