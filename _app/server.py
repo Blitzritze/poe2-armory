@@ -362,7 +362,7 @@ def next_point() -> dict | None:
         if not (tree.DIR / "compact.json").exists():
             return None
         status, char = tree.read(C.tree), read_char()
-        info = tree.overview(status, char.get("class", ""), tree.active_target_key(status, int(char.get("act") or 1)), int(char.get("level") or 1))
+        info = tree_overview(status, char, tree.active_target_key(status, int(char.get("act") or 1)))
         if not (k := info["next_point"]):
             return None
         n = tree.passives(*tree.find_class(char.get("class", "")))[k]
@@ -885,7 +885,7 @@ def endgame_checks() -> list[dict]:
         status = tree.read(C.tree)
         key = tree.final_target_key(status)
         if tree.get_target(status, key)["nodes"]:  # without a target nobody knows what is missing
-            remaining, name = tree.overview(status, char.get("class", ""), key, int(char.get("level") or 1)).get("open", 0), tree.quoted_name(status, key)
+            remaining, name = tree_overview(status, char, key).get("open", 0), tree.quoted_name(status, key)
             p.append({"text": f"Passive tree: 1 point missing to the final target ({name})" if remaining == 1 else f"Passive tree: {remaining} points missing to the final target ({name})",
                       "ok": remaining == 0, "tip": ""})
     except Exception:  # noqa: BLE001
@@ -1208,6 +1208,11 @@ def point_numbers(status: dict, char: dict) -> dict:
     for kind, used, now_, most in (("passive", tree_log.spent(nodes, K), possible_points(char, nodes), count["most"]), ("ascendancy", count["ascendancy"], 2 * trials, tree.MAX_ASCENDANCY)):
         out[kind] = {"used": used, "free": max(0, min(now_, most) - used), "left": most - used, "most": most}
     return out
+
+
+def tree_overview(status: dict, char: dict, key: str) -> dict:
+    """tree.overview() for this character: its class, its level and its free ascendancy points."""
+    return tree.overview(status, char.get("class", ""), key, int(char.get("level") or 1), point_numbers(status, char)["ascendancy"]["free"])
 
 
 def possible_points(char: dict, nodes: dict) -> int:
@@ -4909,7 +4914,7 @@ def pob_tree(target_key: str | None = None) -> dict:
         return out
     char, status = read_char(), tree.read(C.tree)
     key = target_key if tree.valid_key(status, target_key) else tree.active_target_key(status, int(char.get("act") or 1))
-    info, K = tree.overview(status, char.get("class", ""), key, int(char.get("level") or 1)), own_passives()
+    info, K = tree_overview(status, char, key), own_passives()
     target = set(tree.get_target(status, key)["nodes"])
     now, effect = {k: known.get(k) for k in ("stats", "stats_of", "sets")}, pob_effect
     full = lambda ids: any(_FULL.search(line) for k in ids for line in K[k]["s"])  # noqa: E731 - the app calculates with full Life and Mana
@@ -5689,7 +5694,8 @@ def tree_text(z: dict) -> str:
     if not (tree.DIR / "compact.json").exists():
         return "Not recorded yet."
     try:
-        return tree.summary(tree.read(C.tree), z["char"].get("class", ""), z["calculated"]["act"], int(z["char"].get("level") or 1), not ai.limit_chars())
+        status = tree.read(C.tree)
+        return tree.summary(status, z["char"].get("class", ""), z["calculated"]["act"], int(z["char"].get("level") or 1), not ai.limit_chars(), point_numbers(status, z["char"])["ascendancy"]["free"])
     except Exception as e:  # noqa: BLE001 - the tree must never prevent a question to the AI
         return f"Not available ({e})."
 
@@ -5712,7 +5718,7 @@ def tree_answer(target_key: str | None = None) -> dict:
     active = tree.active_target_key(status, int(char.get("act") or 1))
     key = target_key if tree.valid_key(status, target_key) else active
     _, g = guide_gems_for(int(char.get("act") or 1))  # a build file without a tree: show what the guide writes about it
-    return {"guide_text": g.get("description", "") if g and g.get("no_tree") else "", "status": status, "data": True, "points": point_numbers(status, char), "version": tree.compact().get("version", tree.VERSION), "target_active": active, "log": log_answer(status, char), **tree.overview(status, char.get("class", ""), key, int(char.get("level") or 1))}
+    return {"guide_text": g.get("description", "") if g and g.get("no_tree") else "", "status": status, "data": True, "points": point_numbers(status, char), "version": tree.compact().get("version", tree.VERSION), "target_active": active, "log": log_answer(status, char), **tree_overview(status, char, key)}
 
 
 def changed_target(status: dict, key: str | None) -> str:
@@ -7007,7 +7013,7 @@ class Handler(BaseHTTPRequestHandler):
                     status = tree.read(C.tree)
                     char = read_char()
                     key = tree.active_target_key(status, int(char.get("act") or 1))
-                    info, target = tree.overview(status, char.get("class", ""), key, int(char.get("level") or 1)), tree.get_target(status, key)
+                    info, target = tree_overview(status, char, key), tree.get_target(status, key)
                     k = str(d.get("nodes") or "")
                     if k not in [*info["next"], info["next_point"]]:
                         return self._json({"error": "This node is not connected to your tree."}, 400)

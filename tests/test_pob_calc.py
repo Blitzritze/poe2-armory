@@ -383,12 +383,12 @@ class Ways(unittest.TestCase):
         self.assertEqual(server.tree.ways({"1"}, "start", 3)["N"], [["b", "N"]], "nor in the middle of a way")
 
     def test_next_points_that_are_not_there_yet(self):
-        go = lambda *current: server.tree.next_nodes(set(current), {"1", "a", "N", "c", "d", "Y"}, "start", "Z")  # noqa: E731
-        self.assertEqual(go("1"), ["Y", "a", "N", "d", "c"])
+        go = lambda *current, free=1: server.tree.next_nodes(set(current), {"1", "a", "N", "c", "d", "Y"}, "start", "Z", free=free)  # noqa: E731
+        self.assertEqual((go("1"), go("1", free=0)), (["Y", "a", "N", "d", "c"], ["a", "N", "d", "c", "Y"]))
         server.tree.compact()["nodes"]["a"]["u"] = ["X"]
         self.assertEqual(go("1", "Y"), ["c", "d", "N", "a"], "never lost: more can be missing in this tree")
         server.tree.compact()["nodes"]["a"]["u"] = ["Y"]
-        self.assertEqual(go("1"), ["Y", "a", "N", "d", "c"], "after what makes it appear")
+        self.assertEqual((go("1"), go("1", free=0)), (["Y", "a", "N", "d", "c"], ["c", "d", "N", "Y", "a"]), "after what makes it appear")
 
 
 class Exchange(unittest.TestCase):

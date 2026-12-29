@@ -179,16 +179,19 @@ class Passives(Case):
     def test_order_of_the_guide(self):
         status = tree.empty()
         status["target"] = {"nodes": dict.fromkeys("2349", "main"), "attributes": {}}
-        self.assertEqual(tree.overview(status, "Druid / Oracle")["next"][0], "9")
+        self.assertEqual([tree.overview(status, "Druid / Oracle", free=n)["next"][0] for n in (0, 2)], ["2", "9"], "9 is of the ascendancy")
         status["target"]["steps"] = [[0, 30, {"2": 1, "3": 2, "9": 3, "4": 4}], [31, 100, {"9": 1, "2": 2, "3": 3, "4": 4}]]
-        self.assertEqual([tree.overview(status, "Druid / Oracle", level=v)["next"] for v in (10, 40, None)], [["2", "3", "9", "4"], ["9", "2", "3", "4"], ["9", "2", "3", "4"]])
+        for free, last in ((0, ["2", "3", "4", "9"]), (1, ["9", "2", "3", "4"])):
+            self.assertEqual([tree.overview(status, "Druid / Oracle", level=v, free=free)["next"] for v in (10, 40, None)], [last] * 3, "nobody can take it without a point, whatever the guide says")
+        status["target"]["steps"][0][2].update({"3": 1, "2": 2})
+        self.assertEqual(tree.overview(status, "Druid / Oracle", level=10)["next"], ["2", "3", "4", "9"], "3 hangs on 2")
 
     def test_a_level_brings_no_ascendancy_point(self):
         """With the final tree of a guide the first passives were those of the ascendancy, and every level-up named one of them."""
         (self.dir / "compact.json").write_text("{}", encoding="utf-8")
         status = {**tree.empty(), "target": {"nodes": dict.fromkeys("2349", "main"), "attributes": {}, "steps": [[0, 100, {"9": 1, "2": 2, "3": 3, "4": 4}]]}}
         server.write_json(server.C.character, {**server.read_char(), "class": "Druid / Oracle", "act": 7})
-        for mine, point, first in (("", "2", "9"), ("9", "2", "2"), ("2", "3", "9"), ("234", None, "9"), ("2349", None, None)):
+        for mine, point, first in (("", "2", "2"), ("9", "2", "2"), ("2", "3", "3"), ("234", None, "9"), ("2349", None, None)):
             status["current"]["nodes"] = dict.fromkeys(mine, "main")
             server.write_json(server.C.tree, status)
             with mock.patch.object(tree, "DIR", self.dir), mock.patch.object(server, "tree_texts", dict):

@@ -180,7 +180,7 @@ Keep this table up to date and push it with every group. State: open, done, gone
 | 35. Empty first weapon set | done | | |
 | 36. Passives to give up | done | | |
 | 40. Another tier of a support | done | | |
-| 43. “What next?” and ascendancy points | open | | |
+| 43. “What next?” and ascendancy points | done | | |
 | 46. Editor of the tree | open | | |
 | 47. Many changes without closing the tree | open | | |
 | 48. Ascendancy out of the name of a build | open | | |

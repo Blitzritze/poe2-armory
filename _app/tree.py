@@ -355,9 +355,10 @@ def connected_nodes(nodes: set, start: str, asc_start: str | None) -> set:
     return ok
 
 
-def next_nodes(current: set, target: set, start: str, asc_start: str | None, n: int = 8, steps: dict | None = None) -> list[str]:
+def next_nodes(current: set, target: set, start: str, asc_start: str | None, n: int = 8, steps: dict | None = None, free: int = 0) -> list[str]:
     """Order of the target nodes that are still missing: always only nodes next to the current tree;
     first those that lead to the next missing notable the fastest. steps: order of the guide, if it gives one.
+    free: ascendancy points that can be used now. As many of the ascendancy come first and the others last, every level-up brings a point for the tree.
     What is not there yet comes last, because something else of the target makes it appear."""
     nb, K = graph(), compact()["nodes"]
     missing = target - current
@@ -383,9 +384,11 @@ def next_nodes(current: set, target: set, start: str, asc_start: str | None, n: 
         border = [k for k in missing - set(order) if any(y in owned for y in nb.get(k, ()))]
         if not border:
             break
-        border.sort(key=lambda k: (locked(k, owned), (steps or {}).get(k, 999), distance(k), K[k]["t"] != "notable", K[k]["n"]))
+        now = [k for k in border if K[k].get("a") and points([k]) <= free]
+        border.sort(key=lambda k: (locked(k, owned), 0 if k in now else 2 if K[k].get("a") else 1, (steps or {}).get(k, 999), distance(k), K[k]["t"] != "notable", K[k]["n"]))
         order.append(border[0])
         owned.add(border[0])
+        free -= points(border[:1]) if border[0] in now else 0
     return order
 
 
@@ -771,8 +774,8 @@ def steps_at(target: dict, level: int | None) -> dict:
     return next((s for a, b, s in parts if level is not None and a <= level <= b), parts[-1][2] if parts else {})
 
 
-def overview(status: dict, class_text: str, target_key: str = "final", level: int | None = None) -> dict:
-    """Everything the interface shows next to the tree (next points, missing notables …), for one target."""
+def overview(status: dict, class_text: str, target_key: str = "final", level: int | None = None, free: int = 0) -> dict:
+    """Everything the interface shows next to the tree (next points, missing notables …), for one target. free: ascendancy points that are not used yet."""
     class_, asc = find_class(class_text)
     K = passives(class_, asc)
     start = class_["start"] if class_ else None
@@ -780,7 +783,7 @@ def overview(status: dict, class_text: str, target_key: str = "final", level: in
     current, target = status["current"]["nodes"], get_target(status, target_key)["nodes"]
     due, later, over = at_level(get_target(status, target_key), level)
     later = {k: v for k, v in later.items() if k not in current}
-    order = lambda wanted, n: next_nodes(set(current), wanted, start, asc_start, n, steps_at(get_target(status, target_key), level)) if start and wanted else []  # noqa: E731
+    order = lambda wanted, n: next_nodes(set(current), wanted, start, asc_start, n, steps_at(get_target(status, target_key), level), free) if start and wanted else []  # noqa: E731
     missing = sorted((x for x in set(due) - set(current) if K[x]["t"] in ("notable", "keystone")), key=lambda x: K[x]["n"])
     extra = sorted((x for x in set(current) - (set(target) - over) if target), key=lambda x: (K[x]["t"] != "notable", K[x]["n"]))
     return {
@@ -796,14 +799,14 @@ def overview(status: dict, class_text: str, target_key: str = "final", level: in
     }
 
 
-def summary(status: dict, class_text: str, act: int = 0, level: int | None = None, limits: bool = True) -> str:
-    """Text for the AI: what is allocated, what is missing from the target (of the current act, otherwise the final tree), what comes next. limits: not for models with little room."""
+def summary(status: dict, class_text: str, act: int = 0, level: int | None = None, limits: bool = True, free: int = 0) -> str:
+    """Text for the AI: what is allocated, what is missing from the target (of the current act, otherwise the final tree), what comes next. limits: not for models with little room. free: ascendancy points that are not used yet."""
     K = passives(*find_class(class_text))
     key = active_target_key(status, act)
     current, target = status["current"], get_target(status, key)
     if not current["nodes"] and not target["nodes"]:
         return "Not recorded yet."
-    u = overview(status, class_text, key, level)
+    u = overview(status, class_text, key, level, free)
     lines = []
 
     def named(k: str) -> str:
