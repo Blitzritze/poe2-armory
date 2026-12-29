@@ -5,6 +5,28 @@ What has changed for players, newest version first. The app shows this text befo
 <!-- For every version: ## 1.2.3 (2026-12-31), a short text if there is something to say, then any of
 ### Important, ### New, ### Changed, ### Fixed, ### Known issues with a list. Other headings are not shown. -->
 
+## 1.18.0 (2026-12-30)
+
+### New
+
+- **See more:** under **What is new** and before an update, you first see the most important lines. A click opens the rest, and from version 1.17.0 on also the complete list of every change. The list is only in English
+
+### Changed
+
+- **Claude Code with an API key, a Console account or a cloud provider** costs money for every request. The app counted it as signed in and said that there are no costs. It now asks you to sign in with your Claude subscription
+
+### Fixed
+
+- **Maximum resistances:** modifiers such as “+1% to all Maximum Elemental Resistances” count, from your gear and your passive tree. The app always stopped at 75%
+- **Requirements:** without the values of your character panel, the app said that you cannot wear nearly every item, and told the AI so. It now says that it does not know your attributes yet. Passives and modifiers that lower requirements count as well
+- **Two weapons at once:** two one-handed weapons can be different ones. The app also knows what Arcane Archery, Lord of the Wilds and Instruments of Power allow in your other hand
+- **Changing the character:** a click right after the game log or another window had changed it went to the wrong character. Nothing is changed now, and the page shows the right one
+- **Update values:** a field that you leave empty keeps its value. It used to count as 0
+- **Screenshots of a guide** count for the act that is chosen on them. They used to count for the act you are in, and could take the place of your endgame target
+- **Screenshots of the passive tree:** the app names the passives it can only guess because something covers them, and says if a JPEG may have lost some
+- **Start:** if the app cannot start, for example in a folder it may not write to, a window says why
+- **Small grey texts** are easier to read in both designs
+
 ## 1.17.0 (2026-12-29)
 
 For this version, the whole app was checked once from start to end, feature by feature and in all ten languages. Most of what was found is small, but some of it was not. The most important corrections come first.
