@@ -35,7 +35,7 @@ def variant(va: dict, act: int, skip: set[str] = frozenset(), most: int = 8) -> 
     change = lambda r: (b - a for a, b in (r.get("now") or (0, 0), r.get("next") or (0, 0)))  # noqa: E731
     good = [r["good"] for r in rows] + [max(change(r), key=abs) > 0 for r in resi.values()]
     return {"slot_label": va["slot_label"], "old_name": va["old_name"], "rows": rows[:most], "more": max(0, len(rows) - most), "resi": list(resi.values()),
-            "better": sum(good), "worse": len(good) - sum(good), "warnings": va["warnings"], "infos": [i for i in va.get("infos") or [] if i.startswith(("New", "Lost"))][:2]}
+            "better": sum(good), "worse": len(good) - sum(good), "incomparable": bool(va.get("incomparable")), "warnings": va["warnings"], "infos": [i for i in va.get("infos") or [] if i.startswith(("New", "Lost"))][:2]}
 
 
 def content(item: dict, comparison: dict | None, act: int, *, focus: list[str] = (), tag: str = "", target: str = "", waystone: dict | None = None) -> dict:

@@ -34,6 +34,7 @@ function summaryLine(va) {
   const s = va.summary, list = side => side.slice(0, 2).map(p => pointHtml(p, true)).join(', ');
   switch (s.tone) {
     case 'blocked': return `<span class="minus">⚠ ${blockedLine(s.blocked)}</span>`;
+    case 'unknown': return L('<span class="quiet">Cannot be compared</span>');
     case 'effect': return s.effect_before ? L`${esc(G(s.effect))} instead of ${esc(G(s.effect_before))}` : L`Another effect: ${esc(G(s.effect))}`;
     case 'better': return L`<span class="plus">Better:</span> ${list(s.gains)}`;
     case 'mostly_better': return L`<span class="plus">Mostly better:</span> ${list(s.gains)}`;

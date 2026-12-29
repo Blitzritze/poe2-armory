@@ -1596,7 +1596,8 @@
     "You can start the tour again at any time, in the settings under <b>Version and data</b>.": "Обзор можно в любой момент начать снова, в настройках в разделе <b>Версия и данные</b>.",
     "Start anyway": "Всё равно начать",
     "The app is loading the passive tree and the data of the game. The tour begins by itself.": "Приложение загружает дерево пассивок и данные игры. Обзор начнётся сам.",
-    "your level {0} stays": "твой уровень {0} остаётся"
+    "your level {0} stays": "твой уровень {0} остаётся",
+    "Cannot be compared": "Сравнить нельзя"
   },
   "server": {
     "Texts of your game": "Тексты твоей игры",
@@ -2438,7 +2439,8 @@
     "Wear it against bosses that deal a lot of lightning damage.": "Надевай против боссов, которые наносят много урона молнией.",
     "Entangle and Thrashing Vines do the damage, Thunderstorm lets the plants grow.": "Entangle и Thrashing Vines наносят урон, Thunderstorm заставляет растения расти.",
     "What counts: levels of physical spells, Spell Damage, Cast Speed.": "Что важно: уровни физических чар, Spell Damage, Cast Speed.",
-    "Life and resistances come before more damage.": "Здоровье и сопротивления важнее, чем больше урона."
+    "Life and resistances come before more damage.": "Здоровье и сопротивления важнее, чем больше урона.",
+    "Cannot be compared: with Way of the Stonefist the gloves you wear have changed modifiers. The text of the ones you wear shows the changed ones, the text of all others the original ones.": "Сравнить нельзя: с Way of the Stonefist у надетых перчаток изменённые моды. В тексте надетых указаны изменённые, в тексте всех остальных — исходные."
   },
   "_same_as_game": {
     "texts": {

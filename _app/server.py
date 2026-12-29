@@ -4785,7 +4785,7 @@ def pob_for(item: dict | None, text: str, comparison: dict | None, equip: dict, 
         found = introduction.numbers("items").get(item["name"], {})
         for va in comparison["variants"]:
             va.update({"pob": found[va["slot"]]} if va["slot"] in found else {})
-    if not asked or not item or (comparison or {}).get("category") != "gear" or "Unidentified" in item["flags"]:
+    if not asked or not item or (comparison or {}).get("category") != "gear" or "Unidentified" in item["flags"] or poeitem.changed_gloves(item):
         return
     for va in comparison["variants"]:
         slot = va["slot"]
@@ -4904,6 +4904,9 @@ def pob_wanted() -> dict:
     slots, choices = [], ["", "survive", *dict.fromkeys(s["name"] for s in skills)]
     for slot in (s for s in poeitem.WORN_SLOTS if equip.get(s) and raw.get(s) != poeitem.SAME):
         item, n = equip[slot], next((n for n, pair in poeitem.WEAPON_SETS.items() if slot in pair), None)
+        if poeitem.changed_gloves(item):
+            out["left_out"] = poeitem.CHANGED_GLOVES
+            continue
         mods = wanted.possible(item, level)
         if not mods:
             continue
@@ -4983,6 +4986,8 @@ def craft_steps(item: dict, text: str, slot: str | None, where: str) -> dict:
     asked, known, out = pob_more()
     if known and not known["problems"] and slot and (worn_ := read_gear()[0].get(slot)) and poeitem.slot_type(item["class"]) in ("weapon", "offhand") and worn_["class"] != item["class"]:
         known, out["other_weapon"] = None, True  # another kind of weapon can take the offhand away, and skills that need yours
+    if poeitem.changed_gloves(item):
+        known, out["pob"] = None, None
     n = next((n for n, pair in poeitem.WEAPON_SETS.items() if slot in pair), None)
     if known and not known["problems"] and n and n not in known["sets"]:
         known, out["pob"] = None, None  # you wear nothing in this weapon set yet, so there is nothing to compare with

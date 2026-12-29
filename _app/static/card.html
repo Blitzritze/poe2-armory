@@ -78,7 +78,7 @@ function variant(v, act) {
   const sum = v.better || v.worse ? `<span class="sum"><span class="good">▲ ${v.better}</span> <span class="bad">▼ ${v.worse}</span></span>` : '';
   return L`<div class="variant"><div class="instead"><span>Instead of ${esc(LS(v.slot_label))}${v.old_name ? ` · <b>${esc(v.old_name)}</b>` : L(' (empty)')}</span>${sum}</div>` +
     v.warnings.map(w => `<div class="warning">⚠ ${esc(inGame(LS(w)))}</div>`).join('') +
-    (v.rows.length + v.resi.length ? `<div class="rows">${v.rows.map(row).join('')}</div><div class="resi">${v.resi.map(r => resi(r, act)).join('')}</div>` : L('<div class="quiet">No change to the tracked stats.</div>')) +
+    (v.rows.length + v.resi.length ? `<div class="rows">${v.rows.map(row).join('')}</div><div class="resi">${v.resi.map(r => resi(r, act)).join('')}</div>` : v.incomparable ? '' : L('<div class="quiet">No change to the tracked stats.</div>')) +
     (v.more ? L`<div class="quiet">${v.more} more in the loot tab</div>` : '') + v.infos.map(i => `<div class="quiet">${esc(LS(i))}</div>`).join('') + '</div>';
 }
 function waystone(w) {

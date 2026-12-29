@@ -172,7 +172,7 @@ Keep this table up to date and push it with every group. State: open, done, gone
 | 14. Importing a code can lower the level | done | | For another class the level of the code counts, if you tick it |
 | 19. “Equip” archives a weapon of set 2 | done | | |
 | 20. Overwrite gear | done | | |
-| 22. Way of the Stonefist | open | | |
+| 22. Way of the Stonefist | done | | In the game: copy worn gloves with the passive, their base should be “Fists of Stone” |
 | 23. Item copied while its language loads | open | | |
 | 25. Answer without a verdict | open | | |
 | 29. Lost clicks in crafting | open | | |

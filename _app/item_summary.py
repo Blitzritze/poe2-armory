@@ -60,7 +60,7 @@ def points(va: dict, act: int, pool: float, focus: list[str] = ()) -> list[dict]
 
 
 def summary(va: dict, act: int, pool: float, focus: list[str] = ()) -> dict:
-    """{"tone", "gains", "losses", "blocked", "effect", "score"}. tone: blocked, effect (another kind of charm), none, better, mostly_better, mixed, mostly_worse, worse."""
+    """{"tone", "gains", "losses", "blocked", "effect", "score"}. tone: blocked, unknown (the values do not fit together), effect (another kind of charm), none, better, mostly_better, mixed, mostly_worse, worse."""
     found = points(va, act, pool, focus)
     up, down = [p for p in found if p["good"]], [p for p in found if not p["good"]]
     gain, loss = sum(p["weight"] for p in up), sum(p["weight"] for p in down)
@@ -68,6 +68,8 @@ def summary(va: dict, act: int, pool: float, focus: list[str] = ()) -> dict:
     blocked = (va.get("blocked") or [None])[0]
     if blocked:
         tone = "blocked"
+    elif va.get("incomparable"):
+        tone = "unknown"
     elif va.get("effect"):
         tone = "effect"
     elif not found:

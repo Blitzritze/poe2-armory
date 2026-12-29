@@ -9,6 +9,8 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "_app"))
 import ai  # noqa: E402
 import game_language  # noqa: E402
+import item_card  # noqa: E402
+import item_summary  # noqa: E402
 import poeitem  # noqa: E402
 import server  # noqa: E402
 
@@ -205,6 +207,24 @@ class Sets(unittest.TestCase):
         with mock.patch.object(poeitem, "allocated", lambda: {"Way of the Stonefist"}):
             self.assertEqual(poeitem.compare(item("Gloves", needs="Level 20, 80 Str"), {}, char)["variants"][0]["warnings"], [])
             self.assertEqual(len(poeitem.compare(item("Boots", needs="Level 20, 80 Str"), {}, char)["variants"][0]["warnings"]), 1)
+
+    def test_gloves_with_the_way_of_the_stonefist(self):
+        """The text of worn gloves has the changed modifiers, the one of others the original ones. Every number of the comparison was wrong."""
+        worn = {"gloves": item("Gloves", "Worn", mod="+90 to maximum Life", base="Fists of Stone"), "boots": item("Boots", mod="+5 to maximum Life")}
+        with mock.patch.object(poeitem, "allocated", lambda: {"Way of the Stonefist"}):
+            for new, tone in ((item("Gloves", needs="Level 20, 80 Str"), "unknown"), (item("Gloves", needs="Level 60"), "blocked")):
+                v = poeitem.compare(new, worn, CHAR)
+                self.assertIn(poeitem.CHANGED_GLOVES, v["notes"])
+                va = v["variants"][0]
+                self.assertEqual((va["deltas"], va["resi"], va["more"], len(va["warnings"])), ([], [], [], int(tone == "blocked")))
+                item_summary.add(v, 3, 1000)
+                self.assertEqual((va["summary"]["tone"], va["summary"]["gains"], va["summary"]["losses"]), (tone, [], []))
+                self.assertIn(f"Note: {poeitem.CHANGED_GLOVES}", poeitem.comparison_text(new, v))
+                self.assertTrue(item_card.content(new, v, 3)["variants"][0]["incomparable"])
+                server.pob_for(new, new["text"], v, worn, mock.Mock())
+                self.assertNotIn("pob", va, "Path of Building 2 would compare the same two texts")
+            self.assertEqual(poeitem.compare(item("Boots"), worn, CHAR)["variants"][0]["deltas"][0]["delta"], 5, "everything else as before")
+        self.assertEqual(poeitem.compare(item("Gloves"), worn, CHAR)["notes"], [])
 
     def missing(self, names, equip: dict, char: dict) -> set:
         with mock.patch.object(poeitem, "allocated", lambda: set(names)):

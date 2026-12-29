@@ -1595,7 +1595,8 @@
     "You can start the tour again at any time, in the settings under <b>Version and data</b>.": "ツアーは、設定の<b>バージョンとデータ</b>からいつでももう一度始められます。",
     "Start anyway": "それでも始める",
     "The app is loading the passive tree and the data of the game. The tour begins by itself.": "パッシブツリーとゲームデータを読み込んでいます。ツアーは自動で始まります。",
-    "your level {0} stays": "レベル{0}のまま"
+    "your level {0} stays": "レベル{0}のまま",
+    "Cannot be compared": "比較できません"
   },
   "server": {
     "Texts of your game": "ゲームのテキスト",
@@ -2437,7 +2438,8 @@
     "Wear it against bosses that deal a lot of lightning damage.": "雷ダメージの多いボス戦で使いましょう。",
     "Entangle and Thrashing Vines do the damage, Thunderstorm lets the plants grow.": "ダメージはEntangleとThrashing Vinesで出し、Thunderstormで植物を育てます。",
     "What counts: levels of physical spells, Spell Damage, Cast Speed.": "重要なもの：物理スペルのレベル、Spell Damage、Cast Speed。",
-    "Life and resistances come before more damage.": "ダメージを増やすより、ライフと耐性が先です。"
+    "Life and resistances come before more damage.": "ダメージを増やすより、ライフと耐性が先です。",
+    "Cannot be compared: with Way of the Stonefist the gloves you wear have changed modifiers. The text of the ones you wear shows the changed ones, the text of all others the original ones.": "比較できません：Way of the Stonefistを取得していると、装備中のグローブのモッドは変化します。装備中のもののテキストには変化後のモッド、それ以外のものには元のモッドが書かれています。"
   },
   "_same_as_game": {
     "texts": {

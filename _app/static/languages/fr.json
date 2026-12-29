@@ -1596,7 +1596,8 @@
     "You can start the tour again at any time, in the settings under <b>Version and data</b>.": "Tu peux relancer la visite à tout moment, dans les réglages sous <b>Version et données</b>.",
     "Start anyway": "Commencer quand même",
     "The app is loading the passive tree and the data of the game. The tour begins by itself.": "L’application charge l’arbre des talents et les données du jeu. La visite commencera d’elle-même.",
-    "your level {0} stays": "ton niveau {0} reste"
+    "your level {0} stays": "ton niveau {0} reste",
+    "Cannot be compared": "Comparaison impossible"
   },
   "server": {
     "Texts of your game": "Textes de ton jeu",
@@ -2438,7 +2439,8 @@
     "Wear it against bosses that deal a lot of lightning damage.": "Porte-le contre les boss qui infligent beaucoup de dégâts de foudre.",
     "Entangle and Thrashing Vines do the damage, Thunderstorm lets the plants grow.": "Entangle et Thrashing Vines font les dégâts, Thunderstorm fait pousser les plantes.",
     "What counts: levels of physical spells, Spell Damage, Cast Speed.": "Ce qui compte : niveaux des sorts physiques, Spell Damage, Cast Speed.",
-    "Life and resistances come before more damage.": "La vie et les résistances passent avant plus de dégâts."
+    "Life and resistances come before more damage.": "La vie et les résistances passent avant plus de dégâts.",
+    "Cannot be compared: with Way of the Stonefist the gloves you wear have changed modifiers. The text of the ones you wear shows the changed ones, the text of all others the original ones.": "Comparaison impossible : avec Way of the Stonefist, les gants que tu portes ont des mods modifiés. Le texte de ceux que tu portes montre les mods modifiés, celui de tous les autres les mods d’origine."
   },
   "_same_as_game": {
     "texts": {

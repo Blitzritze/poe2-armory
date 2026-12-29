@@ -934,6 +934,15 @@ def compare_charm(item: dict, equip: dict, char: dict) -> list[dict]:
 NOT_CHECKED = "Attribute requirements not checked: the app does not know your attributes yet. Enter your values in the Character tab."
 
 
+CHANGED_GLOVES = ("Cannot be compared: with Way of the Stonefist the gloves you wear have changed modifiers. "
+                  "The text of the ones you wear shows the changed ones, the text of all others the original ones.")
+
+
+def changed_gloves(item: dict | None) -> bool:
+    """Way of the Stonefist: “Gloves you equip have their Base Type transformed to Fists of Stone while equipped, and their Explicit Modifiers are transformed”"""
+    return bool(item) and item["class"] == "Gloves" and "Way of the Stonefist" in allocated()
+
+
 def compare(item: dict, equip: dict, char: dict, vendor: bool = False) -> dict:
     """What happens if the drop is equipped instead of the current item. vendor: the item is still with the vendor."""
     category = category_of(item)
@@ -968,6 +977,8 @@ def compare(item: dict, equip: dict, char: dict, vendor: bool = False) -> dict:
         res["notes"].append(NO_BOW)
     if not attributes_known(char) and set(item["requirements"]) - {"level"}:
         res["notes"].append(NOT_CHECKED)
+    if changed_gloves(item):
+        res["notes"].append(CHANGED_GLOVES)
 
     for n, slot in where + also:
         now = in_set(equip, n)
@@ -978,6 +989,10 @@ def compare(item: dict, equip: dict, char: dict, vendor: bool = False) -> dict:
         if why := no_place(item, equip, n, slot):  # the first thing to know, whatever else is missing
             va = res["variants"][-1]
             va.update(impossible=True, warnings=[why, *va["warnings"]], blocked=[{"own": True, "slot": slot, "name": item["name"], "attr": "place", "needs": 0, "has": 0, "text": why}, *va["blocked"]])
+        if changed_gloves(item):  # only whether you can wear them is certain
+            va = res["variants"][-1]
+            own = [b for b in va["blocked"] if b["own"]]
+            va.update(incomparable=True, deltas=[], resi=[], more=[], blocked=own, warnings=[b["text"] for b in own])
     return res
 
 

@@ -1596,7 +1596,8 @@
     "You can start the tour again at any time, in the settings under <b>Version and data</b>.": "Turu istediğin zaman ayarlarda <b>Sürüm ve veriler</b> altında yeniden başlatabilirsin.",
     "Start anyway": "Yine de başlat",
     "The app is loading the passive tree and the data of the game. The tour begins by itself.": "Uygulama pasif ağacını ve oyun verilerini yüklüyor. Tur kendiliğinden başlar.",
-    "your level {0} stays": "seviyen {0} olarak kalır"
+    "your level {0} stays": "seviyen {0} olarak kalır",
+    "Cannot be compared": "Karşılaştırılamaz"
   },
   "server": {
     "Texts of your game": "Oyununun metinleri",
@@ -2438,6 +2439,7 @@
     "Wear it against bosses that deal a lot of lightning damage.": "Çok yıldırım hasarı veren boss’lara karşı tak.",
     "Entangle and Thrashing Vines do the damage, Thunderstorm lets the plants grow.": "Hasarı Entangle ve Thrashing Vines verir, Thunderstorm bitkileri büyütür.",
     "What counts: levels of physical spells, Spell Damage, Cast Speed.": "Önemli olanlar: fiziksel büyü seviyeleri, Spell Damage, Cast Speed.",
-    "Life and resistances come before more damage.": "Can ve dirençler daha fazla hasardan önce gelir."
+    "Life and resistances come before more damage.": "Can ve dirençler daha fazla hasardan önce gelir.",
+    "Cannot be compared: with Way of the Stonefist the gloves you wear have changed modifiers. The text of the ones you wear shows the changed ones, the text of all others the original ones.": "Karşılaştırılamaz: Way of the Stonefist ile giydiğin eldivenlerin modları değişir. Giydiklerinin metninde değişmiş modlar, diğerlerinin metninde özgün modlar yazar."
   }
 }

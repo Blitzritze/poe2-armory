@@ -74,7 +74,7 @@ function drawWanted() {
         `<div class="want-intro quiet small">${L`If you replace ${esc(G(s.item))}, these would help most:`}</div>` +
         list.map(r => `<div class="want-row${r.have ? ' have' : ''}"><span>${r.have ? `<span class="plus" title="${esc(L`On your item: ${r.have.split(' / ').map(G).join(' / ')}`)}">✓</span> ` : ''}${wantedText(r.text)}</span><span class="want-effect small">${wantedShort(r.effect, c)}</span></div>`).join('') +
         `<div class="want-foot"><span class="quiet small">${s.unique ? L('Some of what a unique item does may not be counted') : ''}</span>${rows.some(r => r.search) ? `<button class="button small" data-want-search="${s.slot}">${L('Search string')}</button>` : ''}</div></details>`;
-    }).join('') + waiting + pobNote();
+    }).join('') + (d.left_out ? `<div class="quiet small"><b>${esc(LS('Gloves'))}</b>: ${esc(namesOfGame(LS(d.left_out)))}</div>` : '') + waiting + pobNote();
 }
 $('#wanted').addEventListener('change', e => {
   if (e.target.id !== 'wanted-choice') return;

@@ -1595,7 +1595,8 @@
     "You can start the tour again at any time, in the settings under <b>Version and data</b>.": "你隨時可以在設定的<b>版本與資料</b>中再次開始導覽。",
     "Start anyway": "仍要開始",
     "The app is loading the passive tree and the data of the game. The tour begins by itself.": "程式正在載入天賦樹和遊戲資料。導覽會自動開始。",
-    "your level {0} stays": "你的等級 {0} 保持不變"
+    "your level {0} stays": "你的等級 {0} 保持不變",
+    "Cannot be compared": "無法比較"
   },
   "server": {
     "Texts of your game": "遊戲文字",
@@ -2437,7 +2438,8 @@
     "Wear it against bosses that deal a lot of lightning damage.": "對付造成大量閃電傷害的頭目時使用。",
     "Entangle and Thrashing Vines do the damage, Thunderstorm lets the plants grow.": "Entangle 和 Thrashing Vines 造成傷害，Thunderstorm 讓植物生長。",
     "What counts: levels of physical spells, Spell Damage, Cast Speed.": "重點：物理法術等級、Spell Damage、Cast Speed。",
-    "Life and resistances come before more damage.": "生命和抗性比更多傷害優先。"
+    "Life and resistances come before more damage.": "生命和抗性比更多傷害優先。",
+    "Cannot be compared: with Way of the Stonefist the gloves you wear have changed modifiers. The text of the ones you wear shows the changed ones, the text of all others the original ones.": "無法比較：有 Way of the Stonefist 時，你裝備的手套詞綴會改變。裝備中手套的文字顯示改變後的詞綴，其他手套的文字則是原本的詞綴。"
   },
   "_same_as_game": {
     "texts": {
