@@ -46,6 +46,6 @@ def content(item: dict, comparison: dict | None, act: int, *, focus: list[str] =
             "act": act, "notes": (comparison or {}).get("notes") or [], "variants": [variant(v, act, unused(focus), 3 if few else 8) for v in variants[:3]]}
     if waystone:
         mods = {level: [m["text"] for m in waystone["mods"] if m["level"] == level] for level in ("red", "yellow")}
-        card["waystone"] = {"tier": waystone["tier"], "verdict": waystone["verdict"], **mods}
+        card["waystone"] = {"tier": waystone["tier"], "verdict": waystone["verdict"], **mods, "unknown": [m["text"] for m in waystone["mods"] if m["unknown"]]}
     card["warnings"] = [w for v in card["variants"] for w in v["warnings"]]  # for the names in the language of the game
     return card

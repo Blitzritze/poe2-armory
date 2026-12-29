@@ -85,7 +85,8 @@ function waystone(w) {
   const word = { dangerous: L('<span class="bad">dangerous</span>'), caution: L('<span class="wy">be careful</span>'), ok: L('<span class="good">ok</span>') }[w.verdict];
   return `<div class="variant"><div class="instead"><span>${w.tier ? L`Tier ${w.tier}` : ''}</span><span class="sum">${word}</span></div>` +
     w.red.map(t => `<div class="bad">${esc(t)}</div>`).join('') + w.yellow.map(t => `<div class="wy">${esc(t)}</div>`).join('') +
-    (w.red.length + w.yellow.length ? '' : L('<div class="quiet">No mods recognised that are dangerous for your build.</div>')) + '</div>';
+    w.unknown.map(t => `<div class="quiet">${esc(t)} · ${L('no rating')}</div>`).join('') +
+    (w.red.length + w.yellow.length + w.unknown.length ? '' : L('<div class="quiet">No mods recognised that are dangerous for your build.</div>')) + '</div>';
 }
 // The reason of the AI in two or three lines
 function reason(t) {

@@ -393,7 +393,7 @@ function waystoneCard(d) {
   const it = d.item, w = d.waystone;
   const verdict = { dangerous: [L('Danger'), 'u-discard ws-red'], caution: [L('Be careful'), 'u-keep'], ok: [L('Fine for your build'), 'u-equip'] }[w.verdict];
   const bonuses = Object.entries(w.bonuses).map(([k, v]) => `<span class="ws-bonus">${esc(G(k))}: <b>${esc(v)}</b></span>`).join('');
-  const mods = w.mods.map(m => `<div class="ws-mod ${m.level || ''}">${esc(G(m.text))}${m.reason ? `<span class="quiet small"> · ${esc(LS(m.reason))}</span>` : ''}</div>`).join('');
+  const mods = w.mods.map(m => `<div class="ws-mod ${m.level || ''}">${esc(G(m.text))}${m.reason || m.unknown ? `<span class="quiet small"> · ${m.reason ? esc(LS(m.reason)) : L('no rating')}</span>` : ''}</div>`).join('');
   const r = L`<div class="cmp-header">${esc(d.time.slice(11, 16))} · Waystone${w.tier ? L(' Tier ') + w.tier : ''} · ` +
     (d.market ? `${marketChip(d.market)} · ` : '') +
     `<span class="verdict ${verdict[1]}">${verdict[0]}</span>` +

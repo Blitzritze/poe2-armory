@@ -22,6 +22,19 @@ WAYSTONE_RULES = [
     (r"Monsters are Armoured", "red", "enemies reduce physical damage (your main damage)", {"physical"}),
     (r"Damage as Extra", "yellow", "enemies deal extra elemental/chaos damage"),
     (r"increased Monster Damage", "yellow", "enemies deal more damage"),
+    (r"deal no damage for", "red", "you deal no damage for some seconds again and again"),
+    (r"Marked for Death", "red", "you take far more damage after killing a rare or unique enemy"),
+    (r"less Movement and Skill Speed for each", "red", "every skill you use slows you down"),
+    (r"inflict .*Grasping Vines", "yellow", "enemies slow you down with every hit"),
+    (r"Eat the Souls", "yellow", "rare enemies grow stronger with every enemy that dies near them"),
+    (r"Rare Monsters .*(additional|extra).* Modifier", "yellow", "rare enemies have one more modifier"),
+    (r"Abyssal Boss", "yellow", "an additional boss"),
+    (r"overrun by the Abyssal|Abyss.* as at least Magic|Abyssal Monsters have increased Difficulty", "yellow", "more or stronger enemies"),
+    (r"less Cooldown Recovery Rate", "yellow", "your cooldowns take longer"),
+    (r"increased Stun Buildup", "yellow", "enemies stun you more easily"),
+    (r"Monsters have .*increased Area of Effect", "yellow", "enemies hit a larger area"),
+    (r"Monsters Break Armour", "yellow", "enemies break your armour"),
+    (r"Monsters are Evasive", "yellow", "enemies evade your attacks", {"attacks"}),
     (r"increased Attack, Cast and Movement Speed|Monsters have .*(Attack|Cast|Movement) Speed", "yellow", "enemies are faster"),
     (r"Monsters have .*(Critical Hit Chance|Critical Damage Bonus)", "yellow", "enemies crit more often/harder"),
     (r"Monster Damage Penetrates", "yellow", "enemies penetrate your resistances"),
@@ -34,6 +47,10 @@ WAYSTONE_RULES = [
     (r"Elemental Ailment Application|chance to (Poison|inflict Bleeding) on Hit", "yellow", "enemies inflict ailments more easily"),
     (r"reduced Flask Charges", "yellow", "flasks gain charges more slowly"),
 ]
+# Modifiers that make no map dangerous: more loot, more enemies, a little more accuracy, and enemies that are harder to stun
+_HARMLESS = re.compile(r"(more|increased) (Rarity|Quantity|Pack size|Waystones|Effectiveness|Magic and Rare Monsters|Magic Monsters|Rare Monsters|Experience|Accuracy Rating|Stun Threshold)"
+                       r"|chance of Monster Modifiers|additional Abysses|spawned from Abysses|Abysses spawn|Abyssal Depths|Incubator Queen|always have Rewards"
+                       r"|steal the Eaten Souls|final from map|^map ", re.I)
 WAYSTONE_BONUSES = ("Item Quantity", "Item Rarity", "Monster Pack Size", "Pack Size", "Rare Monsters", "Magic Monsters", "Monster Rarity",
                     "Monster Effectiveness", "Monster Level", "Waystone Drop Chance", "Revives Available", "Waystone Tier")
 
@@ -42,6 +59,11 @@ def rules(focus: list[str] | None = None) -> list[tuple]:
     """Rules that apply to this build. Without a focus (build not set up yet) all of them apply."""
     sp = set(focus or [])
     return [r for r in WAYSTONE_RULES if len(r) < 4 or not sp or sp & r[3]]
+
+
+def unknown(mod: str) -> bool:
+    """No rule knows it, not even one for another build: a new modifier, the app cannot say whether it is dangerous."""
+    return not _HARMLESS.search(mod) and not any(re.search(r[0], mod, re.I) for r in WAYSTONE_RULES)
 
 
 def is_waystone(item: dict | None) -> bool:
@@ -73,10 +95,10 @@ def waystone_check(item: dict, focus: list[str] | None = None) -> dict:
             if re.search(r[0], z, re.I):
                 level, reason = r[1], r[2]
                 break
-        mods.append({"text": z, "level": level, "reason": reason})
+        mods.append({"text": z, "level": level, "reason": reason, "unknown": level is None and unknown(z)})
     red = sum(1 for x in mods if x["level"] == "red")
     yellow = sum(1 for x in mods if x["level"] == "yellow")
-    verdict = "dangerous" if red else "caution" if yellow >= 2 else "ok"
+    verdict = "dangerous" if red else "caution" if yellow >= 2 or any(x["unknown"] for x in mods) else "ok"
     return {"tier": tier, "bonuses": bonuses, "mods": mods, "red": red, "yellow": yellow, "verdict": verdict}
 
 
@@ -87,6 +109,8 @@ def waystone_short(w: dict) -> str:
         return f"{w['red']} dangerous: " + " · ".join(reasons)
     if w["yellow"]:
         return f"{w['yellow']}× be careful: " + " · ".join(dict.fromkeys(x["reason"] for x in w["mods"] if x["level"] == "yellow"))
+    if unrated := sum(1 for x in w["mods"] if x["unknown"]):
+        return f"Modifiers without a rating: {unrated}"
     return "No mods recognised that are dangerous for your build."
 
 

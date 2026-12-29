@@ -52,8 +52,8 @@ class Card(unittest.TestCase):
         self.assertEqual(c["warnings"], c["variants"][0]["warnings"])
 
     def test_waystone(self):
-        w = {"tier": 8, "verdict": "dangerous", "mods": [{"text": "a", "level": "red"}, {"text": "b", "level": None}, {"text": "c", "level": "yellow"}]}
-        self.assertEqual(item_card.content(item("Waystones"), None, 3, waystone=w)["waystone"], {"tier": 8, "verdict": "dangerous", "red": ["a"], "yellow": ["c"]})
+        w = {"tier": 8, "verdict": "dangerous", "mods": [{"text": "a", "level": "red", "unknown": False}, {"text": "b", "level": None, "unknown": False}, {"text": "c", "level": "yellow", "unknown": False}]}
+        self.assertEqual(item_card.content(item("Waystones"), None, 3, waystone=w)["waystone"], {"tier": 8, "verdict": "dangerous", "red": ["a"], "yellow": ["c"], "unknown": []})
 
 
 class Server(unittest.TestCase):
@@ -85,6 +85,12 @@ class Server(unittest.TestCase):
                 m = server.market_info(it)
             self.assertEqual((m["has"], m["affordable"]), (has, affordable))
             self.assertIn(words, server.market_text(m))
+
+    def test_a_waystone_with_a_modifier_nobody_knows(self):
+        w = server.endgame.waystone_check({"text": "Waystone Tier: 5\nMonsters dance for 5 seconds\nPlayers have 20% less Cooldown Recovery Rate"}, [])
+        shown = server.item_card.content(item("Boots"), None, 7, waystone=w)["waystone"]
+        self.assertEqual((shown["verdict"], shown["yellow"], shown["unknown"]), ("caution", ["Players have 20% less Cooldown Recovery Rate"], ["Monsters dance for 5 seconds"]))
+        self.assertIn("NOT RATED, the app does not know it: Monsters dance for 5 seconds", server.waystone_text(w))
 
     def test_the_class_in_a_remark(self):
         """“Bows: not a weapon for your build according to the guide.” stood in English above an item called “Bögen”."""

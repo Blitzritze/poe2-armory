@@ -2912,12 +2912,16 @@ def facts_waystones() -> list[str]:
     """Does every waystone rule still match a real mod? Reports new or changed mods since the last check."""
     t = _facts_page("Waystones")
     i = t.find('id="WaystonesMods"')
-    mods = sorted({re.sub(r"\((\d+(?:\.\d+)?)-\d+(?:\.\d+)?\)", r"\1", gamedata.plain(z[-1]))
-                   for z in (re.findall(r"<td[^>]*>(.*?)</td>", r, re.S) for r in re.findall(r"<tr[^>]*>(.*?)</tr>", t[i:], re.S))
-                   if len(z) >= 3 and gamedata.plain(z[1]) in ("Prefix", "Suffix")})
-    if len(mods) < 30:
+    def listed(part: str) -> list[str]:
+        return sorted({re.sub(r"\((\d+(?:\.\d+)?)-\d+(?:\.\d+)?\)", r"\1", gamedata.plain(z[-1]))
+                       for z in (re.findall(r"<td[^>]*>(.*?)</td>", r, re.S) for r in re.findall(r"<tr[^>]*>(.*?)</tr>", part, re.S))
+                       if len(z) >= 3 and gamedata.plain(z[1]) in ("Prefix", "Suffix")})
+    mods, d = listed(t[i:]), t.find('id="DesecratedWaystoneMods"')
+    desecrated = listed(t[d:i]) if 0 <= d < i else []
+    if len(mods) < 30 or len(desecrated) < 10:
         raise RuntimeError("The list of waystone mods has a different structure now")
-    out = [f"Rule “{r[2]}” no longer matches any mod" for r in endgame.WAYSTONE_RULES if not any(re.search(r[0], m, re.I) for m in mods)]
+    out = [f"Rule “{r[2]}” no longer matches any mod" for r in endgame.WAYSTONE_RULES if not any(re.search(r[0], m, re.I) for m in mods + desecrated)]
+    out += [f"map modifier without a rating: {x}" for x in dict.fromkeys(x for m in mods + desecrated for x in m.split(" / ") if re.match(r"[A-Z\d+(-]", x) and endgame.unknown(x))][:10]
     old = gamedata.status().get("waystone_mods")
     gamedata.set_status(waystone_mods=mods)
     if old and (new := [m for m in mods if m not in old]):
@@ -3396,6 +3400,7 @@ def waystone_text(w: dict) -> str:
     """The app's rating of a waystone, for the AI."""
     z = [f"Waystone rating by the app: {w['verdict']} (tier {w['tier'] or '?'}, {w['red']} red, {w['yellow']} yellow)."]
     z += [f"  {'RED' if m['level'] == 'red' else 'YELLOW'}: {m['text']} ({m['reason']})" for m in w["mods"] if m["level"]]
+    z += [f"  NOT RATED, the app does not know it: {m['text']}" for m in w["mods"] if m["unknown"]]
     if w["bonuses"]:
         z.append("  Bonuses: " + ", ".join(f"{k} {v}" for k, v in w["bonuses"].items()))
     return "\n".join(z)
