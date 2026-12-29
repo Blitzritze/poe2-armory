@@ -458,7 +458,7 @@ A search string highlights matching items at vendors and in your stash. Copy it 
 - **Items**, **Rarity** and **Item level** limit the search. If you choose nothing, it looks at everything.
 - **Modifiers:** type a word, in the language of your game or in English, and click the modifier. **from** is the least value. Behind it you see what is possible in the game.
 - Every line has to fit. **+ or** adds another modifier to a line, then one of them is enough. Click **with** to change it to **without**.
-- The app always looks for the shortest text that finds only this modifier. The search field takes 250 characters, and the counter shows how many you have used.
+- The app always looks for the shortest text that finds only this modifier. The search field takes 250 characters, and the counter shows how many you have used. A longer string from somewhere else is kept whole, and the list says that it is too long for the game.
 
 **Change** opens a saved search again. You can also paste a search string from somewhere else and go on with it. Parts that cannot be shown as clicks stay as they are.
 
@@ -493,7 +493,7 @@ Choose one in the setup or in the Settings tab under **AI**. It applies to all f
   - With Google, the app never uses purchased AI credits.
   - With Mistral, switch off pay-as-you-go in your account to avoid costs.
 - **OpenRouter** needs your own API key and costs what the provider charges.
-- **Ollama** or your **own server** (for example LM Studio) runs locally. The app can download Ollama models for you. Local models get each item separately, and if something does not fit into the context, the answer says what was left out.
+- **Ollama** or your **own server** (for example LM Studio) runs locally. The app can download Ollama models for you. If you start Ollama from the app, it also ends with the app. Local models get each item separately, and if something does not fit into the context, the answer says what was left out.
 
 **Which models you can choose** is up to the program of the provider: the app asks it for the models of your account, so new ones appear by themselves. That is no request to the AI and costs nothing. If one is missing, update the program, for example Claude Code. Vibe has to be started once before it knows the list. If a program does not answer, the app offers the models it knows from the manual. **tested** marks the ones this app was tested with. The app never changes your model by itself.
 
