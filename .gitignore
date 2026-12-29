@@ -5,6 +5,7 @@
 !/_app/
 !/docs/
 !/tests/
+!/check/
 !/README.md
 !/CHANGELOG.md
 !/.github/
