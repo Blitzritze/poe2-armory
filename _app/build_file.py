@@ -302,15 +302,18 @@ def target_keys(*names: str) -> list[str] | None:
 
 
 _LEVEL = r"(?:lvl|level|lv|stufe)\.?"
-_LEVELS = re.compile(rf"\W*(?:{_LEVEL}\s*)?(\d{{1,2}})\s*(?:[-–]\s*(\d{{1,3}})(?![\d.])|\+)", re.I)  # at the beginning of a name: “31-40 - Guide”
+# At the beginning of a name: “31-40 - Guide”. Without the word “level” only if nothing or a separator follows: “50+ Million DPS” and “10-15 Div Budget” are
+# no levels, and in the name of a file a single “-” or “_” can stand for the space
+_SEPARATOR = r"(?=\s*(?:$|[–—|:·•,;()\[\]])|[\s_]+-|-[\s_-])"
+_LEVELS = re.compile(rf"\W*({_LEVEL}\s*)?(?P<a>\d{{1,2}})\s*(?:[-–]\s*(?P<b>\d{{1,3}})(?![\d.])|\+)(?(1)|{_SEPARATOR})", re.I)
 
 
 def start_level(d: dict, *names: str) -> int | None:
     """First level a file is made for, if it is a part of a build: “31-40 - Guide”, “65+ - Guide”, “lvl 1-14” or a tree that only applies from level 55."""
     for n in names:
-        m = _LEVELS.match(n) or re.search(rf"\b{_LEVEL}\s*(\d{{1,2}})\s*[-–]\s*(\d{{1,3}})(?![\d.])", n, re.I)
-        if m and int(m[1]) < int(m[2] or 100) <= 100 and (int(m[1]) > 1 or int(m[2] or 100) < 100):
-            return max(1, int(m[1]))
+        m = _LEVELS.match(n) or re.search(rf"\b{_LEVEL}\s*(?P<a>\d{{1,2}})\s*[-–]\s*(?P<b>\d{{1,3}})(?![\d.])", n, re.I)
+        if m and int(m["a"]) < int(m["b"] or 100) <= 100 and (int(m["a"]) > 1 or int(m["b"] or 100) < 100):
+            return max(1, int(m["a"]))
     starts = [(levels(x) or [0])[0] for x in entries(d, "passives")]
     return min(starts) if starts and min(starts) > 1 else None
 

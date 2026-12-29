@@ -167,7 +167,7 @@ Keep this table up to date and push it with every group. State: open, done, gone
 |---|---|---|---|
 | Baseline | open | | |
 | **A** | | | Tests, numbers, push: |
-| 11. Level of a build out of its name | open | | |
+| 11. Level of a build out of its name | done | | |
 | 13. A shield both sets use | open | | |
 | 14. Importing a code can lower the level | open | | |
 | 19. “Equip” archives a weapon of set 2 | open | | |

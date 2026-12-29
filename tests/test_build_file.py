@@ -133,6 +133,15 @@ class Format(Case):
                                ("[1.0] Guide", None), ("1-100 Guide", None)):
             self.assertEqual(build_file.start_level({}, name), expected, name)
 
+    def test_numbers_that_are_no_levels(self):
+        """“50+ Million DPS Bow” was the part from level 50, “10-15 Div Budget Warrior” the one from level 10."""
+        for name in ("50+ Million DPS Bow", "10-15 Div Budget Warrior", "5-10 Exalt Starter", "10-15-div-budget-warrior", "10-15_Div_Budget", "20+% Movement Speed", "2-3 Button Druid"):
+            self.assertIsNone(build_file.start_level({}, name), name)
+        for name, expected in (("31-40", 31), ("65+", 65), ("(31-40) Guide", 31), ("31-40: Guide", 31), ("65+ | Guide", 65), ("31-40- Guide", 31), ("31-40 – Guide", 31), ("31-40---guide", 31), ("31-40_-_Guide", 31), ("[65+] Guide", 65),
+                               ("Level 65+ Guide", 65), ("lvl 31-40 Guide", 31), ("Stufe 31-40 Druide", 31)):
+            self.assertEqual(build_file.start_level({}, name), expected, name)
+        self.assertEqual(self.suggest(("50+ Million DPS Bow", 1)), ["final"])
+
 
 class Passives(Case):
     def test_objects_and_ids(self):
