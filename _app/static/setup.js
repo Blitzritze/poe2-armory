@@ -107,13 +107,15 @@ async function loadSetup() {
   if (j.classes?.length) SETUP.classes = j.classes;
 }
 async function openSetup(step = 0, fresh = false) {
-  SETUP.new = fresh; SETUP.pob = null;
+  SETUP.new = fresh; SETUP.pob = null; SETUP.only = false;
   document.body.classList.add('setup-open');  // at once, so that no introduction of a feature opens in the meantime
   try { await loadSetup(); } catch (e) { document.body.classList.remove('setup-open'); showMessage(e.message); return; }
   if (SETUP.st.new) SETUP.new = false; // empty profile (first use): fill in this one
   $('#setup').hidden = false;
   setupGo(step);
 }
+// Everything about the character itself, also long after the setup: you only get the ascendancy in act 2. Saving closes it again
+document.addEventListener('click', e => { if (e.target.closest('[data-own-character]')) openSetup(SETUP_STEPS.indexOf('character')).then(() => { SETUP.only = !$('#setup').hidden; }); });
 async function closeSetup(later) {
   if (SETUP.st?.mode) await api('/api/setup', { action: 'mode', on: false }).catch(() => {});
   if (later && !SETUP.new) await api('/api/setup', { action: 'later', value: true }).catch(() => {});
@@ -458,6 +460,7 @@ $('#setup').addEventListener('click', async e => {
         if (code) try { sessionStorage.setItem('setup-pob', code); } catch { /* too large: the code has to be pasted once more */ }
         sessionStorage.setItem('setup-step', SETUP_STEPS.indexOf(S.ai.missing && !S.ai.declined ? 'ai' : 'build')); location.reload(); return;
       }
+      if (SETUP.only) return closeSetup(false);
       await (code ? setupFromCode(code) : setupGo(SETUP.step + 1));
       return setupOffer();
     }

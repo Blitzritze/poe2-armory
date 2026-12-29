@@ -250,6 +250,8 @@ On the left is what you wear, on the right are your values. At the top you see y
 
 The app keeps the values up to date when you level, finish quests or swap items. A value that has changed since you last entered it is blue. Life, Energy Shield and Mana are then only estimated, because passives and other bonuses can change them too. If something differs from the game, click **Update values**, change it and click **Apply**. You can also take a screenshot of the panel with `Win+Shift+S`, click **More** and **Read screenshot**, and choose the picture. The AI fills in the fields, and you check them before you click **Apply**.
 
+A new character has no ascendancy yet. After you have chosen one in the game, the app takes it from the game log at your next level-up. You can also enter it yourself: **More** and **Edit character** in the Character tab. The name, the class, the act and the game mode can be changed there as well.
+
 **Attributes and resistances from quests** count as soon as you tick the quest off under [Campaign](#campaign).
 
 **Weapon sets:** **I** and **II** next to the weapon switch between your sets, **III** appears with the notable Manifold Master.

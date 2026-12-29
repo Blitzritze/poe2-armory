@@ -1210,6 +1210,12 @@ def glossary(d: Dictionary, wish: str = "") -> str:
 _SYSTEM_LEVEL = re.compile(r"^: (\S+?) ?[(（][^()（）]+[)）]\D*?(\d+)\D*$")
 
 
+def class_named(message: str) -> str:
+    """What a level-up calls the class, in the language of the game."""
+    m = re.match(r"^: \S+? ?[(（]([^()（）]+)[)）]", message)
+    return m[1].strip() if m else ""
+
+
 def log_message(message: str, names: list[str]) -> tuple[str, str, int] | None:
     """(“level” or “death”, name, level) from a system message in any language, for one of these characters.
 

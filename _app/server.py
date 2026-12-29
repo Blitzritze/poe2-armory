@@ -398,6 +398,25 @@ def level_reached(level: int, live: bool) -> None:
         threading.Thread(target=announce_kept, args=(before,), daemon=True).start()
 
 
+def class_in_log(message: str) -> str:
+    """The English name of the class in a level-up of a game in another language."""
+    d = dictionary()
+    return (d and d.classes.get(game_language.class_named(message).casefold())) or "Class"
+
+
+def ascended(called: str) -> None:
+    """A level-up names the class, and after the ascension the ascendancy instead: “Tamsin (Deadeye) is now level 26”.
+    Only fills in what is missing: whoever has chosen one knows it better than an old line of the log."""
+    with LOCK:
+        char = read_char()
+        cl, asc = class_parts(char)
+        if not cl or asc or called not in next((k["ascendancies"] for k in class_list() if k["name"] == cl), []):
+            return
+        char["class"] = class_text(cl, called, (char.get("build") or {}).get("name") or "")
+        write_json(C.character, char)
+    add_to_history(f"Ascendancy: {called} (from the game log)")
+
+
 def area_entered(area: str, live: bool) -> None:
     m = re.fullmatch(r"Act (\d+)", area)  # no area: you are still where you were
     if not m:
@@ -956,7 +975,7 @@ def game_log_lines(lines: list[str], live: bool) -> None:
         msg = m.group(2)
         stamp = m.group(1).replace("/", "-")
         if foreign_game and (x := game_language.log_message(msg, [name] + [n for n in character_names() if n != name])):
-            msg = f": {x[1]} (Class) is now level {x[2]}" if x[0] == "level" else f": {x[1]} has been slain."
+            msg = f": {x[1]} ({class_in_log(msg)}) is now level {x[2]}" if x[0] == "level" else f": {x[1]} has been slain."
         if live:  # Level-up or death of another character that is set up: switch to its profile
             foreign = _LEVEL_LINE.match(msg) or re.match(r"^: (\S+) has been slain\.$", msg)
             if foreign and foreign.group(1) != name and profile_for_name(foreign.group(1)):
@@ -979,6 +998,7 @@ def game_log_lines(lines: list[str], live: bool) -> None:
             continue
         lv = _LEVEL_LINE.match(msg)
         if lv and lv.group(1) == name:
+            ascended(lv.group(2))
             if live:
                 level_reached(int(lv.group(3)), True)
             else:

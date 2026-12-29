@@ -1,5 +1,6 @@
 """Deleting characters: the folder goes to the recycle bin (here to a folder next to it) and comes back from there. Creating new ones."""
 import contextlib
+import re
 import shutil
 import sys
 import tempfile
@@ -71,6 +72,23 @@ class Delete(Profiles):
         for level, who in enumerate(("Druid", "Blood Mage", "Smith of Kitava"), 41):
             server.game_log_lines([f"2026/12/20 10:00:00 1000 abc [INFO Client 1] : {name} ({who}) is now level {level}"], False)
             self.assertEqual(server.read_char()["level"], level, who)
+
+    def test_the_ascendancy_out_of_the_game_log(self):
+        """You only get it in act 2, when the setup is long finished."""
+        name, line = server.read_char()["name"], "2026/12/20 10:00:00 1000 abc [INFO Client 1] : {} ({}) is now level {}"
+        parts = lambda char: tuple(re.match(r"(\w+)(?: / ([\w ]+))?", char.get("class", "")).groups(""))  # noqa: E731
+        with mock.patch.object(server, "class_parts", parts), mock.patch.object(server, "class_list", lambda: [{"name": "Huntress", "ascendancies": ["Amazon", "Ritualist"]}]):
+            for before, who, after in (("Huntress", "Huntress", "Huntress"), ("Huntress", "Oracle", "Huntress"), ("Huntress", "Ritualist", "Huntress / Ritualist"), ("Huntress / Amazon", "Ritualist", "Huntress / Amazon")):
+                with self.subTest(before=before, who=who):
+                    server.write_json(server.C.character, {**server.read_char(), "class": before, "level": 30, "build": {}})
+                    server.game_log_lines([line.format(name, who, 30)], False)
+                    self.assertEqual(server.read_char()["class"], after)
+            server.write_json(server.C.character, {**server.read_char(), "class": "Huntress", "build": {"name": "Spear"}})
+            words = mock.Mock(classes={"ritualistin": "Ritualist"})
+            with mock.patch.object(server, "language_of_game", lambda: "de"), mock.patch.object(server, "dictionary", lambda: words), mock.patch.object(server, "area_in_english", lambda n, *a: n):
+                server.game_log_lines(["2026/12/20 10:00:00 1000 abc [INFO Client 1] : " + f"{name} (Ritualistin) ist jetzt Stufe 31"], False)
+            self.assertEqual((server.read_char()["class"], server.read_char()["level"]), ("Huntress / Ritualist (Spear)", 31), "the name of the build stays")
+        self.assertIn("Ascendancy: Ritualist (from the game log)", server.read(server.C.history))
 
     def test_not_while_the_ai_is_working(self):
         server.STATUS["ai_active"] = True

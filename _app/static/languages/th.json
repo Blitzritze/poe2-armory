@@ -547,8 +547,12 @@
     "Archive|button": "เก็บถาวร",
     "Waystone check": "ตรวจ Waystone",
     "stock unknown": "ไม่ทราบจำนวนที่มี",
+    "Name, class, ascendancy, level, act and game mode": "ชื่อ คลาส Ascendancy เลเวล บท และโหมดเกม",
+    "Edit character": "แก้ไขตัวละคร",
     "no rating": "ไม่มีผลประเมิน",
     "Copy this currency in Stash mode, then the app knows how much you have.": "คัดลอกเงินตรานี้ในโหมดคลัง แล้วแอปจะรู้ว่าคุณมีเท่าไร",
+    "The app does not know your ascendancy yet.": "แอปยังไม่รู้ Ascendancy ของคุณ",
+    "Enter it": "ระบุ",
     "you have {0} · {1}%": "มี {0} · {1}%",
     "you have {0}: not enough": "มี {0}: ไม่พอ",
     "Price note: {0}": "ราคาที่ระบุ: {0}",
@@ -1995,6 +1999,7 @@
     "No valid verdict for:": "ไม่มีคำตัดสินที่ใช้ได้สำหรับ:",
     "Answer was cut off at the length limit.": "คำตอบถูกตัดเพราะยาวเกินกำหนด",
     "Reached level {0} (from the game log)": "ถึงเลเวล {0} (จากล็อกของเกม)",
+    "Ascendancy: {0} (from the game log)": "Ascendancy: {0} (จากล็อกของเกม)",
     "Reached Act {0} (from the game log: {1})": "ถึงบทที่ {0} (จากล็อกของเกม: {1})",
     "Reached the endgame (from the game log: {0})": "ถึงเอนด์เกมแล้ว (จากล็อกของเกม: {0})",
     "{0} recorded as {1} during setup.": "บันทึกในช่อง {1} ระหว่างตั้งค่า: {0}",
@@ -2422,6 +2427,8 @@
   },
   "_same_as_game": {
     "texts": {
+      "Name, class, ascendancy, level, act and game mode": "ชื่อ คลาส คลาสเสริม เลเวล บท และโหมดเกม",
+      "The app does not know your ascendancy yet.": "แอปยังไม่รู้ คลาสเสริม ของคุณ",
       "only the implicit modifiers change": "เปลี่ยนเฉพาะม็อดแฝง",
       "it sanctifies the item": "ทำให้ไอเทมพิสุทธิ์",
       "replaces every modifier with up to six unrevealed ones and corrupts the item": "เปลี่ยนม็อดทั้งหมดเป็นม็อดที่ยังไม่เปิดเผยสูงสุดหกม็อด และทำให้ไอเทมมีมลทิน",
@@ -2544,6 +2551,7 @@
       "Skill gems": "หินสกิล"
     },
     "server": {
+      "Ascendancy: {0} (from the game log)": "คลาสเสริม: {0} (จากล็อกของเกม)",
       "Life Flask": "ขวดยาพลังชีวิต",
       "Mana Flask": "ขวดยามานา",
       "Skill Gem": "หินสกิล",
