@@ -3927,6 +3927,12 @@ def guide_comparison(groups: list[dict], act: int, level: int) -> dict:
             "hints": [{"skill": s["skill"], "text": s["note"]} for s in g.get("skills", []) if s.get("note") and build_file.applies(s.get("levels"), level)]}
 
 
+def act_of_picture(d: dict, act: int | None) -> int:
+    """The act a picture of the guide is for: the one that is chosen on it, otherwise yours."""
+    m = re.search(r"[1-6]", str(d.get("act_in_picture") or ""))
+    return int(m[0]) if m else int(act or read_char().get("act") or 1)
+
+
 def read_guide_gems(act: int | None, picture: dict) -> dict:
     """The AI reads the list of gems from a screenshot of the guide (skill gems of an act)."""
     here, target = C.dir, C.images / "_guide_gems.png"
@@ -3946,7 +3952,7 @@ def read_guide_gems(act: int | None, picture: dict) -> dict:
     skills = [{"skill": names[0], "supports": texts_of(s.get("supports"))} for s in objects_of(d.get("skills")) if (names := texts_of(s.get("skill")))]
     if not d.get("is_gem_list") or not skills:
         raise RuntimeError("No gem list recognised in the image.")
-    a = int(act or d.get("act_in_picture") or read_char().get("act") or 1)
+    a = act_of_picture(d, act)
     entry = {"skills": skills, "notes": str(d.get("notes") or "")[:300], "source": source, "status": now()}
     with LOCK:
         still(here)
@@ -4006,7 +4012,7 @@ def read_guide_gear(act: int | None, picture: dict) -> dict:
     slots = [{"slot": names[0], "item": str(s.get("item") or "").strip(), "values": texts_of(s.get("values"))[:8]} for s in objects_of(d.get("slots")) if (names := texts_of(s.get("slot")))]
     if not d.get("is_gear") or not slots:
         raise RuntimeError("No gear recognised in the image.")
-    a = int(act or d.get("act_in_picture") or read_char().get("act") or 1)
+    a = act_of_picture(d, act)
     entry = {"slots": slots, "notes": str(d.get("notes") or "")[:300], "source": source, "status": now()}
     with LOCK:
         still(here)

@@ -23,7 +23,7 @@ import translation  # noqa: E402
 
 GERMAN = re.compile(r"[äöüßÄÖÜ„]|\b(?:und|oder|nicht|kein|keine|mit|ist|für|Akt|Auftrag|Antworte|Vergleich|Ausrüstung|Leben|Feuer|Stufe|laut|Stand|Lager|Waffe|Weg|Aufheben|Anlegen)\b")
 ANSWERS = {"is_character_panel": {"is_character_panel": True, "level": 41, "life": 905, "resi_uncapped": {"fire": 84}},
-           "is_gem_list": {"is_gem_list": True, "act_in_picture": 3, "skills": [{"skill": "Entangle", "supports": ["Heft"]}], "notes": "n"},
+           "is_gem_list": {"is_gem_list": True, "act_in_picture": None, "skills": [{"skill": "Entangle", "supports": ["Heft"]}], "notes": "n"},
            "is_gear": {"is_gear": True, "act_in_picture": None, "slots": [{"slot": "Belt", "item": "Headhunter", "values": ["Life"]}], "notes": ""},
            "build_name": {"build_name": "Thorns", "section": "## Build: Thorns\n- Entangle", "relevant_weapons": ["Staves", "Nothing"], "focus": ["spells", "fire", "zauber"],
                           "keywords": ["Oracle"], "vendor_regex": None, "unsure": ["Belt?"]},
@@ -574,6 +574,15 @@ class Requests(unittest.TestCase):
                 self.assertEqual([(x["read_in"]["name"], x["read_in"]["act"]) for x in (gems, gear)], [("My bosses", "e-1") if final else ("", server.tree.key_for_act(act))] * 2)
                 for said in (f"Guide gems for {name} read in: Entangle", f"Guide gear for {name} read in (1 slots)"):
                     self.assertIn(said, server.read(server.C.history))
+
+
+    def test_the_act_that_is_chosen_on_the_picture(self):
+        """A picture of act 3, read in the endgame, took the place of your final target."""
+        p = {"image": "data:image/png;base64,eA=="}
+        for said, yours, key in ((3, 7, "3"), ("Act 2", 5, "2"), (None, 5, "5"), ("", 7, "final"), ("Endgame", 7, "final"), (9, 4, "4")):
+            with self.subTest(said=said, yours=yours), mock.patch.dict(ANSWERS["is_gem_list"], act_in_picture=said), mock.patch.dict(ANSWERS["is_gear"], act_in_picture=said):
+                server.change_character({"act": yours})
+                self.assertEqual([f(yours, dict(p))["read_in"]["act"] for f in (server.read_guide_gems, server.read_guide_gear)], [key, key])
 
 
 class Verdicts(unittest.TestCase):
