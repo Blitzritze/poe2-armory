@@ -6727,10 +6727,10 @@ class Handler(BaseHTTPRequestHandler):
                         return self._json({"error": why}, 400)
                     text = f"{name} removed from the stash (sold or salvaged)"
                     if action == "equip":
-                        old = set_slot(slot, a["text"])
+                        both = put_on(slot, a["text"])
+                        old = dict(both).get(slot)
                         label = poeitem.SLOT_LABEL.get(slot, slot)
                         entries = [(f"{now()} · {translation.ls(f'equipped ({label})')}", a["text"])]
-                        both = [(slot, old)] * bool(old) + empty_other_hand(slot)
                         entries += [(f"{now()} · {translation.ls(f'taken off ({poeitem.SLOT_LABEL[s]})')}", t) for s, t in both]
                         put_in_archive(entries)
                         old_it = poeitem.parse(old) if old else None
@@ -6762,10 +6762,10 @@ class Handler(BaseHTTPRequestHandler):
                     if why := no_place(poeitem.parse(e["text"]), slot):
                         return self._json({"error": why}, 400)
                     text_new, purchase = market_bought(e["text"])
-                    old = set_slot(slot, text_new)
+                    both = put_on(slot, text_new)
+                    old = dict(both).get(slot)
                     label = poeitem.SLOT_LABEL.get(slot, slot)
                     entries = [(f"{e['time']} · {translation.ls(f'equipped ({label})')}", text_new)]
-                    both = [(slot, old)] * bool(old) + empty_other_hand(slot)
                     entries += [(f"{now()} · {translation.ls(f'taken off ({poeitem.SLOT_LABEL[s]})')}", t) for s, t in both]
                     put_in_archive(entries)
                     write_drops([x for x in everything if x["id"] != e["id"]])

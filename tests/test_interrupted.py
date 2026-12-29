@@ -210,12 +210,12 @@ class Equip(Demo):
 
     def test_it_is_put_on_before_it_is_taken_out(self):
         """If the PC is switched off in between, nothing puts it back: then it is there twice and not gone."""
-        set_slot, there = server.set_slot, []
+        set_slots, there = server.set_slots, []
 
-        def look(slot, text):
-            there.append([z for z in ("Entropy Vise", "Cerulean Sombre Gloves") if z in text and z in server.read(server.C.kept) + server.read(server.C.drops)])
-            return set_slot(slot, text)
-        with mock.patch.object(server, "set_slot", look):
+        def look(texts):
+            there.append([z for z in ("Entropy Vise", "Cerulean Sombre Gloves") if z in texts["gloves"] and z in server.read(server.C.kept) + server.read(server.C.drops)])
+            return set_slots(texts)
+        with mock.patch.object(server, "set_slots", look):
             self.equip("stash")
             self.equip("loot")
         self.assertEqual(there, [["Entropy Vise"], ["Cerulean Sombre Gloves"]])
