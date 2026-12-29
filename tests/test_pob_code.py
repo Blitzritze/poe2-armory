@@ -786,6 +786,18 @@ class TakingOver(unittest.TestCase):
         self.assertEqual((r["code"], r["items"][0]["title"]), (CODES["bow"], "Thornwhistle"))
         self.assertNotIn("code", self.check("bow"))
 
+    def test_two_handed_and_the_other_set(self):
+        """The focus of both sets: set 2 keeps it, and “Undo” puts back “the same as in set 1”."""
+        self.take("six charms", ["weapon", "offhand"])
+        server.set_slots({"weapon2": poeitem.SAME, "offhand2": poeitem.SAME})
+        before, archive = self.files(), server.archive_file().read_text(encoding="utf-8") if server.archive_file().exists() else ""
+        self.take("staff", ["weapon"])
+        equip = server.read_gear()[0]
+        self.assertEqual((equip["offhand"], equip["offhand2"]["name"]), (None, "Pale Lantern"))
+        self.assertNotIn("Pale Lantern", server.archive_file().read_text(encoding="utf-8")[len(archive):] if server.archive_file().exists() else "")
+        server.undo_pob_code()
+        self.assertEqual(self.files()["gear.txt"], before["gear.txt"])
+
     def test_two_handed(self):
         """The code has a staff, and here is still a focus: the game would take it off as well."""
         self.take("six charms", ["weapon", "offhand"])

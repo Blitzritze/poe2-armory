@@ -26,6 +26,7 @@ CHARM_SLOTS = [f"charm{n}" for n in range(1, 7)]  # 6 at most since 1.0, most pl
 # Weapon sets: (main hand, offhand). The other gear is the same in all of them. The third one comes with the notable Manifold Master
 WEAPON_SETS = {1: ("weapon", "offhand"), 2: ("weapon2", "offhand2"), 3: ("weapon3", "offhand3")}
 SET_SLOTS = [s for n in (2, 3) for s in WEAPON_SETS[n]]
+HAND_SLOTS = [s for pair in WEAPON_SETS.values() for s in pair]
 SAME = "(same as in set 1)"  # instead of an item: one weapon can be used in several sets
 WORN_SLOTS = [*GEAR_SLOTS, *SET_SLOTS, "flask1", "flask2", *CHARM_SLOTS]
 SLOT_LABEL = {

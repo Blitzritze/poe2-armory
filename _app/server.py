@@ -1835,9 +1835,28 @@ def empty_other_hand(slot: str) -> list[tuple[str, str]]:
             gear = poeitem.in_set(read_gear()[0], n)
             main, off = gear.get("weapon"), gear.get("offhand")
             if main and off and not poeitem.together(main, off, gear):
-                old = set_slot(other, "")
-                return [(other, old)] if old else []
+                raw = read_gear()[1]
+                old = set_slots({other: "", **same_in_other_sets(raw, other)})[other]
+                return [(other, old)] if old and not in_another_set(other, old) else []
     return []
+
+
+def same_in_other_sets(raw: dict, slot: str) -> dict[str, str]:
+    """The other sets that use what is in this slot of the first set. If it changes there, they keep the old item: “the same as in set 1” becomes its text."""
+    return {s: raw.get(slot) or "" for s in poeitem.SET_SLOTS if s[:-1] == slot and raw.get(s) == poeitem.SAME}
+
+
+def in_another_set(slot: str, text: str) -> bool:
+    """Whether another weapon set still uses what has been taken out of this slot. Then it is still worn."""
+    raw = read_gear()[1]
+    return slot in poeitem.HAND_SLOTS and any(same_text(raw.get(s) or "") == same_text(text) for pair in poeitem.WEAPON_SETS.values() if slot not in pair for s in pair)
+
+
+def put_on(slot: str, text: str, same_item: bool = False) -> list[tuple[str, str]]:
+    """Puts an item into its slot. → [(slot, text)] of everything that is not worn any more, in no weapon set.
+    same_item: it is the one that is in there already, only its text is another one."""
+    old = set_slots({slot: text, **({} if same_item else same_in_other_sets(read_gear()[1], slot))})[slot]
+    return [(slot, old)] * bool(old and not same_item and not in_another_set(slot, old)) + empty_other_hand(slot)
 
 
 # --- Character, stash ---------------------------------------------------------------------------
@@ -4467,8 +4486,8 @@ def _import_pob_code(r: dict, parts: dict) -> dict[str, int]:
         old = set_slots(new)
         for hand, other in poeitem.WEAPON_SETS.values():  # the code has a two-handed weapon, and here is still a shield
             if hand in new and other not in wanted:
-                for slot, text in empty_other_hand(hand):
-                    old[slot], new[slot] = text, ""
+                old.update(empty_other_hand(hand))
+        new.update({s: t for s in poeitem.SET_SLOTS + ["offhand"] if s not in new and (t := read_gear()[1].get(s) or "") != (raw.get(s) or "")})
         before["gear"], after["gear"] = {s: raw.get(s) or "" for s in new}, {s: t.strip() for s, t in new.items()}
         now_worn = read_gear()[1]
         still = {worn_text(now_worn, s) for s in now_worn}
