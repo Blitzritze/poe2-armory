@@ -175,7 +175,7 @@ Keep this table up to date and push it with every group. State: open, done, gone
 | 22. Way of the Stonefist | done | | In the game: copy worn gloves with the passive, their base should be “Fists of Stone” |
 | 23. Item copied while its language loads | done | | In the game: a game in another language, copy an item right after the first start and switch the character |
 | 25. Answer without a verdict | done | | |
-| 29. Lost clicks in crafting | open | | |
+| 29. Lost clicks in crafting | done | | Also for the loot, Kept, “What to look for” and the notables nearby |
 | 32. Rune with two lines | open | | |
 | 35. Empty first weapon set | open | | |
 | 36. Passives to give up | open | | |

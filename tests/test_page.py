@@ -457,6 +457,23 @@ class Calculating(Page):
             })();""", "stays", "another tab")
         self.assertEqual(r, [[[5, 5, 0], 3, 0], [[5, 5, 0], 3, 0, 1, 0]], "asked only while the tab is open, until the numbers are there, and nothing waits after that")
 
+    def test_a_list_is_only_drawn_if_something_is_new(self):
+        """While Path of Building 2 calculated, the crafting list was drawn every second. A click that began on the old line and ended on the new one was lost."""
+        r = self.run_page("fold.js", ["drawn", "redraw", "letGo", "placeIn", "atPlace"], """
+            let html = '', times = 0, later = [];
+            const document = { activeElement: null }, setTimeout = f => later.push(f), line = {};
+            const box = { set innerHTML(x) { html = x; times++; }, get firstChild() { return html; }, contains: x => x === line, querySelectorAll: () => [] };
+            const seen = [], step = f => { f(); seen.push(times); };
+            step(() => redraw(box, '<details data-open="a" >1'));
+            step(() => redraw(box, '<details data-open="a" >1'));
+            step(() => redraw(box, '<details data-open="a" open>1'));  // you have opened it
+            step(() => redraw(box, '<details data-open="a" open>2'));
+            step(() => { held.by = line; redraw(box, '3'); redraw(box, '4'); });
+            step(() => { letGo(); });
+            step(() => { later.forEach(f => f()); });
+            return [seen, html];""", 0)[0]
+        self.assertEqual(r, [[1, 1, 1, 2, 2, 2, 3], "4"], "the end of the click comes first, then the newest answer")
+
     def test_one_question_per_passive(self):
         """Every move of the mouse draws the tooltip again. Each time another question was asked, and all of them went on."""
         r = self.run_page("pob-more.js", ["pobNodeTip", "pobAskNode"], """
@@ -1207,7 +1224,7 @@ class State(Page):
         for file, functions, load in (("craft.js", ["app.js:newest"], r"eval(code.match(/^window\.loadCraft = [^]*?\n};/m)[0]); const load = window.loadCraft;"), ("app.js", ["loadGameData", "newest"], "const load = loadGameData;")):
             with self.subTest(file):
                 drawn = self.run_page(file, functions, r"""
-                    const sent = [], out = [], box = { open: true, set innerHTML(x) { out.push(x.match(/<b>(\d)/)[1]); } }, $ = () => box, L = x => x, LS = String, G = String, esc = String, craftBox = String, window = {}, gameDataSeen = () => {};
+                    const sent = [], out = [], box = { open: true, set innerHTML(x) { out.push(x.match(/<b>(\d)/)[1]); } }, $ = () => box, redraw = (b, html) => { b.innerHTML = html; }, L = x => x, LS = String, G = String, esc = String, craftBox = String, window = {}, gameDataSeen = () => {};
                     const showGameData = j => { box.innerHTML = `<b>${j.slots[0].label}`; }, api = () => new Promise(done => { const j = { slots: [{ label: sent.length + 1 }] }; sent.push(() => done(j)); });
                     """ + load + r"""
                     return (async () => {
@@ -1884,7 +1901,7 @@ class PathOfBuilding(Page):
     def test_what_is_missing_most(self):
         """The line of a slot is about everything you wear, the list below it about a new item. If both begin with the same modifier, it stands there once."""
         shown = self.run_page("wanted.js", ["drawWanted"], r"""
-            const box = {}, $ = () => box, L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), LS = L, G = x => x, esc = x => x, stayOpen = () => '', pobNote = () => '', gameWord = G;
+            const box = {}, $ = () => box, redraw = (b, html) => { b.innerHTML = html; }, L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), LS = L, G = x => x, esc = x => x, stayOpen = () => '', pobNote = () => '', gameWord = G;
             const wantedChoice = () => '', wantedText = G, wantedShort = e => e, row = (text, value, taken) => ({ text, value: { '': value }, effect: 'list', taken });
             const rows = [row('Fire', 9), row('Life', 8, true), row('A', 7), row('B', 6), row('C', 5), row('D', 4), row('Cast Speed', 3)];
             return [0, 6, null].map(n => {

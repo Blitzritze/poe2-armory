@@ -453,16 +453,13 @@ function lootInfo() {
     n ? L`<span class="thinking">Being translated: ${n}</span>` : ''].filter(Boolean).join(' · ');
 }
 function renderLoot() {
-  const list = $('#loot-list'), remaining = {};
-  $$('.ai-answer[id^="answer-"]', list).forEach(el => { if (el.innerHTML) remaining[el.id] = el.innerHTML; });
   lootInfo();
   $('#all-check').hidden = $('#all-archive').hidden = !drops.length;
   $('[data-more="loot-extra"]').toggleAttribute('data-ai', !drops.length);  // without loot only the AI has something to do there
-  list.innerHTML = drops.length ? pobProblem() + drops.slice().reverse().map(lootCard).join('')
-    : L`<div class="empty-note${kept.length ? ' small-empty' : ''}">No new loot. Press Ctrl+Alt+C on an item in the game and it shows up here right away.</div>`;
+  redraw($('#loot-list'), drops.length ? pobProblem() + drops.slice().reverse().map(lootCard).join('')
+    : L`<div class="empty-note${kept.length ? ' small-empty' : ''}">No new loot. Press Ctrl+Alt+C on an item in the game and it shows up here right away.</div>`);
   // None of the items it is about is left: kept, equipped or archived
   if (checked.length && !$('#ai-all .thinking') && !drops.some(d => checked.includes(d.id))) { checked = []; $('#ai-all').innerHTML = ''; }
-  for (const [id, html] of Object.entries(remaining)) { const el = document.getElementById(id); if (el) el.innerHTML = html; }
 }
 // Kept: is in the stash, the AI knows these items and its own reason from back then
 function shortReason(g, lines = 3, most = 280) {
@@ -493,7 +490,7 @@ function keptRow(a) {
 }
 function renderKept() {
   $('#kept').hidden = !kept.length;
-  $('#kept-list').innerHTML = kept.slice().reverse().map(keptRow).join('');
+  redraw($('#kept-list'), kept.slice().reverse().map(keptRow).join(''));
 }
 $('#kept-check').addEventListener('click', e => askAi($('#ai-kept'), '/api/ai/kept', {}, e.target, L('Kept items')));
 $('#kept').addEventListener('click', async e => {

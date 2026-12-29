@@ -3,6 +3,7 @@
 //   <details ${stayOpen(key)}>   remembers whether it is open
 //   moreButton(id)               shows and hides the element with this id: what is needed less often
 //   helpButton(id)               the same as a small “?”: an explanation you read once
+//   redraw(box, html)            draws a list again without taking anything away from under the mouse or the keyboard
 const openParts = new Set();
 const stayOpen = key => `data-open="${esc(key)}" ${openParts.has(key) ? 'open' : ''}`;
 const moreButton = (id, cls = 'small') => `<button class="button ${cls} more-button" data-more="${id}" aria-expanded="${openParts.has(id)}">${L('More', 'button')}</button>`;
@@ -15,3 +16,46 @@ document.addEventListener('click', e => {
   b.setAttribute('aria-expanded', String(!part.hidden));
   openParts[part.hidden ? 'delete' : 'add'](b.dataset.more);
 });
+
+// Lists that are drawn again while numbers arrive. Answers of the AI in there stay. The same content is not drawn at all, and nothing changes while a button of the mouse or a key is held down in there:
+// a click only counts if it ends on the element it began on.
+const drawn = new WeakMap(), held = { by: null, waiting: new Map() }, FOCUSABLE = 'a[href], button, input, select, textarea, summary, [tabindex]';
+function redraw(box, html) {
+  const plain = html.replace(/(data-open="[^"]*") open(?=[ >])/g, '$1 ');  // what you have opened yourself is no other answer
+  held.waiting.delete(box);
+  if (drawn.get(box) === plain && box.firstChild) return;
+  if (held.by && box.contains(held.by)) { held.waiting.set(box, html); return; }
+  const open = new Map([...box.querySelectorAll('details[data-open]')].map(d => [d.dataset.open, d.open])), active = document.activeElement;
+  const top = x => x.getBoundingClientRect().top, focus = active && active !== box && box.contains(active) ? placeIn(box, active) : null;
+  const seen = focus ? active : [...box.querySelectorAll('[data-open]')].find(x => top(x) >= 0), anchor = seen && (focus || placeIn(box, seen)), before = seen && top(seen);
+  const answers = [...box.querySelectorAll('.ai-answer[id]')].filter(x => x.firstChild).map(x => [x.id, x.innerHTML]);  // they are written into the list later
+  drawn.set(box, plain);
+  box.innerHTML = html;
+  for (const [id, text] of answers) { const x = document.getElementById(id); if (x) x.innerHTML = text; }
+  for (const d of box.querySelectorAll('details[data-open]')) if (open.has(d.dataset.open)) d.open = open.get(d.dataset.open);
+  if (focus) atPlace(box, focus)?.focus({ preventScroll: true });
+  const now = anchor && atPlace(box, anchor);
+  if (now && Math.abs(top(now) - before) >= 1) scrolling(box).scrollTop += top(now) - before;  // the list above it has become longer or shorter
+}
+// Where an element is, so that it is found again after drawing: its id, or the how manyth it is in what can be unfolded around it
+function placeIn(box, x) {
+  const part = x.closest('[data-open]'), inside = part && part !== box && box.contains(part), from = inside ? part : box;
+  return { id: x.id, key: inside ? part.dataset.open : null, n: x === part ? -1 : [...from.querySelectorAll(FOCUSABLE)].indexOf(x) };
+}
+function atPlace(box, p) {
+  if (p.id) return document.getElementById(p.id);
+  const from = p.key === null ? box : [...box.querySelectorAll('[data-open]')].find(x => x.dataset.open === p.key);
+  return from && (p.n < 0 ? from : from.querySelectorAll(FOCUSABLE)[p.n]);
+}
+function scrolling(x) {
+  for (let p = x.parentElement; p; p = p.parentElement) if (p.scrollHeight > p.clientHeight && /auto|scroll/.test(getComputedStyle(p).overflowY)) return p;
+  return document.scrollingElement;
+}
+function letGo() {
+  if (!held.by) return;
+  held.by = null;
+  setTimeout(() => { if (!held.by) for (const [box, html] of [...held.waiting]) redraw(box, html); });  // after the click
+}
+for (const e of ['pointerdown', 'keydown']) document.addEventListener(e, x => { if (e !== 'keydown' || [' ', 'Enter'].includes(x.key)) { held.by = x.target; held.key = e === 'keydown'; } }, true);
+document.addEventListener('pointermove', x => { if (!held.key && !x.buttons) letGo(); }, true);  // a list of choices keeps the end of the click for itself
+for (const e of ['pointerup', 'pointercancel', 'keyup', 'blur']) window.addEventListener(e, letGo, e !== 'blur');
