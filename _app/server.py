@@ -2095,24 +2095,32 @@ def charm_passives() -> tuple[dict[str, int], list[str]]:
 
 _CHARM_NODES: dict = {}
 poeitem.charm_passives = charm_passives
-_ALLOCATED: dict[Path, tuple[int, frozenset]] = {}  # for every tree: when it was saved, and its notables
+_ALLOCATED: dict[Path, tuple[int, tuple[frozenset, tuple]]] = {}  # for every tree: when it was saved, its notables, and the lines of its passives
+
+
+def allocated_passives() -> tuple[frozenset, tuple]:
+    """(names of the allocated notables and keystones, lines of the passives that count with every weapon set)"""
+    nothing = frozenset(), ()
+    try:
+        path = C.tree
+        saved, (of, found) = translation.stat(path).st_mtime_ns, _ALLOCATED.get(path, (None, nothing))
+        if of != saved and (tree.DIR / "compact.json").exists():
+            nodes = tree.compact()["nodes"]
+            yours = tree.read(path)["current"]["nodes"]
+            found = (frozenset(nodes[k]["n"] for k in yours if nodes[k]["t"] in ("notable", "keystone")),
+                     tuple(x for k, n in yours.items() if n == "main" for z in nodes[k].get("s") or () for x in z.split("\n")))
+            _ALLOCATED[path] = saved, found
+        return found if _ALLOCATED.get(path, (None,))[0] == saved else nothing
+    except (OSError, ValueError, KeyError, AttributeError):  # no tree read in yet
+        return nothing
 
 
 def allocated_names() -> frozenset:
     """Names of the allocated notables and keystones. Some of them change which weapons you can use."""
-    try:
-        path = C.tree
-        saved, (of, names) = translation.stat(path).st_mtime_ns, _ALLOCATED.get(path, (None, frozenset()))
-        if of != saved and (tree.DIR / "compact.json").exists():
-            nodes = tree.compact()["nodes"]
-            names = frozenset(nodes[k]["n"] for k in tree.read(path)["current"]["nodes"] if nodes[k]["t"] in ("notable", "keystone"))
-            _ALLOCATED[path] = saved, names
-        return names if _ALLOCATED.get(path, (None,))[0] == saved else frozenset()
-    except (OSError, ValueError, KeyError, AttributeError):  # no tree read in yet
-        return frozenset()
+    return allocated_passives()[0]
 
 
-poeitem.allocated = allocated_names
+poeitem.allocated, poeitem.passive_lines = allocated_names, lambda: allocated_passives()[1]
 
 
 def all_quests() -> dict:
@@ -3220,7 +3228,7 @@ def char_text(z: dict) -> str:
     for key, act in (("resi", b["act"]), ("resi_next", b["act"] + 1))[:1 if b["act"] >= poeitem.LAST_ACT else 2]:
         r = b[key]
         lines.append(f"Resistances {poeitem.in_act(act)}: " + ", ".join(
-            f"{poeitem.ELEM_NAME[e]} {r[e]['value']} (uncapped {r[e]['uncapped']})" for e in poeitem.ELEMENTS))
+            f"{poeitem.ELEM_NAME[e]} {r[e]['value']} (uncapped {r[e]['uncapped']}{'' if r[e]['max'] == poeitem.RESI_CAP else ', at most ' + str(r[e]['max'])})" for e in poeitem.ELEMENTS))
     if b["life_estimated"]:
         lines.append(f"Life (estimated): {b['life_estimated']}")
     s = b["total"]
@@ -6186,8 +6194,9 @@ def change_character(d: dict) -> None:
 
 
 def sync_values(char: dict, equip: dict, d: dict) -> None:
-    """Puts the values of the character panel into char. equip: the gear they belong to. What comes neither from it nor from quests is the base."""
-    t = poeitem.total(equip)
+    """Puts the values of the character panel into char. equip: the gear they belong to. What comes neither from it nor from quests is the base.
+    A field that was left empty says nothing: its value stays what the app had, and unknown if it had none."""
+    t, before = poeitem.total(equip), poeitem.calculate(equip, char) if char.get("sync") else {}
     place_act = int(d.get("place_act") or PLACE_ACT.get(str(d.get("place") or "").strip().lower()) or char.get("act", 1))
     char["base_attributes"] = {a: int(d[a]) - t.get(a, 0) for a in poeitem.ATTRS}
     q = poeitem.quest_bonuses({"quests": char.get("quests", [])})  # without the last sync, this is a new one

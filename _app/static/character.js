@@ -54,8 +54,8 @@ function valueTiles(w) {
   // An export code only has the ratings. Without the values of the monsters the percentages cannot be calculated from them
   const percent = k => (w[k] !== '' ? `${esc(w[k])}%` : sy[k] != null ? `<span title="${esc(L('Rating, from Path of Building 2. The game shows a percentage for your level.'))}">${esc(sy[k])}</span>` : '–');
   const resi = Object.keys(ELEM).map(e => {
-    const next = b.resi_next[e].value, title = L`uncapped ${w[e]}%`;
-    return tile(e, ELEM[e], `${Math.min(75, w[e])}%`, n > 7 ? '' : `<span class="small quiet" title="${esc(L`Resistance penalty ${penalty}%` + (assumed ? L(', assumed') : ''))}">${actName(n)}: <span class="resi-${resiClass(next)}">${next}%</span></span>`, `e-${e}`, title);
+    const next = b.resi_next[e].value, highest = b.resi[e].max, title = L`uncapped ${w[e]}%` + (highest === 75 ? '' : ' · ' + L`at most ${highest}%`);
+    return tile(e, ELEM[e], `${b.resi[e].value}%`, n > 7 ? '' : `<span class="small quiet" title="${esc(L`Resistance penalty ${penalty}%` + (assumed ? L(', assumed') : ''))}">${actName(n)}: <span class="resi-${resiClass(next)}">${next}%</span></span>`, `e-${e}`, title);
   }).join('');
   const attributes = ['str', 'dex', 'int'], changed = attributes.some(a => syncValue(a) != null && +syncValue(a) !== +w[a]);
   return L`<h4 class="char-h">Resistances</h4><div class="value-tiles">${resi}</div>` +

@@ -53,7 +53,7 @@ ELEMENTS = ("fire", "cold", "lightning", "chaos")
 ATTRS = ("str", "dex", "int")
 _ATTR_KEY = {"Strength": "str", "Dexterity": "dex", "Intelligence": "int"}
 _RES_KEY = {"Fire": "fire", "Cold": "cold", "Lightning": "lightning", "Chaos": "chaos"}
-RESI_CAP = 75
+RESI_CAP, HIGHEST_CAP = 75, 90  # what everybody has, and what no modifier gets past
 LAST_ACT = 7  # the endgame. The penalty to the resistances does not rise any further
 in_act = lambda n: "in the endgame" if n >= LAST_ACT else f"in Act {n}"  # noqa: E731 - for the AI. The game has no “Act 7”
 
@@ -316,6 +316,21 @@ _GLOBAL_DEF = [(re.compile(rx), k) for rx, k in [
 ]]
 
 
+_MAX_RESI = re.compile(r"^([+-]?\d+)% to (?:all )?maximum (?:(Fire|Cold|Lightning|Chaos|Elemental) )?Resistances?$", re.I)
+
+
+def max_resi(line: str) -> dict[str, int]:
+    """“+1% to all Maximum Elemental Resistances” → {"fire": 1, "cold": 1, "lightning": 1}. Lines with a condition (“… while Shapeshifted”) do not count."""
+    m = _MAX_RESI.match(line)
+    which = (m[2] or "").lower() if m else None
+    return {e: int(m[1]) for e in ELEMENTS if which in ("", e) or which == "elemental" and e != "chaos"} if m else {}
+
+
+def effects(item: dict) -> list[str]:
+    """What the modifiers and the runes of an item say."""
+    return [clean(z) for z in counted(item) + item["runes"] + ([] if item["mods"] else item["other"])]  # Ctrl+C without Alt: the mods have no header line
+
+
 def values(item: dict | None) -> dict:
     """Numbers an item adds to the character (flasks, charms and currency do not count)."""
     w: dict = {}
@@ -337,11 +352,9 @@ def values(item: dict | None) -> dict:
                 w["spirit"] = w.get("spirit", 0) + int(_num(val))
     if type_ == "weapon":
         w.update({k: v for k, v in weapon_values(item).items() if v})
-    lines = counted(item) + item["runes"]
-    if not item["mods"]:
-        lines += item["other"]  # Ctrl+C without Alt: the mods have no header line
-    for raw in lines:
-        line = clean(raw)
+    for line in effects(item):
+        for e, x in max_resi(line).items():
+            _add(w, "max_res_" + e, x)
         for rx, f in _PATTERNS:
             m = rx.match(line)
             if m:
@@ -472,6 +485,7 @@ def life_per_str() -> int:
 # --- Weapon sets ------------------------------------------------------------------------------------
 
 allocated = lambda: set()  # noqa: E731 - set by server.py: names of the allocated notables and keystones
+passive_lines = lambda: ()  # noqa: E731 - set by server.py: what the allocated passives do that count with every weapon set
 
 
 def sets_in_use(equip: dict) -> list[int]:
@@ -585,14 +599,20 @@ def quest_bonuses(char: dict) -> dict:
     return out
 
 
+def highest_resi(t: dict) -> dict[str, int]:
+    """How high each resistance can get, with your gear and your passives."""
+    more = [max_resi(z) for z in passive_lines()]
+    return {e: min(HIGHEST_CAP, RESI_CAP + t.get("max_res_" + e, 0) + sum(x.get(e, 0) for x in more)) for e in ELEMENTS}
+
+
 def resi_in_act(t: dict, char: dict, act: int) -> dict:
     q = quest_bonuses(char)
     extra = char.get("other_resi", {})
-    pen = penalty(char, act)
+    pen, highest = penalty(char, act), highest_resi(t)
     out = {}
     for e in ELEMENTS:
         unc = t.get("res_" + e, 0) + q.get(e, 0) + extra.get(e, 0) + (pen if e != "chaos" else 0)
-        out[e] = {"value": min(RESI_CAP, unc), "uncapped": unc}
+        out[e] = {"value": min(highest[e], unc), "uncapped": unc, "max": highest[e]}
     return out
 
 
@@ -935,7 +955,7 @@ def change(now: dict, new: dict, char: dict, n: int, own: set[str]) -> dict:
         for e in ELEMENTS if act <= LAST_ACT else ():
             a, b = before[act_key][e]["value"], after[act_key][e]["value"]
             ua, ub = before[act_key][e]["uncapped"], after[act_key][e]["uncapped"]
-            if ua != ub:
+            if (ua, a) != (ub, b):  # a higher maximum changes only what counts
                 resi.append({"act": act, "element": e, "name": ELEM_NAME[e], "before": a, "after": b,
                              "uncapped_before": ua, "uncapped_after": ub})
     warn, blocked = [], []  # blocked: the same as data, for the short answer above the comparison

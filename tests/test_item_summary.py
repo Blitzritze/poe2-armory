@@ -59,7 +59,7 @@ class Summary(unittest.TestCase):
             self.assertEqual([r["act"] for r in v["resi"]], acts)
             self.assertEqual([(r["element"], r["before"], r["after"]) for r in v["resi"] if r["act"] == act], [("fire", 75, 72)])
         end = poeitem.calculate({}, {**CHAR, "act": 7, "other_resi": {"cold": 140}})
-        self.assertEqual((end["resi"], end["resi"]["cold"]), (end["resi_next"], {"value": 75, "uncapped": 80}))
+        self.assertEqual((end["resi"], end["resi"]["cold"]), (end["resi_next"], {"value": 75, "uncapped": 80, "max": 75}))
 
     def test_runic_ward_weighs_like_energy_shield(self):
         """Path of Building 2 adds both to what a hit has to get through."""
