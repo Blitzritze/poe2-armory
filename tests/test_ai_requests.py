@@ -382,11 +382,21 @@ class Requests(unittest.TestCase):
                 self.assertEqual(server.ai_verdict("Storm Crown"), "Equip", heading)
             for heading in ("Pale Crown – Helmet", "Helmet: Pale Crown", "Pale Crown vs. Storm Crown Band"):
                 server.write(server.C.ai, f"{older}## 2026-12-17 20:18:00 · {title}\n\n### {heading}\n**Equip**\n- Storm Crown is weaker\n")
-                self.assertIsNone(server.ai_verdict("Storm Crown"), heading)
+                self.assertEqual(server.ai_verdict("Storm Crown"), "Discard", f"{heading}: the verdict is about the other item, so the older one of this item still counts")
         hand = "Hand of Wisdom and Action"  # the “and” is part of its name
         for heading in (hand, f"{hand} – Gloves", f"Gloves: {hand}", f"{hand} and Old Cap"):
             server.write(server.C.ai, f"{older.replace('Storm Crown', hand)}## 2026-12-17 20:18:00 · Full check\n\n### {heading}\n**Equip**\n- +72 Life\n")
             self.assertEqual(server.ai_verdict(hand), "Equip", heading)
+
+    def test_an_answer_without_a_verdict_does_not_hide_the_older_one(self):
+        """The loot tab and Kept lost the verdict, and the AI was told this sentence as what it had said before."""
+        question = "## 2026-12-17 20:18:00 · Question: Which ring is worse?\n\nStorm Crown has no Life, but that is fine for now.\n"
+        history = "# AI history\n\n## 2026-12-16 10:00:00 · Check: Storm Crown\n\n### Storm Crown\n**Discard**\n- weak\n\n"
+        server.write(server.C.ai, history + question)
+        self.assertEqual(server.last_advice("Storm Crown"), ("(2026-12-16 10:00)\n### Storm Crown\n**Discard**\n- weak", "Discard"))
+        server.write(server.C.ai, "# AI history\n\n" + question + "\n" + question.replace("20:18", "21:18").replace("no Life", "no resistances"))
+        said, verdict = server.last_advice("Storm Crown")
+        self.assertEqual((verdict, "no resistances" in said), (None, True), "without any verdict the last answer counts")
 
     def test_the_reason_for_an_item_with_an_apostrophe(self):
         for sign in "'’":

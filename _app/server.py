@@ -1525,7 +1525,8 @@ def _answers(history: str) -> tuple[str, ...]:
 
 
 def last_advice(name: str) -> tuple[str, str | None]:
-    """→ statement, verdict"""
+    """→ statement, verdict. An answer without a verdict only counts if no other one has a verdict: it does not take back what was said before."""
+    unjudged = None
     for e in reversed(_answers(read(C.ai))):
         header, _, body = e.partition("\n")
         about = _is_about(header, body, name)
@@ -1555,9 +1556,11 @@ def last_advice(name: str) -> tuple[str, str | None]:
             part = body  # check of a single item: the whole answer is about this item
         if not part.strip():
             continue  # name only mentioned in the title, but not judged: look for an older answer
-        stamp = header[3:19]
-        return f"({stamp})\n{part.strip()[:1500]}", verdict
-    return "", None
+        found = f"({header[3:19]})\n{part.strip()[:1500]}", verdict
+        if verdict:
+            return found
+        unjudged = unjudged or found
+    return unjudged or ("", None)
 
 
 _VERDICT = re.compile(rf"\*\*({translation.verdict_group(waystones=True)})[^*\n]*\*\*", re.I)
