@@ -2440,6 +2440,8 @@
     "Entangle and Thrashing Vines do the damage, Thunderstorm lets the plants grow.": "Hasarı Entangle ve Thrashing Vines verir, Thunderstorm bitkileri büyütür.",
     "What counts: levels of physical spells, Spell Damage, Cast Speed.": "Önemli olanlar: fiziksel büyü seviyeleri, Spell Damage, Cast Speed.",
     "Life and resistances come before more damage.": "Can ve dirençler daha fazla hasardan önce gelir.",
-    "Cannot be compared: with Way of the Stonefist the gloves you wear have changed modifiers. The text of the ones you wear shows the changed ones, the text of all others the original ones.": "Karşılaştırılamaz: Way of the Stonefist ile giydiğin eldivenlerin modları değişir. Giydiklerinin metninde değişmiş modlar, diğerlerinin metninde özgün modlar yazar."
+    "Cannot be compared: with Way of the Stonefist the gloves you wear have changed modifiers. The text of the ones you wear shows the changed ones, the text of all others the original ones.": "Karşılaştırılamaz: Way of the Stonefist ile giydiğin eldivenlerin modları değişir. Giydiklerinin metninde değişmiş modlar, diğerlerinin metninde özgün modlar yazar.",
+    "Saved for {0}, the character you had when you copied it.": "{0} için kaydedildi: kopyaladığında seçili olan karakter.",
+    "{0}: not saved, its character is deleted.": "{0}: kaydedilmedi, karakteri silinmiş."
   }
 }

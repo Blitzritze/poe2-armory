@@ -2439,7 +2439,9 @@
     "Entangle and Thrashing Vines do the damage, Thunderstorm lets the plants grow.": "Entangle และ Thrashing Vines สร้างความเสียหาย ส่วน Thunderstorm ทำให้พืชเติบโต",
     "What counts: levels of physical spells, Spell Damage, Cast Speed.": "สิ่งที่สำคัญ: เลเวลเวทกายภาพ, Spell Damage, Cast Speed",
     "Life and resistances come before more damage.": "พลังชีวิตและค่าต้านทานมาก่อนความเสียหายที่มากขึ้น",
-    "Cannot be compared: with Way of the Stonefist the gloves you wear have changed modifiers. The text of the ones you wear shows the changed ones, the text of all others the original ones.": "เปรียบเทียบไม่ได้: เมื่อมี Way of the Stonefist ถุงมือที่คุณสวมจะมีม็อดที่ถูกเปลี่ยน ข้อความของคู่ที่สวมอยู่แสดงม็อดที่เปลี่ยนแล้ว ส่วนข้อความของคู่อื่นแสดงม็อดเดิม"
+    "Cannot be compared: with Way of the Stonefist the gloves you wear have changed modifiers. The text of the ones you wear shows the changed ones, the text of all others the original ones.": "เปรียบเทียบไม่ได้: เมื่อมี Way of the Stonefist ถุงมือที่คุณสวมจะมีม็อดที่ถูกเปลี่ยน ข้อความของคู่ที่สวมอยู่แสดงม็อดที่เปลี่ยนแล้ว ส่วนข้อความของคู่อื่นแสดงม็อดเดิม",
+    "Saved for {0}, the character you had when you copied it.": "บันทึกไว้ให้ {0} ตัวละครที่คุณใช้ตอนคัดลอก",
+    "{0}: not saved, its character is deleted.": "{0}: ไม่ได้บันทึก เพราะตัวละครถูกลบแล้ว"
   },
   "_same_as_game": {
     "texts": {

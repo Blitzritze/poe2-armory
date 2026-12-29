@@ -2440,7 +2440,9 @@
     "Entangle and Thrashing Vines do the damage, Thunderstorm lets the plants grow.": "Entangle и Thrashing Vines наносят урон, Thunderstorm заставляет растения расти.",
     "What counts: levels of physical spells, Spell Damage, Cast Speed.": "Что важно: уровни физических чар, Spell Damage, Cast Speed.",
     "Life and resistances come before more damage.": "Здоровье и сопротивления важнее, чем больше урона.",
-    "Cannot be compared: with Way of the Stonefist the gloves you wear have changed modifiers. The text of the ones you wear shows the changed ones, the text of all others the original ones.": "Сравнить нельзя: с Way of the Stonefist у надетых перчаток изменённые моды. В тексте надетых указаны изменённые, в тексте всех остальных — исходные."
+    "Cannot be compared: with Way of the Stonefist the gloves you wear have changed modifiers. The text of the ones you wear shows the changed ones, the text of all others the original ones.": "Сравнить нельзя: с Way of the Stonefist у надетых перчаток изменённые моды. В тексте надетых указаны изменённые, в тексте всех остальных — исходные.",
+    "Saved for {0}, the character you had when you copied it.": "Сохранено для персонажа {0}, который был выбран при копировании.",
+    "{0}: not saved, its character is deleted.": "{0}: не сохранено, персонаж удалён."
   },
   "_same_as_game": {
     "texts": {

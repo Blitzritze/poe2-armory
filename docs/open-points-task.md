@@ -173,8 +173,8 @@ Keep this table up to date and push it with every group. State: open, done, gone
 | 19. “Equip” archives a weapon of set 2 | done | | |
 | 20. Overwrite gear | done | | |
 | 22. Way of the Stonefist | done | | In the game: copy worn gloves with the passive, their base should be “Fists of Stone” |
-| 23. Item copied while its language loads | open | | |
-| 25. Answer without a verdict | open | | |
+| 23. Item copied while its language loads | done | | In the game: a game in another language, copy an item right after the first start and switch the character |
+| 25. Answer without a verdict | done | | |
 | 29. Lost clicks in crafting | open | | |
 | 32. Rune with two lines | open | | |
 | 35. Empty first weapon set | open | | |

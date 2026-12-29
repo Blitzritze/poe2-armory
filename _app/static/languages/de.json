@@ -2440,7 +2440,9 @@
     "Entangle and Thrashing Vines do the damage, Thunderstorm lets the plants grow.": "Entangle und Thrashing Vines machen den Schaden, Thunderstorm lässt die Pflanzen wachsen.",
     "What counts: levels of physical spells, Spell Damage, Cast Speed.": "Was zählt: Level von physischen Zaubern, Spell Damage, Cast Speed.",
     "Life and resistances come before more damage.": "Leben und Resistenzen kommen vor mehr Schaden.",
-    "Cannot be compared: with Way of the Stonefist the gloves you wear have changed modifiers. The text of the ones you wear shows the changed ones, the text of all others the original ones.": "Kein Vergleich möglich: Mit Way of the Stonefist haben getragene Handschuhe veränderte Mods. Im Text deiner getragenen stehen die veränderten, im Text aller anderen die ursprünglichen."
+    "Cannot be compared: with Way of the Stonefist the gloves you wear have changed modifiers. The text of the ones you wear shows the changed ones, the text of all others the original ones.": "Kein Vergleich möglich: Mit Way of the Stonefist haben getragene Handschuhe veränderte Mods. Im Text deiner getragenen stehen die veränderten, im Text aller anderen die ursprünglichen.",
+    "Saved for {0}, the character you had when you copied it.": "Bei {0} gespeichert, dem Charakter, den du beim Kopieren hattest.",
+    "{0}: not saved, its character is deleted.": "{0}: nicht gespeichert, der Charakter dazu ist gelöscht."
   },
   "_same_as_game": {
     "texts": {

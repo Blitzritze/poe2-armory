@@ -2439,7 +2439,9 @@
     "Entangle and Thrashing Vines do the damage, Thunderstorm lets the plants grow.": "Entangle과 Thrashing Vines가 피해를 주고, Thunderstorm이 식물을 자라게 합니다.",
     "What counts: levels of physical spells, Spell Damage, Cast Speed.": "중요한 것: 물리 주문 레벨, Spell Damage, Cast Speed.",
     "Life and resistances come before more damage.": "피해를 늘리는 것보다 생명력과 저항이 먼저입니다.",
-    "Cannot be compared: with Way of the Stonefist the gloves you wear have changed modifiers. The text of the ones you wear shows the changed ones, the text of all others the original ones.": "비교할 수 없음: Way of the Stonefist를 찍으면 착용한 장갑의 속성이 바뀝니다. 착용 중인 장갑의 텍스트에는 바뀐 속성이, 다른 장갑의 텍스트에는 원래 속성이 적혀 있습니다."
+    "Cannot be compared: with Way of the Stonefist the gloves you wear have changed modifiers. The text of the ones you wear shows the changed ones, the text of all others the original ones.": "비교할 수 없음: Way of the Stonefist를 찍으면 착용한 장갑의 속성이 바뀝니다. 착용 중인 장갑의 텍스트에는 바뀐 속성이, 다른 장갑의 텍스트에는 원래 속성이 적혀 있습니다.",
+    "Saved for {0}, the character you had when you copied it.": "복사할 때 사용하던 캐릭터 {0}에 저장했습니다.",
+    "{0}: not saved, its character is deleted.": "{0}: 저장되지 않음, 해당 캐릭터가 삭제되었습니다."
   },
   "_same_as_game": {
     "texts": {

@@ -2439,7 +2439,9 @@
     "Entangle and Thrashing Vines do the damage, Thunderstorm lets the plants grow.": "Entangle 和 Thrashing Vines 造成傷害，Thunderstorm 讓植物生長。",
     "What counts: levels of physical spells, Spell Damage, Cast Speed.": "重點：物理法術等級、Spell Damage、Cast Speed。",
     "Life and resistances come before more damage.": "生命和抗性比更多傷害優先。",
-    "Cannot be compared: with Way of the Stonefist the gloves you wear have changed modifiers. The text of the ones you wear shows the changed ones, the text of all others the original ones.": "無法比較：有 Way of the Stonefist 時，你裝備的手套詞綴會改變。裝備中手套的文字顯示改變後的詞綴，其他手套的文字則是原本的詞綴。"
+    "Cannot be compared: with Way of the Stonefist the gloves you wear have changed modifiers. The text of the ones you wear shows the changed ones, the text of all others the original ones.": "無法比較：有 Way of the Stonefist 時，你裝備的手套詞綴會改變。裝備中手套的文字顯示改變後的詞綴，其他手套的文字則是原本的詞綴。",
+    "Saved for {0}, the character you had when you copied it.": "已存到 {0}，也就是你複製時使用的角色。",
+    "{0}: not saved, its character is deleted.": "{0}：未儲存，該角色已刪除。"
   },
   "_same_as_game": {
     "texts": {

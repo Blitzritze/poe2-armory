@@ -760,6 +760,34 @@ class Copying(unittest.TestCase):
         finally:
             gamedata.areas = real
 
+    def test_another_character_while_the_language_is_loading(self):
+        """The item went to the character that was active when the texts were there."""
+        first, german = server.C, DATA["items"][1][0]
+        base = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, base, True)
+        for mode, where in ((None, "drops"), ("vendor_mode", "drops"), ("keep_mode", "kept")):
+            with self.subTest(mode):
+                server.C = one = server.Paths(base / f"One {mode}")
+                two = server.Paths(base / f"Two {mode}")
+                for p in (one, two):
+                    p.dir.mkdir()
+                    server.write_json(p.character, {"name": p.dir.name, "level": 1, "act": 1})
+                with mock.patch.dict(server.STATUS, {k: k == mode for k in server.MODES}):
+                    copied = server.copied_now()
+                with mock.patch.dict(server.STATUS, {"gear_mode": True}):  # what the other character does now
+                    server.C = two
+                    server.take_foreign("de", german, copied)
+                    self.assertIn(one.dir.name, server.STATUS["note"]["text"])
+                self.assertEqual(sorted(f.name for f in two.dir.iterdir()), ["character.json"])
+                server.C = one
+                items = server.read_kept() if where == "kept" else server.read_drops()
+                self.assertEqual([("Anchorite Garb" in x["text"], bool(x["vendor"])) for x in items], [(True, mode == "vendor_mode")])
+        shutil.rmtree(one.dir)
+        server.C = two
+        server.take_foreign("de", german, copied)
+        self.assertFalse(one.dir.exists(), "its character is deleted")
+        server.C = first
+
     def test_the_attribute_an_item_still_needs(self):
         """The Campaign tab said “65 Dex needed” in a German game, the Character tab “Ges”."""
         z = server.state()

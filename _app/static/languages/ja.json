@@ -2439,7 +2439,9 @@
     "Entangle and Thrashing Vines do the damage, Thunderstorm lets the plants grow.": "ダメージはEntangleとThrashing Vinesで出し、Thunderstormで植物を育てます。",
     "What counts: levels of physical spells, Spell Damage, Cast Speed.": "重要なもの：物理スペルのレベル、Spell Damage、Cast Speed。",
     "Life and resistances come before more damage.": "ダメージを増やすより、ライフと耐性が先です。",
-    "Cannot be compared: with Way of the Stonefist the gloves you wear have changed modifiers. The text of the ones you wear shows the changed ones, the text of all others the original ones.": "比較できません：Way of the Stonefistを取得していると、装備中のグローブのモッドは変化します。装備中のもののテキストには変化後のモッド、それ以外のものには元のモッドが書かれています。"
+    "Cannot be compared: with Way of the Stonefist the gloves you wear have changed modifiers. The text of the ones you wear shows the changed ones, the text of all others the original ones.": "比較できません：Way of the Stonefistを取得していると、装備中のグローブのモッドは変化します。装備中のもののテキストには変化後のモッド、それ以外のものには元のモッドが書かれています。",
+    "Saved for {0}, the character you had when you copied it.": "コピーした時点のキャラクター「{0}」に保存しました。",
+    "{0}: not saved, its character is deleted.": "{0}：保存されませんでした。キャラクターが削除されています。"
   },
   "_same_as_game": {
     "texts": {

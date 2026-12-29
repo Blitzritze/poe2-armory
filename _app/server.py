@@ -93,13 +93,13 @@ ARCHIVE_OLD = "before the app"  # subfolder of the archive for notes from the ti
 HEADER_FOR_SLOT = {slot: header + ":" for header, slot in SLOT_HEADERS.items()}  # new blocks get the header that the reader knows
 
 C = None  # paths of the character folder, see main()
-ASKED = threading.local()  # example: the paths of the example character, as long as this thread answers for the tour
+ASKED = threading.local()  # example: the paths of the example character, as long as this thread answers for the tour. other: of a character that is not the active one any more
 
 
 class Paths:
     def __getattribute__(self, name: str):
         """The tour shows another character. Only its own requests see it, everything else goes on with the real one: the game log, copied items, the other window."""
-        return object.__getattribute__(getattr(ASKED, "example", None) or self, name)
+        return object.__getattribute__(getattr(ASKED, "example", None) or getattr(ASKED, "other", None) or self, name)
 
     def __init__(self, folder: Path):
         self.dir = folder.resolve()
@@ -257,11 +257,11 @@ def write_drops(entries: list[dict]) -> None:
                            for e in entries))
 
 
-def new_drop(text: str) -> bool:
-    """Saves a copied item. Returns whether it counts as a vendor item (vendor mode)."""
+def new_drop(text: str, vendor_mode: bool | None = None) -> bool:
+    """Saves a copied item. Returns whether it counts as a vendor item (vendor mode, None: as it is now)."""
     # The clipboard has Windows line endings; inside the app texts are compared with \n, as when reading drops.txt.
     e = {"time": now(), "text": text.replace("\r\n", "\n").strip()}
-    e["vendor"] = STATUS["vendor_mode"] and not re.search(r"(?m)^Note: ~(b/o|price) ", e["text"])  # with a price note it is a market offer
+    e["vendor"] = (STATUS["vendor_mode"] if vendor_mode is None else vendor_mode) and not re.search(r"(?m)^Note: ~(b/o|price) ", e["text"])  # with a price note it is a market offer
     with LOCK:
         append(C.drops, f"===== {drop_header(e)} =====\r\n{e['text'].replace(chr(10), chr(13) + chr(10))}\r\n\r\n")
     return e["vendor"]
@@ -2245,8 +2245,37 @@ def no_downloads(url: str) -> str:
     raise OSError(url)  # the app was started with --offline
 
 
-def take_foreign(code: str, text: str) -> None:
-    """Translates a copied item and saves it. If the dictionary is still missing, the items wait until it is loaded."""
+MODES = ("vendor_mode", "keep_mode", "stash_mode")
+
+
+def copied_now() -> dict:
+    """For an item that has to wait for its translation: whose it is, and which mode is on."""
+    return {"paths": C, **{k: bool(STATUS[k]) for k in MODES}}
+
+
+def take_for_another(item: dict, text: str, copied: dict) -> None:
+    """You have switched to another character while the item was translated. It belongs to the one that was active when you copied it, with the mode of that moment.
+    Gear and gems go to the loot, because recording them goes on in steps, and these are over with the switch."""
+    if not object.__getattribute__(copied["paths"], "dir").is_dir():
+        return translation.report(f"{item['name']}: not saved, its character is deleted.")
+    ASKED.other = copied["paths"]
+    try:
+        text, stack = same_text(text), poeitem.stack_amount(item)
+        if copied["keep_mode"] and stack is None:
+            keep_copied(item, text)
+        elif copied["stash_mode"] and stack is not None:
+            set_stash(item["name"], stack, item["class"])
+        elif loot_again(text, copied["vendor_mode"]) is None:
+            new_drop(text, copied["vendor_mode"])
+        name = read_char().get("name") or C.dir.name
+    finally:
+        ASKED.other = None
+    translation.report(f"{item['name']} → {name}")
+    set_notification("language", item["name"], f"Saved for {name}, the character you had when you copied it.")
+
+
+def take_foreign(code: str, text: str, copied: dict | None = None) -> None:
+    """Translates a copied item and saves it. If the dictionary is still missing, the items wait until it is loaded. copied: from copied_now()"""
     if not game_language.stored(code):
         title = f"Language of the game: {game_language.LANGUAGES[code]['name']}"
         if code in game_language.CHECKED:
@@ -2264,6 +2293,8 @@ def take_foreign(code: str, text: str) -> None:
     item = poeitem.parse(found["text"])
     if not item:
         return
+    if copied and copied["paths"].dir != C.dir:
+        return take_for_another(item, found["text"], copied)
     take_item(item, found["text"])
     if found["unknown"]:
         translation.report(f"{item['name']}: not in the dictionary: {' | '.join(found['unknown'])[:300]}")
@@ -2272,9 +2303,8 @@ def take_foreign(code: str, text: str) -> None:
 
 def foreign_loop() -> None:
     while True:
-        code, text = FOREIGN.get()
         try:
-            take_foreign(code, text)
+            take_foreign(*FOREIGN.get())
         except Exception as e:  # noqa: BLE001 - one item must never stop the others
             translation.report(f"ERROR while translating: {e}")
             set_notification("language", "Item not saved", "It could not be translated.")
@@ -2369,14 +2399,14 @@ def take_from_kept(item: dict, text: str) -> list[dict]:
     return gone
 
 
-def loot_again(text: str) -> str | None:
+def loot_again(text: str, vendor_mode: bool | None = None) -> str | None:
     """Exactly this item is still in the loot: no second entry, only the vendor switch is applied. None if it is not there."""
     with LOCK:
         everything = read_drops()
         e = next((x for x in everything if x["text"] == same_text(text)), None)
         if not e:
             return None
-        vendor = STATUS["vendor_mode"] and not poeitem.parse(e["text"]).get("price")
+        vendor = (STATUS["vendor_mode"] if vendor_mode is None else vendor_mode) and not poeitem.parse(e["text"]).get("price")
         if vendor == e["vendor"]:
             return "already in the loot"
         e["vendor"] = vendor
@@ -2441,7 +2471,7 @@ def logger_loop():
                 take_item(poeitem.parse(text), text)
             elif code:
                 STATUS["translating"] += 1
-                FOREIGN.put((code, text))
+                FOREIGN.put((code, text, copied_now()))
             elif game_language.is_unknown_language(text):
                 translation.report(f"Unknown language of the game: {text.strip().splitlines()[0][:80]}")
                 set_notification("language", "Item not saved", "The app cannot read the language of your game yet. These work: English, "
