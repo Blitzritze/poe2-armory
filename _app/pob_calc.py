@@ -128,6 +128,17 @@ def version(folder: Path) -> str:
     return _version((folder / "manifest.xml").read_text(encoding="utf-8", errors="replace"))
 
 
+def edition(folder: Path) -> tuple | None:
+    """Another one after every update, also if the same version is installed once more: the updater replaces the manifest last. None: it is being replaced right now."""
+    try:
+        there = version(folder)
+        with contextlib.suppress(FileNotFoundError):
+            return there, (folder / "manifest.xml").stat().st_mtime_ns
+        return there, 0
+    except OSError:
+        return None
+
+
 def newest() -> str:
     with network.urlopen(urllib.request.Request(MANIFEST, headers=pob_code.UA), timeout=15) as r:
         found = _version(r.read(4000).decode("utf-8", "replace"))
@@ -769,8 +780,12 @@ class Calculator:
                 self.process, self.loaded = None, None
             try:
                 result = self._calculate(*job)
+                if self._replaced(k, forgotten):
+                    continue
             except Exception as e:  # noqa: BLE001 - whatever it is, the page must not wait forever
                 self.loaded = None
+                if self._replaced(k, forgotten):  # half of the files are from the new one, so an error says nothing
+                    continue
                 if forgotten != self.forgotten:  # stop() has ended it. The same question can be there again, it gets a new process
                     continue
                 short = no_memory(e)
@@ -803,6 +818,27 @@ class Calculator:
             if k[1] not in MORE or result and "again" in result:
                 self.on_change()
 
+    def _replaced(self, k: tuple, forgotten: int) -> bool:
+        """Has Path of Building 2 been updated since its process has started? Then “before” can come from the old one and “after” from the new one. All numbers of this
+        character go, and the pages ask again."""
+        if not self.installed or self.installed[1] == edition(self.installed[0]):
+            return False
+        if self.process:
+            self.process.stop()
+        self.process, self.loaded, self.installed = None, None, None
+        with self.lock:
+            if forgotten == self.forgotten:
+                for d in (self.jobs, self.results):
+                    for x in [x for x in d if x[0] == k[0]]:
+                        d.pop(x)
+                        self.later.discard(x)
+                        self.seen.pop(x, None)
+                self.characters.pop(k[0], None)
+                self.unsaved = bool(self.file)
+            self.lock.notify_all()
+        self.on_change()
+        return True
+
     def _make_room(self, key: str) -> None:
         """Characters nobody has asked for in a long time go first, then the first results of this one."""
         while len(self.results) > KNOWN_RESULTS:
@@ -818,7 +854,7 @@ class Calculator:
 
     def _load(self, folder: Path, xml: str) -> dict:
         """Loads a character unless it is there already. Its answer, with the skills in every weapon set, is kept."""
-        installed = (folder, version(folder))
+        installed = (folder, edition(folder))
         if not self.process or self.installed != installed:  # after an update the process would go on calculating with the old one
             if self.process:
                 self.process.stop()

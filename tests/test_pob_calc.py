@@ -645,6 +645,41 @@ class Calculating(unittest.TestCase):
         self.c.item(a, "ring2", RING), self.c.character(a)
         self.assertEqual((len(self.process.asked), [x[0] for x in self.process.asked].count("load")), (n, 1), "the same question is not calculated again")
 
+    def test_replaced_while_it_calculates(self):
+        """The updater of Path of Building 2 does not wait for the app. The old numbers were then compared with those of the new one, and nothing calculated them again."""
+        folder = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, folder, ignore_errors=True)
+        manifest, real, changes = folder / "manifest.xml", self.process.ask, []
+        self.c.on_change = lambda: changes.append(1)
+        for name, new_version, breaks in (("another version", "0.28.0", False), ("the same one again", "0.27.0", False), ("half of the files do not fit", "0.28.0", True)):
+            with self.subTest(name), mock.patch.object(pob_calc, "version", lambda f: manifest.read_text()):
+                manifest.write_text("0.27.0")
+                os.utime(manifest, (1e9, 1e9))
+                ask_for = lambda: pob_calc.Asked(folder, CHARACTER, {"ring1": RING, "weapon": STAFF}, "None")  # noqa: E731
+                a, update = ask_for(), []
+                self.until(lambda: self.c.character(a))
+                self.until(lambda: self.c.item(a, "ring2", STAFF))
+                started = self.process.started
+
+                def ask(p, command, *arguments):
+                    answer = real(p, command, *arguments)
+                    if command == "item" and not update:
+                        update.append(1)
+                        manifest.write_text(new_version)  # noqa: B023 - used right away
+                        if breaks:  # noqa: B023
+                            raise pob_calc.Gone("attempt to index a nil value")
+                    return answer
+                changes.clear()
+                with mock.patch.object(self.process, "ask", ask):
+                    self.assertIsNone(self.c.item(a, "ring2", RING))
+                    self.until(lambda: changes or None)
+                    self.assertEqual((self.c.results, self.c.characters, self.c.jobs, self.reports), ({}, {}, {}, []), "nothing of it is left, and it is no error of the program")
+                    b = ask_for()
+                    self.assertEqual(b.key == a.key, new_version == "0.27.0")
+                    self.assertEqual(self.until(lambda: self.c.item(b, "ring2", RING))["skills"][0]["speed"], 20.0)
+                self.assertEqual(self.process.started, started + 1)
+                self.c.stop()
+
     def test_switched_off_and_on_while_it_calculates(self):
         """stop() ends the process. That is not a program that does not start, and the same question can be there again by then."""
         a, busy, ended, real = self.asked(), threading.Event(), threading.Event(), self.process.ask
