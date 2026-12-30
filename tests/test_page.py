@@ -656,7 +656,7 @@ class Tree(Page):
         r = self.run_page("tree.js", ["ownTree", "treePath", "isDeleted", "loaded", "loadTree", "prepare", "pollTree"], """
             const L = String, GRID = 400, SPRITE_NAMES = [], ways = [], loads = [], boxes = {}, document = { hidden: false };
             const TREE = { pos: new Map(), nb: new Map(), grid: new Map(), undo: [], unsaved: new Map(), status: 0 }, $ = n => boxes[n] ??= { classList: { contains: () => given.open } };
-            const showUndo = () => {}, loadTreeTexts = showUndo, loadSprite = n => { loads.push(n); }, showWhole = showUndo, renderTreePage = showUndo, draw = showUndo, chooseWay = w => { ways.push(w); TREE.way = w; };
+            const showUndo = () => {}, loadTreeTexts = showUndo, loadSprite = async n => { loads.push(n); }, showWhole = showUndo, renderTreePage = showUndo, draw = showUndo, chooseWay = w => { ways.push(w); TREE.way = w; };
             const node = (t, a) => ({ n: t, s: [], i: '', x: 0, y: 0, t, a }), starts = { Druid: '1', Witch: '2' }, asc = { Oracle: { id: 'Druid1', name: 'Oracle', start: '3' }, Lich: { id: 'Witch3', name: 'Lich', start: '4' } };
             const data = () => ({ version: 1, nodes: { 1: node('start'), 2: node('start'), 3: node('asc-start', 'Druid1'), 4: node('asc-start', 'Witch3'), 5: node('normal') }, edges: [['1', '5'], ['2', '5']], classes: [{ name: 'Druid', ascendancies: [asc.Oracle] }, { name: 'Witch', ascendancies: [asc.Lich] }] });
             let now = ['Druid', 'Oracle'], asked = 0;

@@ -51,6 +51,13 @@ class Setup(unittest.TestCase):
         steps = re.search(r"const SETUP_STEPS = \[(.*?)\]", (ROOT / "_app/static/setup.js").read_text(encoding="utf-8"))[1]
         self.assertEqual([x for x in re.findall(r"'(\w+)'", steps) if x in order], order)
 
+    def test_a_finished_character_without_the_data_of_the_tree(self):
+        """They are loaded from the internet once. Without them the app did not know the class any more and opened the setup."""
+        with mock.patch.object(server.tree, "DIR", self.base / "nothing"):
+            self.assertFalse(server.setup_status()["open"])
+            for text, parts in (("Druid / Oracle (Thorns)", ("Druid", "Oracle")), ("Witch (Blood Mage Comet)", ("Witch", "")), ("Druid", ("Druid", "")), ("", ("", "")), (None, ("", ""))):
+                self.assertEqual(server.class_parts({"class": text}), parts)
+
     def test_a_step_that_was_left_out(self):
         """“Setup 8/9” stayed for ever. A step you leave out counts as finished for the button, the required one cannot be left out. In the setup it is still open."""
         self.without_build()

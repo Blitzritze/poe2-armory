@@ -58,7 +58,7 @@ async function loadTree() {
       TREE.version = d.version || a.version;
       prepare(d, a);
       await loadTreeTexts();
-      await Promise.all(SPRITE_NAMES.concat(['background-' + TREE.class.toLowerCase()]).map(loadSprite));
+      await Promise.all([...SPRITE_NAMES.map(loadSprite), loadSprite('background-' + TREE.class.toLowerCase()).catch(() => {})]);  // without a network the picture of another class can be missing
       $('#tree-loading').hidden = true;
       TREE.ready = true;
       TREE.fits = false;

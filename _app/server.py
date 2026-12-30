@@ -7011,7 +7011,11 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/tree/data":
                 class_ = (tree.find_class(read_char().get("class", ""))[0] or {}).get("name", "Druid") \
                     if (tree.DIR / "compact.json").exists() else "Druid"
-                tree.ensure(class_)
+                try:
+                    tree.ensure(class_)
+                except Exception:  # noqa: BLE001 - without a network
+                    if not tree.existing():
+                        raise  # the page says it. If only the picture of another class is missing, the tree is drawn without it
                 return self._send(200, tree.compact_bytes(), "application/json; charset=utf-8",
                                   {"Cache-Control": "no-cache"})
             if u.path == "/api/tree/file":
@@ -7604,8 +7608,9 @@ def class_list() -> list[dict]:
 
 
 def class_parts(char: dict) -> tuple[str, str]:
-    if not (tree.DIR / "compact.json").exists():
-        return "", ""
+    if not (tree.DIR / "compact.json").exists():  # what the setup has written, see class_text(). Otherwise it would ask a finished character for the class again
+        own, _, asc = (char.get("class") or "").split("(")[0].partition("/")
+        return own.strip(), asc.strip()
     cl, asc = tree.find_class(char.get("class", ""))
     return (cl or {}).get("name", ""), (asc or {}).get("name", "")
 

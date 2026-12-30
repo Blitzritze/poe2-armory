@@ -54,6 +54,17 @@ class BugReport(unittest.TestCase):
                 self.assertEqual(json.load(r), {"page": [message]})
 
 
+class TreeWithoutNetwork(unittest.TestCase):
+    def test_only_the_picture_of_the_class_is_missing(self):
+        """Without a network a character of another class had no tree at all, only because its background picture was not there yet. Without the data the page says so."""
+        no_network = mock.Mock(side_effect=urllib.error.URLError("no connection"))
+        with a_server(self) as get, mock.patch.object(server.tree, "ensure", no_network), mock.patch.object(server.tree, "find_class", lambda text: ({"name": "Witch"}, None)):
+            with mock.patch.object(server.tree, "existing", lambda: True), mock.patch.object(server.tree, "compact_bytes", lambda: b'{"nodes": {"1": {}}}'):
+                self.assertEqual(json.loads(get("/api/tree/data").content), {"nodes": {"1": {}}})
+            with mock.patch.object(server.tree, "existing", lambda: False):
+                self.assertIn("error", json.loads(get("/api/tree/data").content))
+
+
 class QuestionsInLine(unittest.TestCase):
     """A page has six connections. With six questions to the AI nothing else on it worked, and whoever closed it did not know what became of them."""
 
