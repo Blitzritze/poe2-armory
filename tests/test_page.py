@@ -1938,7 +1938,7 @@ class ForScreenReaders(Page):
                 if not named and not (p.name, m[1]) == ("dialog.js", "input") and "${box}" not in code[m.end():m.end() + 200]:
                     nameless.append((p.name, m[0][:120]))
         self.assertEqual(nameless, [])
-        self.assertIn("input?.setAttribute('aria-label', text);", (STATIC / "dialog.js").read_text(encoding="utf-8"))
+        self.assertIn("input.setAttribute('aria-label', text);", (STATIC / "dialog.js").read_text(encoding="utf-8"))
 
     def test_what_is_chosen_is_not_only_a_colour(self):
         marked = [(p.name, m[0][:120]) for p in self.FILES for m in re.finditer(self.TAG % "button", p.read_text(encoding="utf-8")) if re.search(r"'active'|class=\"active\"", m[2]) and not re.search("aria-(pressed|current)=", m[2])]
