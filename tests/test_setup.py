@@ -51,6 +51,22 @@ class Setup(unittest.TestCase):
         steps = re.search(r"const SETUP_STEPS = \[(.*?)\]", (ROOT / "_app/static/setup.js").read_text(encoding="utf-8"))[1]
         self.assertEqual([x for x in re.findall(r"'(\w+)'", steps) if x in order], order)
 
+    def test_a_step_that_was_left_out(self):
+        """“Setup 8/9” stayed for ever. A step you leave out counts as finished for the button, the required one cannot be left out. In the setup it is still open."""
+        self.without_build()
+        server.write_json(server.C.skills, {"skills": []})
+        server.setup_action({"action": "skip", "ids": ["ai"]})  # it is not installed here
+        total = len(server.STEP_IDS)
+        self.assertEqual({k: server.setup_short()[k] for k in ("done", "total")}, {"done": total - 2, "total": total})
+        server.setup_action({"action": "skip", "ids": ["build", "gear", "nonsense"]})
+        self.assertEqual((self.step("build")["done"], self.step("build")["skipped"], self.step("gear")["skipped"]), (False, True, False), "the gear is there, that is more than left out")
+        self.assertEqual(server.setup_short()["done"], total - 1)
+        server.setup_action({"action": "skip", "ids": ["skills"]})
+        self.assertEqual(server.setup_short()["done"], total)
+        server.write_json(server.C.character, {**server.read_char(), "name": ""})
+        server.setup_action({"action": "skip", "ids": ["character"]})
+        self.assertEqual((server.setup_short()["open"], server.setup_short()["done"]), (True, total - 1))
+
     def test_the_date_of_the_last_sync(self):
         """The page writes a date the way the language does, but only together with the time."""
         self.assertRegex(self.step("character_panel")["info"], r"^Synced \d\d\.\d\d\. \d\d:\d\d at level \d+$")

@@ -7661,6 +7661,8 @@ def setup_status() -> dict:
         {"id": "stash", "title": "Stash", "required": False, "done": bool(stash_n or ok.get("stash")),
          "info": f"{stash_n} kinds", "why": "The app shows for every item which essences, runes and bones from your stash fit." if no_ai else "The AI only suggests crafts with currency you actually have."},
     ]
+    for x in s:
+        x["skipped"] = not x["done"] and not x["required"] and x["id"] in (e.get("skipped") or [])
     remaining = [x for x in s if x["required"] and not x["done"]]
     return {"steps": s, "open": bool(remaining), "later": bool(e.get("later")), "new": not char.get("name"), "pob": C.before_code.exists(),
             "folder": C.dir.name,
@@ -7675,12 +7677,12 @@ def setup_status() -> dict:
 
 
 def setup_short() -> dict:
-    """For /api/state: only whether required steps are missing."""
+    """For /api/state: whether required steps are missing, and how many are finished. One you have left out counts as well: the button would stay for ever."""
     try:
         st = setup_status()
     except Exception:  # noqa: BLE001
         return {"open": False}
-    return {"open": st["open"], "later": st["later"], "done": sum(1 for x in st["steps"] if x["done"]),
+    return {"open": st["open"], "later": st["later"], "done": sum(1 for x in st["steps"] if x["done"] or x["skipped"]),
             "total": len(st["steps"])}
 
 
@@ -7860,12 +7862,14 @@ def setup_action(d: dict) -> dict:
         setup_build_by_hand(d)
     elif a == "mode":
         gear_mode(bool(d.get("on")), setup=True)
-    elif a in ("confirm", "later", "clear_slot", "same_slot", "quests_until"):
+    elif a in ("confirm", "skip", "later", "clear_slot", "same_slot", "quests_until"):
         with LOCK:
             char = read_char()
             e = char.setdefault("setup", {})
             if a == "confirm" and d.get("id") in STEP_IDS:
                 e.setdefault("confirmed", {})[d["id"]] = bool(d.get("value", True))
+            elif a == "skip":
+                e["skipped"] = [x for x in STEP_IDS if x in (*(e.get("skipped") or []), *(d.get("ids") or []))]
             elif a == "later":
                 e["later"] = bool(d.get("value", True))
             elif a == "clear_slot":

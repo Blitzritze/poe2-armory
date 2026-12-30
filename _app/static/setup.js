@@ -21,6 +21,7 @@ const SETUP_FOCUS = { spells: L('Spells'), attacks: L('Attacks'), minions: L('Mi
   cold: L('Cold'), lightning: L('Lightning'), chaos: L('Chaos'), ailments: L('Ailments'), dot: L('Damage over time'), curses: L('Curses') };
 const setupAdvice = id => SETUP_ADVICE[id] ? ` <span class="setup-advice${id === 'pob' ? ' strong' : ''}">${SETUP_ADVICE[id]}</span>` : '';
 const setupStep = id => SETUP.st?.steps.find(s => s.id === id);
+const setupNext = () => SETUP_STEPS.findIndex(id => { const s = setupStep(id); return s && !s.done && !s.skipped; });  // the first one that is still open, or -1
 const setupDone = id => !SETUP.new && !!setupStep(id)?.done;
 const setupMark = id => {
   const s = setupStep(id);
@@ -98,8 +99,7 @@ async function deleteCharacter() {
 }
 $('#setup-button').addEventListener('click', async () => {
   await loadSetup();
-  const remaining = SETUP_STEPS.findIndex(id => setupStep(id) && !setupStep(id).done);
-  openSetup(remaining > 0 ? remaining : 0);
+  openSetup(Math.max(0, setupNext()));
 });
 
 // ---------- Opening, closing, navigation ----------
@@ -121,6 +121,7 @@ async function openSetup(step = 0, fresh = false) {
   return setupGo(step);
 }
 // Everything about the character itself, also long after the setup: you only get the ascendancy in act 2. Saving closes it again
+document.addEventListener('click', e => { if (e.target.closest('[data-open-setup]')) $('#setup-button').click(); });
 document.addEventListener('click', e => { if (e.target.closest('[data-own-character]')) openSetup(SETUP_STEPS.indexOf('character')).then(() => { SETUP.only = !$('#setup').hidden; }); });
 async function closeSetup(later) {
   if (SETUP.st?.mode) await api('/api/setup', { action: 'mode', on: false }).catch(() => {});
@@ -136,7 +137,7 @@ async function closeSetup(later) {
 // Where the focus was before. That button can be gone by now, or it is one of the setup
 function setupFocusBack() {
   const x = SETUP.from;
-  (x?.isConnected && x !== document.body && x.getClientRects().length ? x : $('#tabs button.active'))?.focus({ preventScroll: true });
+  (x?.isConnected && x !== document.body && (x.id !== 'setup-button' || setupNext() >= 0) && x.getClientRects().length ? x : $('#tabs button.active'))?.focus({ preventScroll: true });
 }
 async function setupGo(i) {
   const before = SETUP_STEPS[SETUP.step];
@@ -373,7 +374,7 @@ const SETUP_PAGES = {
     return L`<div class="setup-hero"><h1>${missing.length ? L('Almost done') : L('All set')}</h1>
       <p>${missing.length ? L`Still missing: <b>${missing.map(x => esc(LS(x.title))).join(', ')}</b>. Ratings are inaccurate without it. You can come back any time via “Setup” at the top left.`
         : L('The app is ready. Have fun!')}</p></div>
-      ${!missing.length && compare.length ? infoBox([L`<b>The comparison of items still needs this:</b> ${compare.map(x => esc(LS(x.title))).join(', ')}. Everything else works without it, and you can add it at any time via “Setup” at the top left.`]) : ''}
+      ${!missing.length && compare.length ? infoBox([L`<b>The comparison of items still needs this:</b> ${compare.map(x => esc(LS(x.title))).join(', ')}. Everything else works without it. You can add it at any time: the Settings tab opens the setup again.`]) : ''}
       <ul class="setup-list setup-list-tight">${s.map(x => `<li>${setupMark(x.id)}<div><b>${esc(LS(x.title))}</b> <span class="quiet small">${esc(LS(x.info || ''))}</span></div></li>`).join('')}</ul>
       <h3>In the game</h3><div class="setup-cards">
         ${setupCard(L('<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>'), L('Copy an item: goes to the loot tab (or to the stash or skills if that mode is on).'))}
@@ -428,11 +429,16 @@ async function setupFromCode(code) {
 async function setupContinue() {
   await loadSetup();
   if (SETUP.st.pob && Object.keys(SETUP.st.gear).length) SETUP.st = { ...SETUP.st, ...(await api('/api/setup', { action: 'confirm', id: 'gear' })) };
-  const next = SETUP_STEPS.findIndex(id => setupStep(id) && !setupStep(id).done);
+  const next = setupNext();
   await setupGo(next < 0 ? SETUP_STEPS.length - 1 : next);
 }
 
 // ---------- Actions ----------
+// “Skip”, and “Let’s go” at the end: what is still open is left out on purpose, the button in the header does not wait for it any more
+async function setupSkip(ids) {
+  const open = SETUP.new ? [] : ids.filter(id => { const s = setupStep(id); return s && !s.done && !s.skipped && !s.required; });
+  if (open.length) SETUP.st = { ...SETUP.st, ...(await api('/api/setup', { action: 'skip', ids: open }).catch(() => ({}))) };
+}
 const setupMessage = (t, kind = 'error') => { const m = $('#setup-message'); if (m) m.innerHTML = t ? `<span class="${kind}">${t}</span>` : ''; };
 
 $('#setup').addEventListener('change', async e => {
@@ -461,9 +467,10 @@ $('#setup').addEventListener('click', async e => {
   const setField = async d => { SETUP.st = { ...SETUP.st, ...(await api('/api/setup', d, $('#setup-message'))) }; };
   try {
     if (a === 'go') return setupGo(+b.dataset.i);
-    if (a === 'next') return setupGo(SETUP.step + 1);
+    if (a === 'next') { await setupSkip([SETUP_STEPS[SETUP.step]]); return setupGo(SETUP.step + 1); }
     if (a === 'back') return setupGo(SETUP.step - 1);
     if (a === 'later') return closeSetup(true);
+    if (a === 'end') await setupSkip(SETUP_STEPS);
     if (a === 'end') return closeSetup(SETUP.st.steps.some(x => x.required && !x.done));
     if (a === 'to-tab') { await closeSetup(false); showTab(b.dataset.tab); $('#tabs button.active').focus({ preventScroll: true }); return; }
     if (a === 'character') {

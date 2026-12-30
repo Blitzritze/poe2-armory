@@ -831,7 +831,6 @@
     "Almost done": "Fast fertig",
     "All set": "Alles bereit",
     "Still missing: <b>{0}</b>. Ratings are inaccurate without it. You can come back any time via “Setup” at the top left.": "Es fehlt noch: <b>{0}</b>. Ohne das sind Bewertungen ungenau. Über „Einrichtung“ oben links kommst du jederzeit zurück.",
-    "<b>The comparison of items still needs this:</b> {0}. Everything else works without it, and you can add it at any time via “Setup” at the top left.": "<b>Für den Vergleich von Items fehlt noch:</b> {0}. Alles andere klappt auch so, und du kannst es jederzeit über „Einrichtung“ oben links ergänzen.",
     "Continue without a build": "Ohne Build weiter",
     "The app is ready. Have fun!": "Die App ist bereit. Viel Spaß!",
     "<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>": "<kbd>Strg</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>",
@@ -1609,7 +1608,9 @@
     "Without a slot in these tabs": "Ohne Platz in diesen Tabs",
     "Click a slot to change the amount. Whatever has no slot in these tabs is listed below them.": "Klicke auf einen Platz, um die Menge zu ändern. Was in diesen Tabs keinen Platz hat, steht darunter.",
     "In line: {0}": "In der Schlange: {0}",
-    "Three questions are being answered already, this one is number {0} in line": "Drei Fragen werden gerade beantwortet, diese ist Nummer {0} in der Schlange"
+    "Three questions are being answered already, this one is number {0} in line": "Drei Fragen werden gerade beantwortet, diese ist Nummer {0} in der Schlange",
+    "<b>The comparison of items still needs this:</b> {0}. Everything else works without it. You can add it at any time: the Settings tab opens the setup again.": "<b>Für den Vergleich von Items fehlt noch:</b> {0}. Alles andere klappt auch so. Du kannst es jederzeit ergänzen: Der Tab Einstellungen öffnet die Einrichtung wieder.",
+    "Setup of this character": "Einrichtung dieses Charakters"
   },
   "server": {
     "Texts of your game": "Texte deines Spiels",

@@ -831,7 +831,6 @@
     "Almost done": "Presque fini",
     "All set": "Tout est prêt",
     "Still missing: <b>{0}</b>. Ratings are inaccurate without it. You can come back any time via “Setup” at the top left.": "Il manque encore : <b>{0}</b>. Sans ça, les évaluations sont imprécises. Tu peux revenir quand tu veux par « Configuration », en haut à gauche.",
-    "<b>The comparison of items still needs this:</b> {0}. Everything else works without it, and you can add it at any time via “Setup” at the top left.": "<b>Pour comparer les objets, il manque encore :</b> {0}. Tout le reste fonctionne sans, et tu peux l’ajouter à tout moment via « Configuration » en haut à gauche.",
     "Continue without a build": "Continuer sans build",
     "The app is ready. Have fun!": "L’app est prête. Amuse-toi bien !",
     "<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>": "<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>",
@@ -1609,7 +1608,9 @@
     "Without a slot in these tabs": "Sans emplacement dans ces onglets",
     "Click a slot to change the amount. Whatever has no slot in these tabs is listed below them.": "Clique sur un emplacement pour changer la quantité. Ce qui n’a pas d’emplacement dans ces onglets se trouve en dessous.",
     "In line: {0}": "En attente : {0}",
-    "Three questions are being answered already, this one is number {0} in line": "Trois questions sont déjà en cours, celle-ci est numéro {0} dans la file"
+    "Three questions are being answered already, this one is number {0} in line": "Trois questions sont déjà en cours, celle-ci est numéro {0} dans la file",
+    "<b>The comparison of items still needs this:</b> {0}. Everything else works without it. You can add it at any time: the Settings tab opens the setup again.": "<b>Pour comparer les objets, il manque encore :</b> {0}. Tout le reste fonctionne sans. Tu peux l’ajouter à tout moment : l’onglet Réglages rouvre la configuration.",
+    "Setup of this character": "Configuration de ce personnage"
   },
   "server": {
     "Texts of your game": "Textes de ton jeu",

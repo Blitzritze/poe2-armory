@@ -830,7 +830,6 @@
     "Almost done": "ใกล้เสร็จแล้ว",
     "All set": "พร้อมแล้ว",
     "Still missing: <b>{0}</b>. Ratings are inaccurate without it. You can come back any time via “Setup” at the top left.": "ยังขาด: <b>{0}</b> ถ้าไม่มีข้อมูลนี้ผลประเมินจะไม่แม่น กลับมาทำต่อได้ทุกเมื่อที่ “ตั้งค่า” มุมซ้ายบน",
-    "<b>The comparison of items still needs this:</b> {0}. Everything else works without it, and you can add it at any time via “Setup” at the top left.": "<b>การเปรียบเทียบไอเทมยังขาด:</b> {0} ส่วนอื่นใช้ได้โดยไม่ต้องมี และเพิ่มได้ทุกเมื่อผ่าน “ตั้งค่า” ที่มุมซ้ายบน",
     "Continue without a build": "ทำต่อโดยไม่มีบิลด์",
     "The app is ready. Have fun!": "แอปพร้อมใช้งานแล้ว ขอให้สนุก!",
     "<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>": "<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>",
@@ -1608,7 +1607,9 @@
     "Without a slot in these tabs": "ไม่มีช่องในแท็บเหล่านี้",
     "Click a slot to change the amount. Whatever has no slot in these tabs is listed below them.": "คลิกช่องเพื่อเปลี่ยนจำนวน สิ่งที่ไม่มีช่องในแท็บเหล่านี้จะแสดงอยู่ด้านล่าง",
     "In line: {0}": "คิวที่ {0}",
-    "Three questions are being answered already, this one is number {0} in line": "กำลังตอบอยู่สามคำถาม คำถามนี้อยู่คิวที่ {0}"
+    "Three questions are being answered already, this one is number {0} in line": "กำลังตอบอยู่สามคำถาม คำถามนี้อยู่คิวที่ {0}",
+    "<b>The comparison of items still needs this:</b> {0}. Everything else works without it. You can add it at any time: the Settings tab opens the setup again.": "<b>การเปรียบเทียบไอเทมยังขาด:</b> {0} ส่วนอื่นใช้ได้โดยไม่ต้องมี เพิ่มได้ทุกเมื่อ: เปิดการตั้งค่าเริ่มต้นได้อีกครั้งจากแท็บการตั้งค่า",
+    "Setup of this character": "การตั้งค่าเริ่มต้นของตัวละครนี้"
   },
   "server": {
     "Texts of your game": "ข้อความของเกม",

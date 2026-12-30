@@ -60,7 +60,7 @@ Each character has its own folder next to `_app`. You switch characters at the t
 | Character panel | for the comparison | Enter your values, or let an AI read a screenshot |
 | Passive tree, skills, stash | no | Makes the answers better |
 
-**Only the character is required.** Quests, passive tree, maps and search strings work with nothing else. You can stop at any time with **Continue later**, and add the rest whenever you want. The header shows how many steps are done.
+**Only the character is required.** Quests, passive tree, maps and search strings work with nothing else. You can stop at any time with **Continue later**. The header then shows how many steps are finished, and a click there goes on with the next one. A step you leave out with **Skip** counts as finished, and **Let’s go** at the end leaves out all that are still open. When nothing is left, the button is gone. **Setup of this character** in the Settings tab opens the setup again whenever you want to add something.
 
 A new profile takes over only what applies to every character: mechanics, crafting rules, your preferences and the patch status without its build section.
 

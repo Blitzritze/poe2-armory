@@ -831,7 +831,6 @@
     "Almost done": "Neredeyse bitti",
     "All set": "Her şey hazır",
     "Still missing: <b>{0}</b>. Ratings are inaccurate without it. You can come back any time via “Setup” at the top left.": "Hâlâ eksik: <b>{0}</b>. Bunlar olmadan değerlendirmeler isabetli olmaz. Sol üstteki “Kurulum” ile istediğin zaman geri dönebilirsin.",
-    "<b>The comparison of items still needs this:</b> {0}. Everything else works without it, and you can add it at any time via “Setup” at the top left.": "<b>Eşya karşılaştırması için hâlâ gereken:</b> {0}. Geri kalan her şey bunsuz da çalışır, istediğin zaman sol üstteki “Kurulum” ile ekleyebilirsin.",
     "Continue without a build": "Build olmadan devam et",
     "The app is ready. Have fun!": "Uygulama hazır. İyi eğlenceler!",
     "<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>": "<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>",
@@ -1609,7 +1608,9 @@
     "Without a slot in these tabs": "Bu sekmelerde yeri olmayanlar",
     "Click a slot to change the amount. Whatever has no slot in these tabs is listed below them.": "Miktarı değiştirmek için bir yuvaya tıkla. Bu sekmelerde yeri olmayanlar altta listelenir.",
     "In line: {0}": "Sırada: {0}",
-    "Three questions are being answered already, this one is number {0} in line": "Üç soru zaten yanıtlanıyor, bu soru {0}. sırada bekliyor"
+    "Three questions are being answered already, this one is number {0} in line": "Üç soru zaten yanıtlanıyor, bu soru {0}. sırada bekliyor",
+    "<b>The comparison of items still needs this:</b> {0}. Everything else works without it. You can add it at any time: the Settings tab opens the setup again.": "<b>Eşya karşılaştırması için hâlâ gereken:</b> {0}. Geri kalan her şey bunsuz da çalışır. İstediğin zaman ekleyebilirsin: Ayarlar sekmesi kurulumu yeniden açar.",
+    "Setup of this character": "Bu karakterin kurulumu"
   },
   "server": {
     "Texts of your game": "Oyununun metinleri",

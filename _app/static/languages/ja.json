@@ -830,7 +830,6 @@
     "Almost done": "あと少し",
     "All set": "準備完了",
     "Still missing: <b>{0}</b>. Ratings are inaccurate without it. You can come back any time via “Setup” at the top left.": "まだ足りないもの：<b>{0}</b>。これがないと評価が不正確になります。左上の「セットアップ」からいつでも戻れます。",
-    "<b>The comparison of items still needs this:</b> {0}. Everything else works without it, and you can add it at any time via “Setup” at the top left.": "<b>アイテムの比較にはまだ次が必要です：</b>{0}。それ以外はなくても使えます。左上の「セットアップ」からいつでも追加できます。",
     "Continue without a build": "ビルドなしで続ける",
     "The app is ready. Have fun!": "アプリの準備ができました。楽しんでください！",
     "<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>": "<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>",
@@ -1608,7 +1607,9 @@
     "Without a slot in these tabs": "これらのタブに枠がないもの",
     "Click a slot to change the amount. Whatever has no slot in these tabs is listed below them.": "枠をクリックすると数を変更できます。これらのタブに枠がないものは下に並びます。",
     "In line: {0}": "順番待ち：{0}",
-    "Three questions are being answered already, this one is number {0} in line": "すでに3つの質問に回答中です。この質問は{0}番目に待っています"
+    "Three questions are being answered already, this one is number {0} in line": "すでに3つの質問に回答中です。この質問は{0}番目に待っています",
+    "<b>The comparison of items still needs this:</b> {0}. Everything else works without it. You can add it at any time: the Settings tab opens the setup again.": "<b>アイテムの比較にはまだ次が必要です：</b>{0}。それ以外はなくても使えます。いつでも追加できます。「設定」タブからセットアップをもう一度開けます。",
+    "Setup of this character": "このキャラクターのセットアップ"
   },
   "server": {
     "Texts of your game": "ゲームのテキスト",

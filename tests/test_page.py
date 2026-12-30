@@ -233,12 +233,23 @@ class Setup(Page):
         """The focus stayed on the page behind it. Behind it nothing can be reached now, and afterwards the focus is back on the button it came from, if that one is still there."""
         self.assertIn('id="setup" class="setup" role="dialog" aria-modal="true" aria-labelledby="setup-title"', (STATIC / "index.html").read_text(encoding="utf-8"))
         shown = self.run_page("setup.js", ["setupBehind", "setupFocusBack"], """
-            const parts = [{}, {}], out = [], body = {}, document = { body, querySelectorAll: () => parts }, $ = s => ({ focus: () => out.push(s) });
+            const parts = [{}, {}], out = [], body = {}, setupNext = () => -1, document = { body, querySelectorAll: () => parts }, $ = s => ({ focus: () => out.push(s) });
             const SETUP = { from: given.body ? body : { isConnected: given.there, getClientRects: () => (given.visible ? [1] : []), focus: () => out.push('before') } };
             setupBehind(true); out.push(parts.every(x => x.inert)); setupBehind(false); out.push(parts.some(x => x.inert));
             setupFocusBack();
             return out;""", {"there": True, "visible": True}, {"there": False}, {"there": True}, {"body": True})
         self.assertEqual(shown, [[True, False, x] for x in ("before", *["#tabs button.active"] * 3)])
+
+    def test_steps_that_are_left_out(self):
+        """“Skip” and the end of the setup say which ones, the button then goes on with the first one that is really open. Without the server the setup goes on as well."""
+        shown = self.run_page("setup.js", ["SETUP_STEPS", "setupStep", "setupNext", "setupSkip"], """
+            const steps = ['character', 'ai', 'build', 'gear'].map(id => ({ id, required: id === 'character', done: id === 'ai', skipped: id === 'build' })), SETUP = { st: { steps }, new: given.new }, sent = [];
+            const api = async (path, d) => { sent.push(d); if (given.fails) throw new Error('no answer'); return { steps: steps.map(s => ({ ...s, skipped: s.skipped || d.ids.includes(s.id) })) }; };
+            const first = setupNext(); steps[0].done = true;
+            const next = [first, setupNext()].map(i => SETUP_STEPS[i]);
+            return setupSkip(given.ids).then(() => [...next, sent.map(d => d.ids), setupNext()]);""",
+                              {"ids": ["character", "ai", "build", "gear"]}, {"ids": ["ai"]}, {"ids": ["gear"], "fails": True}, {"ids": ["gear"], "new": True})
+        self.assertEqual(shown, [["character", "gear", [["gear"]], -1], ["character", "gear", [], 5], ["character", "gear", [["gear"]], 5], ["character", "gear", [], 5]])
 
     def test_nothing_opens_while_the_setup_is_loading(self):
         """The page looks for new features right after it has started the setup. Their introduction came first, and then the window with the tour did not open."""

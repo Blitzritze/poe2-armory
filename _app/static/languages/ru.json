@@ -831,7 +831,6 @@
     "Almost done": "Почти готово",
     "All set": "Всё готово",
     "Still missing: <b>{0}</b>. Ratings are inaccurate without it. You can come back any time via “Setup” at the top left.": "Ещё не хватает: <b>{0}</b>. Без этого оценки неточны. Вернуться можно в любой момент через «Настройку» слева вверху.",
-    "<b>The comparison of items still needs this:</b> {0}. Everything else works without it, and you can add it at any time via “Setup” at the top left.": "<b>Для сравнения предметов ещё не хватает:</b> {0}. Всё остальное работает и без этого, а добавить можно в любой момент через «Настройку» слева вверху.",
     "Continue without a build": "Продолжить без билда",
     "The app is ready. Have fun!": "Приложение готово. Удачи!",
     "<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>": "<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>",
@@ -1609,7 +1608,9 @@
     "Without a slot in these tabs": "Нет ячейки в этих вкладках",
     "Click a slot to change the amount. Whatever has no slot in these tabs is listed below them.": "Нажми на ячейку, чтобы изменить количество. Всё, для чего нет ячейки в этих вкладках, указано ниже.",
     "In line: {0}": "В очереди: {0}",
-    "Three questions are being answered already, this one is number {0} in line": "Уже обрабатываются три вопроса, этот — номер {0} в очереди"
+    "Three questions are being answered already, this one is number {0} in line": "Уже обрабатываются три вопроса, этот — номер {0} в очереди",
+    "<b>The comparison of items still needs this:</b> {0}. Everything else works without it. You can add it at any time: the Settings tab opens the setup again.": "<b>Для сравнения предметов ещё не хватает:</b> {0}. Всё остальное работает и без этого. Добавить можно в любой момент: настройка снова открывается на вкладке «Настройки».",
+    "Setup of this character": "Настройка этого персонажа"
   },
   "server": {
     "Texts of your game": "Тексты твоей игры",

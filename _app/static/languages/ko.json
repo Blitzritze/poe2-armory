@@ -830,7 +830,6 @@
     "Almost done": "거의 끝났습니다",
     "All set": "준비 완료",
     "Still missing: <b>{0}</b>. Ratings are inaccurate without it. You can come back any time via “Setup” at the top left.": "아직 필요한 항목: <b>{0}</b>. 없으면 평가가 정확하지 않습니다. 왼쪽 위의 “설정”에서 언제든 다시 할 수 있습니다.",
-    "<b>The comparison of items still needs this:</b> {0}. Everything else works without it, and you can add it at any time via “Setup” at the top left.": "<b>아이템 비교에 아직 필요한 것:</b> {0}. 나머지는 없어도 모두 작동하며, 왼쪽 위의 “설정”에서 언제든지 추가할 수 있습니다.",
     "Continue without a build": "빌드 없이 계속",
     "The app is ready. Have fun!": "앱이 준비되었습니다. 즐겁게 플레이하세요!",
     "<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>": "<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>",
@@ -1608,7 +1607,9 @@
     "Without a slot in these tabs": "이 탭에 칸이 없는 것",
     "Click a slot to change the amount. Whatever has no slot in these tabs is listed below them.": "칸을 클릭하면 수량을 바꿀 수 있습니다. 이 탭에 칸이 없는 것은 아래에 나옵니다.",
     "In line: {0}": "대기 순서: {0}",
-    "Three questions are being answered already, this one is number {0} in line": "이미 질문 세 개에 답하는 중이에요. 이 질문은 대기 {0}번째예요"
+    "Three questions are being answered already, this one is number {0} in line": "이미 질문 세 개에 답하는 중이에요. 이 질문은 대기 {0}번째예요",
+    "<b>The comparison of items still needs this:</b> {0}. Everything else works without it. You can add it at any time: the Settings tab opens the setup again.": "<b>아이템 비교에 아직 필요한 것:</b> {0}. 나머지는 없어도 모두 작동합니다. 언제든지 추가할 수 있습니다. 설정 탭에서 초기 설정을 다시 열 수 있습니다.",
+    "Setup of this character": "이 캐릭터의 초기 설정"
   },
   "server": {
     "Texts of your game": "게임 텍스트",

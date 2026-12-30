@@ -830,7 +830,6 @@
     "Almost done": "快完成了",
     "All set": "全部就緒",
     "Still missing: <b>{0}</b>. Ratings are inaccurate without it. You can come back any time via “Setup” at the top left.": "還缺少：<b>{0}</b>。少了這些，評價會不準確。你隨時可以從左上角的「設定」回來。",
-    "<b>The comparison of items still needs this:</b> {0}. Everything else works without it, and you can add it at any time via “Setup” at the top left.": "<b>比較物品還需要：</b>{0}。其他功能沒有它也能使用，你隨時可以從左上角的「設定」補上。",
     "Continue without a build": "不設定流派，繼續",
     "The app is ready. Have fun!": "程式已準備就緒。玩得開心！",
     "<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>": "<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>",
@@ -1608,7 +1607,9 @@
     "Without a slot in these tabs": "這些分頁中沒有欄位的物品",
     "Click a slot to change the amount. Whatever has no slot in these tabs is listed below them.": "點擊欄位即可更改數量。這些分頁中沒有欄位的物品會列在下方。",
     "In line: {0}": "排隊中：{0}",
-    "Three questions are being answered already, this one is number {0} in line": "已有三個問題正在回答，這個問題排在第 {0} 位"
+    "Three questions are being answered already, this one is number {0} in line": "已有三個問題正在回答，這個問題排在第 {0} 位",
+    "<b>The comparison of items still needs this:</b> {0}. Everything else works without it. You can add it at any time: the Settings tab opens the setup again.": "<b>比較物品還需要：</b>{0}。其他功能沒有它也能使用。你隨時可以補上：從「設定」分頁可以再次開啟初始設定。",
+    "Setup of this character": "這個角色的初始設定"
   },
   "server": {
     "Texts of your game": "遊戲文字",
