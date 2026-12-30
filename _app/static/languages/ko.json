@@ -1604,7 +1604,8 @@
     "The tree is right": "트리가 맞음",
     "You have compared your tree with the game": "트리를 게임과 비교했습니다",
     "The log does not prove whether you have confirmed these points: {0}": "이 포인트를 확정했는지는 로그로 증명되지 않습니다: {0}",
-    "No ascendancy is chosen yet, but the name of your build has {0} in it.": "아직 전직이 선택되지 않았지만, 빌드 이름에 {0}이(가) 들어 있습니다."
+    "No ascendancy is chosen yet, but the name of your build has {0} in it.": "아직 전직이 선택되지 않았지만, 빌드 이름에 {0}이(가) 들어 있습니다.",
+    "With “Everything” the order is an estimate of the app, the numbers come from Path of Building 2.": "“전체”에서 순서는 앱의 추정이며, 수치는 Path of Building 2에서 가져옵니다."
   },
   "server": {
     "Texts of your game": "게임 텍스트",

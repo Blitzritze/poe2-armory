@@ -1605,7 +1605,8 @@
     "The tree is right": "Дерево верное",
     "You have compared your tree with the game": "Дерево сверено с игрой",
     "The log does not prove whether you have confirmed these points: {0}": "Лог не доказывает, что эти очки подтверждены: {0}",
-    "No ascendancy is chosen yet, but the name of your build has {0} in it.": "Восхождение ещё не выбрано, но в названии твоего билда есть {0}."
+    "No ascendancy is chosen yet, but the name of your build has {0} in it.": "Восхождение ещё не выбрано, но в названии твоего билда есть {0}.",
+    "With “Everything” the order is an estimate of the app, the numbers come from Path of Building 2.": "Для «Всё» порядок — это оценка приложения, а числа берутся из Path of Building 2."
   },
   "server": {
     "Texts of your game": "Тексты твоей игры",

@@ -192,8 +192,8 @@ Keep this table up to date and push it with every group. State: open, done, gone
 | 28. Range of chances with “?” | done | | the same mistake the other way round at the Orb of Alchemy, whose “at most” was up to 13 points too low |
 | 31. Changed modifiers after a patch | done | | a corruption is recognised on own items by its value, a Bloodvial by its text |
 | 33. Runic Ward | done | | the program calculates it and has it in the largest hits, tested with the real one |
-| 34. Ten minutes of calculating | open | | |
-| 37. Weights without a source | open | | |
+| 34. Ten minutes of calculating | done | | 101 s → 48 s for the demo character, every answer exactly the same, also with two weapon sets; numbers.py 0 different. A modifier has no say in the damage if its highest values change nothing |
+| 37. Weights without a source | done | | one sentence in the guide and in the tooltip, only for “Everything”; nothing in the order changed |
 | 41. Skill of a weapon | open | | |
 | 42. Small mistakes of the Skills tab | open | | |
 | 50. Things without a slot | open | | |

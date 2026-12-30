@@ -1604,7 +1604,8 @@
     "The tree is right": "ツリーは合っている",
     "You have compared your tree with the game": "ツリーをゲームと見比べました",
     "The log does not prove whether you have confirmed these points: {0}": "これらのポイントを確定したかどうかは、ログからは証明できません: {0}",
-    "No ascendancy is chosen yet, but the name of your build has {0} in it.": "アセンダンシーはまだ選ばれていませんが、ビルドの名前に{0}が含まれています。"
+    "No ascendancy is chosen yet, but the name of your build has {0} in it.": "アセンダンシーはまだ選ばれていませんが、ビルドの名前に{0}が含まれています。",
+    "With “Everything” the order is an estimate of the app, the numbers come from Path of Building 2.": "「すべて」の順番はアプリの目安です。数値はPath of Building 2によるものです。"
   },
   "server": {
     "Texts of your game": "ゲームのテキスト",

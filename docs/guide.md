@@ -148,7 +148,7 @@ The Character tab then shows the average damage per hit of your skills, and how 
 
 Damage is calculated as in the skill window of the game: with full Life and Mana, without an enemy, and without damage of a random element. The largest hits and the damage in brackets are for the enemy you choose: normal monsters of your level, a boss or a pinnacle boss. The largest hits contain Life, Energy Shield and Runic Ward. Charges, other temporary effects and ailments such as Ignite are not included.
 
-**What to look for** in the Character tab shows for every slot the modifier you are missing most, and what it changes on top of everything you wear. More of a resistance that is full already does not count. The slot with the most room for improvement comes first.
+**What to look for** in the Character tab shows for every slot the modifier you are missing most, and what it changes on top of everything you wear. More of a resistance that is full already does not count. The slot with the most room for improvement comes first. With **Everything** the order is an estimate of the app: nobody can say exactly how much damage a larger hit you survive is worth. The numbers come from Path of Building 2.
 
 - **The bar** compares your item with the best modifiers for your level all together. Hardly any item has all of them, so it does not have to be full.
 - **Click a slot** to see the best modifiers for a new item there. Your old item is gone then, so a resistance it gives you now can be at the top of this list. ✓ marks what your item already has. Point at it to see your value.

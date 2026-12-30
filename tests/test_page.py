@@ -1936,6 +1936,19 @@ class PathOfBuilding(Page):
             });""", 1)[0]
         self.assertEqual(shown, [[True, "Fire on top", 6, "D"], [False, "Cast Speed on top", 7, "Cast Speed"], [False, "Nothing else would help noticeably", 6, "D"]])
 
+    def test_where_the_order_comes_from(self):
+        """How much a larger hit you survive is worth in damage has no source, so the page must not look as if it had one. For a single skill the order is its damage."""
+        shown = self.run_page("wanted.js", ["drawWanted"], r"""
+            const box = {}, $ = () => box, redraw = (b, html) => { b.innerHTML = html; }, L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), LS = L, G = x => x, esc = x => x, stayOpen = () => '', pobNote = () => '', gameWord = G;
+            const wantedText = G, wantedShort = e => e, rows = [{ text: 'Fire', value: { '': 9, survive: 9 }, effect: '' }];
+            return ['', 'survive'].map(c => {
+              global.wantedChoice = () => c;
+              global.WANTED = { pob: { problems: [] }, skills: [], level: 40, slots: [{ slot: 'ring1', label: 'Ring 1', item: 'Loop', rows, own: { [c]: 5 }, best: { [c]: 20 }, first: { [c]: null } }] };
+              drawWanted();
+              return [/<select[^>]*order is an estimate of the app/, /want-intro[^>]*order is an estimate of the app/].map(x => x.test(box.innerHTML));
+            });""", 1)[0]
+        self.assertEqual(shown, [[True, True], [True, False]])
+
 
 class Chances(Page):
     def test_from_at_least_to_at_most(self):

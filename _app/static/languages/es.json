@@ -1604,7 +1604,8 @@
     "The tree is right": "El árbol es correcto",
     "You have compared your tree with the game": "Has comparado tu árbol con el juego",
     "The log does not prove whether you have confirmed these points: {0}": "El registro no demuestra si confirmaste estos puntos: {0}",
-    "No ascendancy is chosen yet, but the name of your build has {0} in it.": "Aún no hay ninguna ascendencia elegida, pero el nombre de tu build contiene {0}."
+    "No ascendancy is chosen yet, but the name of your build has {0} in it.": "Aún no hay ninguna ascendencia elegida, pero el nombre de tu build contiene {0}.",
+    "With “Everything” the order is an estimate of the app, the numbers come from Path of Building 2.": "Con «Todo», el orden es una estimación de la aplicación; los números vienen de Path of Building 2."
   },
   "server": {
     "Texts of your game": "Textos de tu juego",

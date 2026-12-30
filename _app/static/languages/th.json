@@ -1604,7 +1604,8 @@
     "The tree is right": "ตารางถูกต้องแล้ว",
     "You have compared your tree with the game": "คุณเทียบตารางกับในเกมแล้ว",
     "The log does not prove whether you have confirmed these points: {0}": "ล็อกไม่ได้พิสูจน์ว่าคุณยืนยันแต้มเหล่านี้แล้วหรือยัง: {0}",
-    "No ascendancy is chosen yet, but the name of your build has {0} in it.": "ยังไม่ได้เลือก Ascendancy แต่ชื่อบิลด์ของคุณมี {0} อยู่"
+    "No ascendancy is chosen yet, but the name of your build has {0} in it.": "ยังไม่ได้เลือก Ascendancy แต่ชื่อบิลด์ของคุณมี {0} อยู่",
+    "With “Everything” the order is an estimate of the app, the numbers come from Path of Building 2.": "เมื่อเลือก “ทั้งหมด” ลำดับเป็นค่าประมาณของแอป ส่วนตัวเลขมาจาก Path of Building 2"
   },
   "server": {
     "Texts of your game": "ข้อความของเกม",
