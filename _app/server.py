@@ -2280,11 +2280,20 @@ def language_of_game() -> str:
     return _GAME["code"]
 
 
+def knows_language_of_game() -> bool:
+    """Whether the game has said it, in its settings file or with an item. As long as it has not, language_of_game() is English."""
+    # Until December 2026 it was only stored if it was another language than English, but who has loot has copied something
+    _GAME["known"] = _GAME.get("known") or bool(ai._read().get("game_language")) or C is not None and bool(read(C.drops).strip())
+    return _GAME["known"]
+
+
 def set_language_of_game(code: str) -> None:
-    if code == language_of_game():
+    if code == language_of_game() and ai._read().get("game_language"):
         return
     with ai._LOCK:
         ai._write({**ai._read(), "game_language": code})
+    if code == _GAME["code"]:
+        return
     global _LANGUAGE
     _GAME.update(code=code, areas={})
     _LOG_CACHE["key"] = None  # read the area again
@@ -3569,6 +3578,8 @@ def set_language(code: str) -> None:
 
 def same_as_game() -> bool:
     """App and game in the same language: then the app uses the words of the game, for example “Bewegungsgeschwindigkeit” instead of “Movement Speed”."""
+    if not knows_language_of_game():  # most people have both in the same language. Only for what is shown, nothing else goes by it
+        return language() in game_language.LANGUAGES
     return language() == language_of_game() != translation.DEFAULT
 
 

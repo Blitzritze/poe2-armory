@@ -1258,6 +1258,34 @@ class Copying(unittest.TestCase):
         r = subprocess.run([sys.executable, "-B", "-X", "utf8", "-c", program, str(documents)], capture_output=True, text=True, encoding="utf-8", timeout=60)
         self.assertEqual(r.stdout.splitlines(), [str(documents / "My Games" / "Path of Exile 2" / name) for name in ("poe2_production_Config.ini", "BuildPlanner")], r.stderr)
 
+    def test_as_long_as_the_game_has_not_said_its_language(self):
+        """Without the settings file of the game a German app wrote “Charm 1” until the first item was copied. Until then it uses its own language, if the game has it."""
+        old, languages, known = server._LANGUAGE, server.language_list, dict(server._GAME)
+        game = lambda **kw: (server.settings_file().unlink(missing_ok=True), server._GAME.update({"code": None, "known": False, **kw}), server.C.drops.unlink(missing_ok=True))  # noqa: E731
+        charm = lambda: json.loads(server.language_for_page())["own"]["server"]["Charm 1"]  # noqa: E731
+        try:
+            game()
+            server.set_language("de")
+            self.assertEqual((charm(), server.language_key()), ("Phiole 1", "de+game"))
+            self.assertEqual((server.language_of_game(), "game_language" in server.ai._read()), ("en", False), "only for what is shown")
+            server.take_copied("Item Class: Rings\nRarity: Normal\nIron Ring\n--------\nItem Level: 5")
+            self.assertEqual((charm(), server.language_key(), server.ai._read()["game_language"]), ("Charm 1", "de", "en"))
+            server._GAME.update(code=None, known=False)
+            self.assertEqual(server.language_key(), "de", "after a new start as well")
+            game()
+            server.set_language("de")
+            server.C.drops.write_text("===== 2026-12-01 10:00:00 =====\nItem Class: Rings\n", encoding="utf-8")
+            self.assertEqual(server.language_key(), "de", "somebody who has copied items with an earlier version plays in English")
+            for choice, key in (("tr", "tr"), ("auto", "en")):  # the game is not in Turkish
+                game()
+                server.set_language(choice)
+                self.assertEqual(server.language_key(), key)
+        finally:
+            server._LANGUAGE, server.language_list = old, languages
+            server._GAME.clear()
+            server._GAME.update(known)
+            translation.activate(old or "en")
+
     def test_language_of_the_app(self):
         """Automatic: as in the game, English if the app does not have that language. A language you choose yourself counts more."""
         old, languages = server._LANGUAGE, server.language_list
