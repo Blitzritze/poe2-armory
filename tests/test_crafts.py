@@ -574,7 +574,7 @@ class Rules(unittest.TestCase):
         mods = lambda t: [m["name"] for m in crafts.affixes(poeitem.parse(t))]  # noqa: E731
         self.assertEqual([mods(crafts.without(item, n)) for n in (0, 1, 2)], [["of the Fox", "of the Bear"], ["Healthy", "of the Bear"], ["Healthy", "of the Fox"]])
         self.assertEqual(poeitem.parse(crafts.without(item, 1))["runes"], poeitem.parse(item)["runes"])
-        self.assertEqual(len(poeitem.parse(crafts.with_rune(item, "+10% to Cold Resistance"))["runes"]), 2)
+        self.assertEqual(len(poeitem.parse(crafts.with_rune(item, "Rune", "+10% to Cold Resistance"))["runes"]), 2)
 
     def test_runes_with_more_effect(self):
         """The game shows a rune with “… increased effect of Socketed Augment Items”, so its line changes when this modifier comes or goes."""
@@ -585,10 +585,49 @@ class Rules(unittest.TestCase):
         self.assertEqual(runes(item), ["+22% to Cold Resistance", "Regenerate 0.8% of maximum Life per second"])
         self.assertEqual(crafts.with_effect(item, item), item)
         self.assertEqual(runes(crafts.with_effect(crafts.without(item, 1), item)), runes(plain), "without the modifier they give what they give elsewhere")
-        self.assertEqual(runes(crafts.with_rune(item, "+18% to Fire Resistance"))[-1], "+28% to Fire Resistance")
-        wand = plain + "\n200% increased effect of Socketed Runes"
-        self.assertIsNone(crafts.with_effect(crafts.with_rune(wand, "+18% to Fire Resistance"), wand), "nobody knows whether it is a rune or a soul core")
+        self.assertEqual(runes(crafts.with_rune(item, "Rune", "+18% to Fire Resistance"))[-1], "+28% to Fire Resistance")
+        wand = plain + "\n--------\n{ Unique Modifier }\n200% increased effect of Socketed Runes"
+        for name, more in (("Perfect Desert Rune", "+54"), ("Soul Core of Tacati", "+18")):
+            new = crafts.with_rune(wand, name, "+18% to Fire Resistance")
+            self.assertEqual((runes(new)[-1], crafts.with_effect(new, wand)), (more + "% to Fire Resistance", new), "the name says what it is")
         self.assertEqual(crafts.with_effect(crafts.without(wand, 0), wand), crafts.without(wand, 0))
+
+    def test_a_unique_that_does_more_with_its_runes(self):
+        """Runeseeker's Call and Mahuxotl's Machination: their runes were in the bare item with everything the unique adds, so “What to look for” said that the item gives less than it does."""
+        data = {**DATA, "sockets": [["Iron Rune", "16% increased Armour"], ["Perfect Iron Rune", "20% increased Armour"], ["Soul Core of Tacati", "16% increased Armour"], ["Body Rune", "+60 to maximum Life"],
+                                    ["Soul Core of Xopec", "+5% to Fire Resistance"], ["Idol of Silk", "+7% to Cold Resistance"]]}
+
+        def bare(*lines, runes=(), sockets=2, kind="Gloves", quality="", rarity="Unique"):
+            item = "\n--------\n".join([f"Item Class: {kind}\nRarity: {rarity}\nTest Grip\nPlate Gauntlets", *([f"Quality: +{quality}% (augmented)"] if quality else []), "Requires: Level 10, 20 Str", f"Sockets: {'S ' * sockets}", "Item Level: 80",
+                                       *(["\n".join(f"{z} (rune)" for z in runes)] if runes else []), "{ Unique Modifier }\n" + "\n".join(lines)])
+            text_, all_ = crafts.bare(item, poeitem.parse(item))
+            left = poeitem.parse(text_)
+            self.assertEqual(left["mods"], [])
+            return left["runes"], all_, left["quality"]
+        cores, only = "200(66-333)% increased effect of Socketed Soul Cores", ("Only Runes can be Socketed in this item", "100% increased effect of Socketed Runes")
+        with mock.patch.object(gamedata, "data", lambda: {"pages": {"Gloves_str": data, "Belts": {**DATA, "sockets": []}}}):
+            for name, lines, runes, plain, all_ in (
+                    ("three times 5%", [cores], ["+15% to Fire Resistance"], ["+5% to Fire Resistance"], True),
+                    ("two of them", [cores], ["+30% to Fire Resistance"], ["+10% to Fire Resistance"], True),
+                    ("a rune has no more effect", [cores], ["+60 to maximum Life"], ["+60 to maximum Life"], True),
+                    ("a rune and a soul core", [cores], ["+60 to maximum Life", "+15% to Fire Resistance"], ["+60 to maximum Life", "+5% to Fire Resistance"], True),
+                    ("three times 16%, not a rune", [cores], ["48% increased Armour"], ["16% increased Armour"], True),
+                    ("16% and three times 16%", [cores], ["64% increased Armour"], ["32% increased Armour"], True),
+                    ("both kinds with more effect", [cores, "50% increased effect of Socketed Augment Items"], ["+90 to maximum Life", "+17% to Fire Resistance"], ["+60 to maximum Life", "+5% to Fire Resistance"], True),
+                    ("only runes fit", only, ["32% increased Armour"], ["16% increased Armour"], True),
+                    ("one rune twice, or two soul cores", ["100% increased effect of Socketed Runes"], ["32% increased Armour"], ["32% increased Armour"], False),
+                    ("nobody knows this rune", [cores], ["+9 to Strength"], ["+9 to Strength"], False),
+                    ("an idol", [cores], ["+7% to Cold Resistance"], ["+7% to Cold Resistance"], True),
+                    ("as another type", ["This item gains bonuses from Socketed Items as though it was Boots"], ["+60 to maximum Life"], ["+60 to maximum Life"], False)):
+                with self.subTest(name):
+                    self.assertEqual(bare(*lines, runes=runes)[:2], (plain, all_))
+            self.assertEqual([bare(*only, runes=["+120 to maximum Life"], sockets=n)[:2] for n in (3, 5)], [(["+60 to maximum Life"], True), (["+60 to maximum Life"], False)], "a rare item has three at most")
+            self.assertEqual(bare(*only, sockets=5)[1], True, "they are empty")
+            self.assertEqual(bare("60% increased effect of Socketed Augment Items", runes=["+96 to maximum Life"], kind="Belts")[:2], ([], True), "no other belt has sockets")
+            for quality, more, rarity, is_ in ((40, "+20% to Maximum Quality", "Unique", 20), (40, "Maximum Quality is 40%", "Unique", 20), (13, "Maximum Quality is 40%", "Unique", 13), (25, "Can't be frozen", "Unique", 25)):
+                self.assertEqual(bare(more, quality=quality, rarity=rarity)[2], is_, more)
+            wand = text("Unique", sockets="S S") + "\n--------\n{ Unique Modifier }\n" + "\n".join(only)
+            self.assertEqual([r["name"] for r in gamedata.fitting_runes(poeitem.parse(wand), stash("Iron Rune", "Soul Core of Tacati", "Idol of Silk"))], ["Iron Rune"])
 
 
 HUNT = [["Kolr's", 1, 20, ["Shot"], "(11-20)% increased Projectile Damage"], ["Kolr's", 1, 30, ["Shot"], "(21-30)% increased Projectile Damage"], ["of the Hunt", 2, 20, ["Light"], "(20-30)% increased Light Radius"],

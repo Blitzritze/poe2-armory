@@ -5378,8 +5378,7 @@ def pob_wanted() -> dict:
         mods = wanted.possible(item, level)
         if not mods:
             continue
-        base = wanted.bare(raw[slot])
-        base = crafts.with_effect(base, raw[slot]) or base
+        base, all_ = crafts.bare(raw[slot], item)
         before, *after = (CALCULATOR.more(asked, "like", (slot, t), base=base) for t in (base, *(wanted.with_modifier(base, m) for m in mods)))
         own = pob_effect(before, now, n)
         missing = sum(x is None for x in (before, *after))
@@ -5395,7 +5394,7 @@ def pob_wanted() -> dict:
         if not all(done for _, done in first.values()):
             out["pending"] += sum(not done for _, done in first.values())
             continue
-        slots.append({"slot": slot, "label": poeitem.SLOT_LABEL[slot], "class": item["class"], "item": item["name"], "unique": item["rarity"] == "Unique", **found, "first": {c: f for c, (f, _) in first.items()}})
+        slots.append({"slot": slot, "label": poeitem.SLOT_LABEL[slot], "class": item["class"], "item": item["name"], "unique": item["rarity"] == "Unique", "more": not all_, **found, "first": {c: f for c, (f, _) in first.items()}})
     return {**out, "slots": slots, "skills": skills, "level": level}
 
 
@@ -5480,7 +5479,7 @@ def craft_steps(item: dict, text: str, slot: str | None, where: str) -> dict:
         for s in found:
             for m in (t for x in s["mods"] for t in x.get("tiers") or [x]):
                 rest = crafts.without(base, m["n"]) if "n" in m else base
-                changed = crafts.with_enchantment(base, m["old"], m["text"]) if m["kind"] == "enchant" else crafts.with_rune(base, m["text"]) if m["kind"] == "rune" else crafts.with_quality(base, m["word"], m["percent"]) if m["kind"] == "quality" else wanted.with_modifier(rest, m)
+                changed = crafts.with_enchantment(base, m["old"], m["text"]) if m["kind"] == "enchant" else crafts.with_rune(base, m["name"], m["text"]) if m["kind"] == "rune" else crafts.with_quality(base, m["word"], m["percent"]) if m["kind"] == "quality" else wanted.with_modifier(rest, m)
                 m["effect"], better = effect(changed, rest)
                 m["better"] = better and s["sort"] in ("sure", "open")  # the numbers are with everything the item has now, and here something of it goes
                 m["value"] = round(wanted.value(m["effect"]), 1) if m["effect"] else None

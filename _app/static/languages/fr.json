@@ -186,6 +186,7 @@
     "Largest hits {0}": "Plus gros coups {0}",
     "Everything": "Tout",
     "Your item gives {0}% of what the best modifiers together would give at level {1}.": "Ton objet apporte {0} % de ce que les meilleurs mods réunis apporteraient au niveau {1}.",
+    "Your item gives at least {0}% of what the best modifiers together would give at level {1}. What it adds to its runes is not counted completely.": "Ton objet apporte au moins {0} % de ce que les meilleurs mods réunis apporteraient au niveau {1}. Ce qu’il ajoute à ses runes n’est pas entièrement compté.",
     "You have the best ones": "Tu as déjà les meilleurs",
     "Nothing else would help noticeably": "Rien d’autre n’aiderait vraiment",
     "If you replace {0}, these would help most:": "Si tu remplaces {0}, voici ce qui aiderait le plus :",

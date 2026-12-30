@@ -185,6 +185,7 @@
     "Largest hits {0}": "最大ヒット {0}",
     "Everything": "すべて",
     "Your item gives {0}% of what the best modifiers together would give at level {1}.": "レベル{1}で最良のモッドをすべて合わせた効果の{0}%を、今のアイテムで得ています。",
+    "Your item gives at least {0}% of what the best modifiers together would give at level {1}. What it adds to its runes is not counted completely.": "レベル{1}で最良のモッドをすべて合わせた効果の少なくとも{0}%を、今のアイテムで得ています。アイテムがルーンに加える分は、すべては計算に入っていません。",
     "You have the best ones": "最良のモッドはすでにあります",
     "Nothing else would help noticeably": "ほかに目立って役立つモッドはありません",
     "If you replace {0}, these would help most:": "{0} を交換する場合に最も役立つモッド：",

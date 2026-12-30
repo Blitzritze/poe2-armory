@@ -185,6 +185,7 @@
     "Largest hits {0}": "ฮิตใหญ่ที่สุด {0}",
     "Everything": "ทั้งหมด",
     "Your item gives {0}% of what the best modifiers together would give at level {1}.": "ไอเทมของคุณให้ผล {0}% ของม็อดที่ดีที่สุดรวมกันที่เลเวล {1}",
+    "Your item gives at least {0}% of what the best modifiers together would give at level {1}. What it adds to its runes is not counted completely.": "ไอเทมของคุณให้ผลอย่างน้อย {0}% ของม็อดที่ดีที่สุดรวมกันที่เลเวล {1} ผลที่ไอเทมเพิ่มให้ Rune ยังไม่ได้นับครบทั้งหมด",
     "You have the best ones": "คุณมีม็อดที่ดีที่สุดแล้ว",
     "Nothing else would help noticeably": "ไม่มีม็อดอื่นที่ช่วยได้อย่างเห็นได้ชัด",
     "If you replace {0}, these would help most:": "ถ้าเปลี่ยน {0} ม็อดเหล่านี้จะช่วยได้มากที่สุด:",

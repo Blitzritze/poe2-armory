@@ -969,6 +969,20 @@ def free_sockets(item: dict) -> tuple[int, int]:
     return n - counts[-1], n - counts[0]
 
 
+_SOUL_CORE, _NO_KIND = re.compile(r"\bSoul Core\b|'s Thesis$"), re.compile(r"\bIdol\b|^Carved |'s Gaze$|^Raven-Touched ")
+
+
+def socket_kind(name: str) -> str | None:
+    """“Runes” or “Soul Cores” in the words of the uniques that only have more effect for one of them. None for idols and everything else."""
+    return "Soul Cores" if _SOUL_CORE.search(name) else None if _NO_KIND.search(name) else "Runes"
+
+
+def goes_in(item: str, name: str) -> bool:
+    """False for a soul core and an item with “Only Runes can be Socketed in this item”."""
+    only = re.search(r"^Only (Runes|Soul Cores) can be Socketed in this item", item, re.M)
+    return not only or socket_kind(name) == only[1]
+
+
 NO_RUNE = re.compile(r"Upgrades a socketed Rune|When socketed into a Unique ")  # the first one needs a rune in the socket, the other one destroys a unique item
 
 
@@ -977,7 +991,8 @@ def fitting_runes(item: dict | None, stash: dict) -> list[dict]:
     page = page_for(item) if item else None
     if not page or item.get("rarity") not in ("Normal", "Magic", "Rare", "Unique") or {"Mirrored", "Unidentified", "Sanctified"} & set(item.get("flags", [])):
         return []  # corrupted items still take runes. Nobody has said it for mirrored and sanctified ones
-    return [{"name": n, "amount": stash[n]["amount"], "text": text} for n, text in runes_for(page).items() if (stash.get(n) or {}).get("amount") and not NO_RUNE.match(text)]
+    return [{"name": n, "amount": stash[n]["amount"], "text": text} for n, text in runes_for(page).items()
+            if (stash.get(n) or {}).get("amount") and not NO_RUNE.match(text) and goes_in(item["text"], n)]
 
 
 def effect_text(stash: dict, equip: dict) -> str:

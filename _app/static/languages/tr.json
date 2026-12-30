@@ -186,6 +186,7 @@
     "Largest hits {0}": "En büyük vuruşlar {0}",
     "Everything": "Hepsi",
     "Your item gives {0}% of what the best modifiers together would give at level {1}.": "Eşyan, seviye {1} için en iyi modların birlikte vereceğinin %{0} kadarını veriyor.",
+    "Your item gives at least {0}% of what the best modifiers together would give at level {1}. What it adds to its runes is not counted completely.": "Eşyan, seviye {1} için en iyi modların birlikte vereceğinin en az %{0} kadarını veriyor. Eşyanın rünlerine kattığı etki tam olarak hesaba katılmadı.",
     "You have the best ones": "En iyileri zaten var",
     "Nothing else would help noticeably": "Başka hiçbir özellik belirgin bir fayda sağlamaz",
     "If you replace {0}, these would help most:": "{0} yerine başka bir eşya takarsan en çok bunlar yardımcı olur:",

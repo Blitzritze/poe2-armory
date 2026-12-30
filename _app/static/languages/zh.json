@@ -185,6 +185,7 @@
     "Largest hits {0}": "最大一擊 {0}",
     "Everything": "全部",
     "Your item gives {0}% of what the best modifiers together would give at level {1}.": "你的物品提供了等級 {1} 時最佳詞綴合計效果的 {0}%。",
+    "Your item gives at least {0}% of what the best modifiers together would give at level {1}. What it adds to its runes is not counted completely.": "你的物品至少提供了等級 {1} 時最佳詞綴合計效果的 {0}%。物品對其符文的加成沒有完全計入。",
     "You have the best ones": "你已經有最好的了",
     "Nothing else would help noticeably": "沒有其他詞綴會有明顯幫助",
     "If you replace {0}, these would help most:": "如果更換 {0}，這些最有幫助：",

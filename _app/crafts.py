@@ -122,13 +122,14 @@ def without(text: str, n: int) -> str:
 
 
 _ALL = re.compile(r"^(\d+)(?:\([^)]*\))?% increased effect of Socketed Augment Items\b", re.M)
-_SOME = re.compile(r"effect of Socketed (?:Runes|Soul Cores)\b")
 _KIND = re.compile(r"^(\d+)(?:\([^)]*\))?% increased effect of Socketed (Runes|Soul Cores)\b", re.M)
 _RUNE = re.compile(r"^(.+) \(rune\)$", re.M)
 # “+4 to Stun Threshold per 10 maximum Runic Ward”: only the first number grows with the effect. A duration does if it is the only one. Compared with Path of Building 2 for all runes
 _GROWS = re.compile(r"(?<![\d.\[])" + "".join(rf"(?<!\b{z} )" for z in ("per", "every", "Every", "for", "past", "within", "spending", "maximum of", "Weapons is", "to fire")) + r"\d+(?:\.\d+)?")
 _LASTS = re.compile(r"(?<=\bfor )\d+(?:\.\d+)?(?= seconds?\b)")
-_SOUL_CORE, _NO_RUNE = re.compile(r"\bSoul Core\b|'s Thesis$"), re.compile(r"\bIdol\b|^Carved |'s Gaze$|^Raven-Touched ")  # the rest that goes into a socket is a rune
+_AS_ANOTHER = re.compile(r"gains bonuses from Socketed (?:Items|Soul Cores) as though")
+_MOST_QUALITY = re.compile(r"^(?:\+\d+% to Maximum Quality|Maximum Quality is \d+%)", re.M)
+_QUALITY_OF_GEAR = re.compile(r"^(Quality: \+)(\d+)%", re.M)
 
 
 def _times(line: str, by: float, whole=math.floor) -> str:
@@ -139,30 +140,74 @@ def _times(line: str, by: float, whole=math.floor) -> str:
     return (_GROWS if _GROWS.search(line) else _LASTS).sub(one, line)
 
 
-def _more(text: str) -> float:
-    """1.6 with “60% increased effect of Socketed Augment Items”"""
-    return 1 + sum(map(int, _ALL.findall(text))) / 100
+def _more(text: str, kind: str | None = None) -> float:
+    """1.6 with “60% increased effect of Socketed Augment Items”. kind: “Runes” or “Soul Cores”, some uniques only have more effect for one of them"""
+    return 1 + (sum(map(int, _ALL.findall(text))) + sum(int(n) for n, which in _KIND.findall(text) if which == kind)) / 100
 
 
 def rune_here(text: str, name: str, line: str) -> str:
     """What this rune or soul core gives in exactly this item: “+14% to Fire Resistance” is 22% with “60% increased effect of Socketed Augment Items”."""
-    kind = "Soul Cores" if _SOUL_CORE.search(name) else None if _NO_RUNE.search(name) else "Runes"
-    more = _more(text) + sum(int(n) for n, which in _KIND.findall(text) if which == kind) / 100
+    more = _more(text, gamedata.socket_kind(name))
     return line if more == 1 or "effect of Socketed" in line else " / ".join(_times(z, more) for z in line.split(" / "))
 
 
-def with_rune(text: str, line: str) -> str:
+def with_rune(text: str, name: str, line: str) -> str:
     """The game shows a rune with everything that increases its effect."""
-    return text + wanted._LINE + "\n".join(f"{_times(wanted.middle(z), _more(text))} (rune)" for z in line.split(" / "))
+    return text + wanted._LINE + "\n".join(f"{z} (rune)" for z in rune_here(text, name, " / ".join(map(wanted.middle, line.split(" / ")))).split(" / "))
 
 
 def with_effect(text: str, before: str) -> str | None:
     """The item after a step. If its effect on the runes has come or gone, they have other values.
-    None if only runes or only soul cores have more effect: the text of an item does not say which line is from which of them."""
-    if _SOME.search(text) and _RUNE.findall(text) != _RUNE.findall(before):
+    None if only runes or only soul cores have more effect, and it is not clear which of them a line is from."""
+    kinds = (None, "Runes", "Soul Cores")
+    old, now = ({k: _more(t, k) for k in kinds} for t in (before, text))
+    if old == now:
+        return text
+    if len(set(old.values())) == len(set(now.values())) == 1:
+        return _RUNE.sub(lambda m: f"{_times(_times(m[1], 1 / old[None], math.ceil), now[None])} (rune)", text)
+    item = poeitem.parse(before) or {}
+    page, lines = gamedata.page_for(item), {}
+    if not page:
         return None
-    old, now = _more(before), _more(text)
-    return text if now == old else _RUNE.sub(lambda m: f"{_times(_times(m[1], 1 / old, math.ceil), now)} (rune)", text)
+    for line in set(_RUNE.findall(text)):
+        if "effect of Socketed" not in line:
+            fits = _sums(line, {n: z for n, z in gamedata.runes_for(page).items() if gamedata.goes_in(before, n)}, item["sockets"], old, now)
+            if len(fits) != 1:
+                return None
+            lines[line] = fits.pop()
+    return _RUNE.sub(lambda m: f"{lines.get(m[1], m[1])} (rune)", text)
+
+
+def _sums(line: str, runes: dict[str, str], sockets: int, old: dict, now: dict) -> set[str]:
+    """What this line of the runes would be with another effect. The game adds up what several give, so there can be more than one answer. Empty: no known rune gives it.
+    runes: {name: text}, all that go into the item.
+    old, now: {kind: how much more it has}"""
+    numbers = lambda z: [float(x) for x in gamedata._NUMBER.findall(z)]  # noqa: E731
+    known = {(tuple(numbers(_times(z, old[kind]))), tuple(numbers(_times(z, now[kind])))) for name, text in runes.items()
+             for kind in [gamedata.socket_kind(name)] for z in text.split(" / ") if gamedata._template(z) == gamedata._template(line)}
+    out = set()
+    for k in range(1, sockets + 1):
+        for some in itertools.combinations_with_replacement(sorted(known), k):
+            if [round(sum(x), 3) for x in zip(*(a for a, _ in some))] == numbers(line):
+                then = iter([f"{round(sum(x), 3):g}" for x in zip(*(b for _, b in some))])
+                out.add(gamedata._NUMBER.sub(lambda _: next(then), line))  # noqa: B023 - used right away
+    return out
+
+
+def bare(text: str, item: dict) -> tuple[str, bool]:
+    """(wanted.bare(), whether that is all). What the item adds to its quality and to its runes belongs to its modifiers. False: something of it is still in there, so its modifiers do more than
+    a comparison with the bare item says.
+
+    A rare item has sockets for at most three or four. What the runes of a unique with more of them, or one that counts as two types, would do in another item is not known."""
+    out = wanted.bare(text)
+    if _MOST_QUALITY.search(text) and item["rarity"] == "Unique":
+        out = _QUALITY_OF_GEAR.sub(lambda m: f"{m[1]}{min(int(m[2]), MOST_QUALITY)}%", out)
+    if not item["runes"]:
+        return out, True
+    if (page := gamedata.page_for(item)) and not gamedata.data()["pages"][page].get("sockets"):  # only this unique belt has sockets
+        return re.sub(r"(?:-{8}\n)+(?=-{8}(?:\n|$))", "", _RUNE.sub("", out).replace("\n\n", "\n")).strip(), True
+    changed = with_effect(out, text)
+    return changed or out, bool(changed) and not _AS_ANOTHER.search(text) and item["sockets"] <= (4 if item["class"] in TWO_SOCKETS else 3)
 
 
 def with_quality(text: str, word: str, percent: int) -> str:
