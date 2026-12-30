@@ -327,10 +327,10 @@ class Lists(Folder):
         self.assertEqual(gl.gem_lines(d, "Entangle", offline), [["Alt", "Old"]])
         gl.load_places(d, [], offline, 0)
         self.assertEqual((d.data["places"], d.data["place_pages"]), (data["places"], []))
-        with mock.patch.object(gl, "gem_box", lambda page: [[page]]):
+        with mock.patch.object(gl, "gem_blocks", lambda page: [[(False, [page])]]):
             self.assertEqual(gl.gem_lines(d, "Entangle", lambda url: "Neu" if "/de/" in url else "New"), [["Neu", "New"]])
             self.assertEqual(gl.gem_lines(d, "Entangle", offline), [["Neu", "New"]])  # only once
-        with mock.patch.object(gl, "read_places", lambda local, english: {"Azak Bog": "Neuer Name"}), mock.patch.object(gl, "gem_box", lambda page: []):
+        with mock.patch.object(gl, "read_places", lambda local, english: {"Azak Bog": "Neuer Name"}), mock.patch.object(gl, "gem_blocks", lambda page: []):
             gl.load_places(d, [], lambda url: "", 0)
         self.assertEqual(d.data["places"], {"Azak Bog": "Neuer Name"})
 

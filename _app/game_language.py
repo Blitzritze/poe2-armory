@@ -309,14 +309,24 @@ def read_tags(page: str) -> dict[str, str]:
     return {a: _plain(b) for a, b in re.findall(r'data-tag=\\?"(\w+)\\?"[^>]*>([^<]+)<', page)}
 
 
-def gem_box(page: str) -> list[list[str]]:
-    """The lines of a skill gem on its page, in the sections between the dividing lines."""
+GEM_READER = 1  # higher as soon as the pages of the skill gems are read differently
+_INTERNAL = re.compile(r" \[[-\d.,]+\]$")  # “is area damage [1]” is only on the page, not in the game
+
+
+def gem_blocks(page: str) -> list[list[tuple[bool, list[str]]]]:
+    """A skill gem on its page, in the sections between the dividing lines: [[(whether it is the name of a part of the skill, its lines)]]. Several lines are one text that is too long."""
     i = page.find('class="newItemPopup')
     if i < 0:
         return []
     part = page[page.index(">", i) + 1:]
     stop = re.search(r'Show hidden stats|<table|class="(?:card|tab-pane|page-header)', part)
-    return [_text_lines(x) for x in re.split(r'<div class="separator">', part[:stop.start()] if stop else part[:9000])]
+    return [[("gemTabs" in x, lines) for x in re.split(r"</(?:div|li|p)>", z) if (lines := _text_lines(x))]
+            for z in re.split(r'<div class="separator">', part[:stop.start()] if stop else part[:9000])]
+
+
+def gem_box(page: str) -> list[list[str]]:
+    """Only the lines."""
+    return [[z for _, lines in section for z in lines] for section in gem_blocks(page)]
 
 
 def _values(text: str) -> list[str]:
@@ -367,6 +377,31 @@ def _pair(local: list[str], english: list[str]) -> list:
     return [[x, y] for x, y in pairs if x != y]
 
 
+def _section(local: list[tuple], english: list[tuple]) -> list:
+    """Pairs of lines for a section of a skill gem, see gem_blocks(). Its page can have another number in one language, a sign less or a line more, and then the rest is still clear.
+
+    First come the texts that can only belong together: the names of the parts, what has the same values and is there once on both sides, and what the pages have in English in every
+    language. Between two of them everything belongs together if it is as much, or if something is the only one of its kind there. What could belong to two texts is left out."""
+    a, b = [["name" if name else tuple(tuple(sorted(_unsigned(z))) for z in lines) for name, lines in side] for side in (local, english)]
+    sure = {(a.index(v), b.index(v)) for v in set(a) if v != "name" and any(v) and a.count(v) == b.count(v) == 1}
+    texts = [[("", "name") if name else tuple(lines) for name, lines in side] for side in (local, english)]
+    for text in set(texts[0]) & set(texts[1]):
+        if texts[0].count(text) == texts[1].count(text):
+            sure |= set(zip(*([i for i, z in enumerate(side) if z == text] for side in texts)))
+    sure = sorted(sure)
+    if len({i for i, _ in sure}) == len({j for _, j in sure}) == len(sure) and [j for _, j in sure] == sorted(j for _, j in sure):  # otherwise the page has another order
+        for (i, j), (k, l) in zip([(-1, -1), *sure], [*sure, (len(a), len(b))]):
+            x, y = range(i + 1, k), range(j + 1, l)
+            other = [n for n, m in zip(x, y) if a[n] != b[m]]
+            if len(x) == len(y) and len(other) < 2:
+                sure += [(n, m) for n, m in zip(x, y) if n not in other]
+            else:
+                sure += [(n, m) for n in x for m in y if a[n] == b[m] and [a[z] for z in x].count(a[n]) == [b[z] for z in y].count(b[m]) == 1]
+    minus = lambda z: any(x.startswith("-") for x in _values(z))  # noqa: E731
+    return [[x, y] for i, j in sorted(sure) for x, y in zip(local[i][1], english[j][1])
+            if x != y and minus(x) >= minus(y) and not _INTERNAL.search(y)]  # “-0.6 metres” is a mistake of the page
+
+
 # --- Loading -------------------------------------------------------------------------------------
 
 def _together(source, urls: list[str]) -> list[str]:
@@ -386,7 +421,7 @@ def build(code: str, source=_fetch) -> dict:
     a, b, names, stats, stats_en = _together(source, [ours + "client_strings.js", theirs + "client_strings.js", ours + "items.ndjson",
                                                       ours + "stats.ndjson", theirs + "stats.ndjson"])
     d.update(words=read_words(a), words_en=read_words(b), names=read_names(names), stats=read_stats(stats, stats_en),
-             tags={}, lines=[], mods=[], pages=[], skills={}, gems={}, magic={})
+             tags={}, lines=[], mods=[], pages=[], skills={}, gems={}, gem_reader=GEM_READER, magic={})
     d["sizes"] = [len(_json_lines(x)) for x in (names, stats, stats_en)]  # an empty English list would go unnoticed, the pairs are then made of the other language alone
     if min(len(d["names"]), len(d["stats"]), *d["sizes"]) < 2000 or d["sizes"][2] < .8 * d["sizes"][1]:
         raise ValueError(f"incomplete: {len(d['names'])} names, {d['sizes'][1]} modifiers, {d['sizes'][2]} in English")
@@ -409,6 +444,8 @@ def stored(code: str | None) -> "Dictionary | None":
         d = gamedata._read(_file(code), {})
         if d.get("format") != FORMAT:
             return None
+        if d.get("gem_reader", 0) < GEM_READER:  # in use until they are loaded again
+            d.update(gem_reader=GEM_READER, gems_old=list(d.get("gems") or {}))
         _CACHE[code] = Dictionary(d)
     return _CACHE[code]
 
@@ -555,13 +592,13 @@ def gem_lines(d: "Dictionary", name: str, source=_fetch) -> list:
     if name in gems and name not in old:
         return gems[name]
     try:
-        local, english = map(gem_box, _both(d.data, urllib.parse.quote(name.replace("'", "").replace(" ", "_"), safe="_"), source))
+        local, english = map(gem_blocks, _both(d.data, urllib.parse.quote(name.replace("'", "").replace(" ", "_"), safe="_"), source))
     except OSError:
         return gems.get(name, [])  # tried again with the next copy
-    if local and local[-1] and local[-1][-1] == name != local[0][0]:  # the other languages show the English name as well
+    if local and local[-1] and local[-1][-1][1] == [name] != local[0][0][1]:  # the other languages show the English name as well
         local[-1].pop()
     with _LOCK:
-        gems[name] = ([x for a, b in zip(local, english) for x in _pair(a, b)] if len(local) == len(english) else []) or gems.get(name, [])
+        gems[name] = ([x for a, b in zip(local, english) for x in _section(a, b)] if len(local) == len(english) else []) or gems.get(name, [])
         if name in old:
             old.remove(name)
         d.learn()

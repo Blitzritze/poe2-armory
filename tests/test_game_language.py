@@ -468,6 +468,59 @@ class Lines(unittest.TestCase):
         english = ["Vines deal 50% more damage", "Vine length is 2.5 metres", "Vines are 50% larger", "Limit 1 area"]
         self.assertEqual(gl._pair(german, english), [["Länge beträgt 2.5 Meter", "Vine length is 2.5 metres"], ["Maximal 1 Bereich", "Limit 1 area"]])
 
+    @staticmethod
+    def skill(name: str, *blocks) -> str:
+        """A page as poe2db writes it. A text in brackets is the name of a part, a tuple is one text in two lines."""
+        name_of = lambda z: f'</div><div class="hybridHeader gemTabs"><div class="TitleBar"><span class="ItemType align-middle">{z[1:-1]}</span></div></div><div class="Stats">'  # noqa: E731
+        return (f'<div class="newItemPopup x"><p>{name}</p><div class="separator"></div><div class="Stats">' +
+                "".join(name_of(z) if z[0][0] == "[" else f'<div class="explicitMod">{"<br/>".join([z] if isinstance(z, str) else z)}</div>' for z in blocks) + '</div><div class="card">')
+
+    def test_a_skill_with_a_line_less_in_one_language(self):
+        """The German page of Entangle has no line for the damage of the vines. All 34 other lines stayed English, and so did the names of the parts."""
+        english = self.skill("Entangle", "Conjures a rootbound fissure", "[Fissures]", "Deals (4-111) to (6-167) Physical Damage", "Limit (4-8) Fissures", "is area damage [1]", "Additional Effects From Quality:",
+                             "+(0-4) to Fissure Limit", "[Vines]", "Deals (1-29) to (1-43) Physical Damage", "Each attached Vine Slows enemy by 15%", "is area damage [1]", "Additional Effects From Quality:")
+        german = self.skill("Umschlingung", "Beschwört eine Spalte", "[Spalten]", "Verursacht (4-111) bis (6-167) physischen Schaden", "Maximal (4-8) Spalten", "is area damage [1]", "Zusätzliche Effekte durch Qualität:",
+                            "+(0-4) zu maximalen Spalten", "[Ranken]", "Jede Ranke verlangsamt um 15%", "is area damage [1]", "Zusätzliche Effekte durch Qualität:")
+        d = gl.Dictionary({**json.loads(json.dumps(DATA["dictionary"])), "gems": {}})
+        with mock.patch.object(gamedata, "_write"):
+            pairs = gl.gem_lines(d, "Entangle", lambda url: german if "/de/" in url else english)
+        self.assertEqual(pairs, [["Umschlingung", "Entangle"], ["Beschwört eine Spalte", "Conjures a rootbound fissure"], ["Spalten", "Fissures"],
+                                 ["Verursacht (4-111) bis (6-167) physischen Schaden", "Deals (4-111) to (6-167) Physical Damage"], ["Maximal (4-8) Spalten", "Limit (4-8) Fissures"],
+                                 ["Zusätzliche Effekte durch Qualität:", "Additional Effects From Quality:"], ["+(0-4) zu maximalen Spalten", "+(0-4) to Fissure Limit"], ["Ranken", "Vines"],
+                                 ["Jede Ranke verlangsamt um 15%", "Each attached Vine Slows enemy by 15%"], ["Zusätzliche Effekte durch Qualität:", "Additional Effects From Quality:"]])
+
+    def test_what_is_clear_in_a_section_of_a_skill(self):
+        def pairs(german, english):
+            return [(x, y) for x, y in gl._section(*([(z[0][0] == "[", [z] if isinstance(z, str) else list(z)) for z in side] for side in (german, english)))]
+        for name, german, english, left_out in (
+                ("a sign", ["A", "12% B", "C"], ["a", "+12% b", "c"], []),
+                ("a sign that is only a mistake of the English page", ["A", "0.6 Meter", "C"], ["a", "-0.6 metres", "c"], ["0.6 Meter"]),
+                ("a word for the sign", ["A", "-30% B"], ["a", "b 30% less"], []),
+                ("another number", ["A", "3 B", "C", "5 D"], ["a", "2 b", "c", "5 d"], ["3 B"]),
+                ("a line less, nobody knows which one", ["A", "C", "5 D"], ["a", "b", "c", "5 d"], ["A", "C"]),
+                ("a line less next to one of its kind", ["A", "5 D"], ["a", "7 b", "5 d"], []),
+                ("the same values twice and a line less", ["1 A", "5 B", "5 C", "7 D"], ["1 a", "5 b", "7 d"], ["5 B", "5 C"]),
+                ("the same values twice", ["1 A", "+5 B", "5 C", "7 D"], ["1 a", "5 b", "5 c", "7 d"], []),
+                ("two others", ["A", "3 B", "4 C", "D"], ["a", "5 b", "6 c", "d"], ["A", "3 B", "4 C", "D"]),
+                ("another order", ["1 A", "B", "2 C", "D"], ["2 c", "b", "1 a", "d"], ["B", "D"]),
+                ("a text in two lines", [("mit beiden Waffen", "und 30% weniger"), "2 B"], [("with both weapons with 30%", "less damage"), "2 b"], ["mit beiden Waffen", "und 30% weniger"]),
+                ("in two lines in both languages", [("Vines", "3 B"), "2 C"], [("v", "3 b"), "2 c"], []),
+                ("a part more", ["[X]", "A", "[Y]", "B"], ["[x]", "a"], ["[X]", "A", "[Y]", "B"])):
+            with self.subTest(name):
+                found, flat = pairs(german, english), lambda side: [y for z in side for y in ([z] if isinstance(z, str) else z)]
+                self.assertEqual([x for x in flat(german) if x not in [a for a, _ in found]], left_out)
+                for x, y in found:
+                    letter = lambda z: next(c for c in z.lower() if c.isalpha())  # noqa: E731
+                    self.assertEqual(letter(x), letter(y), found)
+
+    def test_pages_of_an_earlier_version_are_read_again(self):
+        old = {"format": gl.FORMAT, **json.loads(json.dumps(DATA["dictionary"])), "gems": {"Entangle": [["Alt", "Old"]]}}
+        with mock.patch.object(gamedata, "_read", lambda *_: json.loads(json.dumps(old))), mock.patch.dict(gl._CACHE, clear=True):
+            self.assertEqual((gl.stored("de").data["gems_old"], gl.stored("de").data["gems"]), (["Entangle"], old["gems"]))
+            old.update(gem_reader=gl.GEM_READER, gems_old=[])
+            gl._CACHE.clear()
+            self.assertEqual(gl.stored("de").data["gems_old"], [])
+
     def test_a_sign_that_is_part_of_the_text(self):
         """Portuguese writes “+34%” and “-34%” where English has the words “more” and “less”. The sign decides which text it is, and it does not go with the value."""
         p = gl.Patterns([["ㅤ+#% de dano mágico", "#% more Spell Damage"], ["ㅤ+#% de armadura", "#% more Armour"], ["ㅤ-#% de armadura", "#% less Armour"],
