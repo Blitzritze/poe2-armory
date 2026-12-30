@@ -411,6 +411,19 @@ def _complete(base: Path, version: str | None) -> bool:
         return False
 
 
+def _refused(base: Path) -> bool:
+    """Has the starter, or the shortcut for starting with Windows, taken the Python from before the update, and does the new one not start?"""
+    name = current_programs(base)
+    if not name or (base / PROGRAMS).resolve() not in Path(sys.executable).resolve().parents or (base / PROGRAMS / name).resolve() in Path(sys.executable).resolve().parents:
+        return False
+    try:
+        return subprocess.run([str(python_of(base)), "-c", ""], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60, creationflags=NO_WINDOW).returncode != 0
+    except subprocess.TimeoutExpired:
+        return False  # only slow
+    except OSError:
+        return True
+
+
 def repair(base: Path) -> str | None:
     """At every start, before the rest of the app is loaded: was the PC switched off while an update replaced the files? Then there is a mixture of two versions.
     Everything goes back to the old one, and the update is offered again. If only the last step was missing, it is made up for.
@@ -427,6 +440,9 @@ def repair(base: Path) -> str | None:
         before = loaded()
         with _alone(base):
             s = _state(base)
+            if s.get("step") == found.get("step") != "restoring" and _refused(base):  # without the PC being switched off, wait_and_start() would have noticed it
+                _restore(base)
+                return "restart"
             mixed = s.get("step") == "replacing" or s.get("step") == "restoring" and s.get("back", True)  # up to 1.15.0 it did not say so
             if mixed and _complete(base, s.get("to")):  # “restoring”: somebody has unpacked the new version over the mixture by hand
                 for f in s.get("gone") or []:

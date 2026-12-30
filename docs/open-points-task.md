@@ -237,5 +237,5 @@ Keep this table up to date and push it with every group. State: open, done, gone
 | 73. Old Armory on another port | done | | Tried with two real starts and another program on the first port. On the first port itself nothing changed: on Windows the old one is still ended there, as before, so that a start after unpacking a new version runs it. An Armory up to 1.18.0 does not say which folder it has and is not found |
 | 74. “All quests” waits | done | | Tried without a network and with a list from 1 December: there at once, with the message in “All quests”. After an attempt that did not work the next one is six hours later, as the message says |
 | 75. Form for a bug report | done | | Read as YAML. How it looks on GitHub can only be seen once it is on main |
-| 76. Rare cases of an update | open | | |
+| 76. Rare cases of an update | done | | Simulated at each of 88 steps, with a new Python that Windows refuses: 77 good ends before, 88 now. With one that runs the same as before. The starters were tried with the cmd of Wine and the Python of the package, also in a folder with spaces, brackets and &. On a real Windows: start both starters once |
 | **The end** | open | | |

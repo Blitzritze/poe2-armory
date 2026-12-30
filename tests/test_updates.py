@@ -152,6 +152,22 @@ class Starter(unittest.TestCase):
                 server.set_autostart(True)
             self.assertEqual(run.call_args.kwargs["env"]["ARGS"].split("--no-browser")[1], f' --game-log "{given}"' if given else "")
 
+    def test_the_python_from_before_the_update(self):
+        """Tried with the cmd of Wine. If the PC was switched off right after an update, nobody was there to go back, and a Python that Windows refuses could not do it either."""
+        for name, exe in (("Start Armory.cmd", "pythonw.exe"), ("Start Armory (console).cmd", "python.exe")):
+            lines = (ROOT / name).read_text(encoding="utf-8").splitlines()
+            part = lines[lines.index(":programs"):]
+            self.assertEqual([z for z in part if not z.startswith("rem ")], [
+                ":programs", "set BEFORE=", f'set "PYTHON=%~dp0_programs\\%PROGRAMS%\\python\\{exe}"',
+                f'for /d %%p in (..\\_programs\\*) do if not "%%~nxp"=="%PROGRAMS%" if exist "%%p\\python\\{exe}" set "BEFORE=%%~fp\\python\\{exe}"',
+                "if not defined BEFORE exit /b", '"%PYTHON%" -c "" 2>nul || set "PYTHON=%BEFORE%"', "exit /b"], name)
+            self.assertEqual(lines[lines.index(":programs") - 2], "exit /b", "it does not run into this part")
+
+    def test_the_starter_is_replaced_while_it_runs(self):
+        """Its window stays open as long as the app runs, and Windows goes on at the same place in the file. Up to 1.18.0 “if errorlevel” was at this one."""
+        text = "\r\n".join((ROOT / "Start Armory (console).cmd").read_text(encoding="utf-8").splitlines())
+        self.assertEqual(text.index("if errorlevel 1 pause\r\nexit /b\r\n"), 307)
+
 
 class AlreadyRunning(unittest.TestCase):
     """An Armory that had to take another port was not found by the next start. Then two of them watched the clipboard."""
@@ -654,6 +670,30 @@ server.handle_request()
         with mock.patch.object(updates, "_put", put), self.assertRaises(SystemExit):
             updates.restore(self.base)
         self.assertEqual((updates.current_programs(self.base), self.content()["_app/server.py"], self.content()["README.md"]), ("p1", "old", "new"))
+
+    def test_switched_off_before_anybody_noticed_that_the_new_python_does_not_start(self):
+        """The starter then takes the one from before the update. It puts everything back, but only if the new one really does not start: the shortcut for starting with Windows also still names the old one."""
+        old = self.base / "_programs/p1/python/pythonw.exe"
+        shutil.copy2(old.with_name("python.exe"), old)
+        fresh = self.dir / "fresh"
+        shutil.copytree(self.base, fresh)
+        for step in ("replaced", "starting", "replacing", "done"):
+            for starts in (False, True):
+                with self.subTest(step, starts=starts):
+                    shutil.rmtree(self.base)
+                    shutil.copytree(fresh, self.base)
+                    before = self.content()
+                    updates.put_in_place(self.base, updates.unpack(self.package({**self.NEW, "_programs/p2/python/pythonw.exe": "#!/bin/sh\n"}, "p2"), self.base / updates.WORK / "new"))
+                    updates._state(self.base, step=step, since=updates.time.time())
+                    installed = self.content()
+                    with mock.patch.object(updates, "VERSION", "1.1.0"), mock.patch.object(updates.sys, "executable", str(old)), \
+                         mock.patch.object(updates.subprocess, "run", **{"return_value": mock.Mock(returncode=0)} if starts else {"side_effect": PermissionError(5, "blocked")}):
+                        again = updates.repair(self.base)
+                    now = {k: v for k, v in self.content().items() if not k.startswith("_programs/p2/")}
+                    if starts or step == "done":  # it has run before, so this is no reason to go back
+                        self.assertEqual((again, self.content()), (None, installed))
+                    else:
+                        self.assertEqual((again, now, updates.current_programs(self.base), updates.failed(self.base)), ("restart", before, "p1", "1.1.0"))
 
     def test_a_file_is_in_use_when_the_old_version_comes_back(self):
         """The small program was the only one that could bring the app back, and it ended with an error."""
