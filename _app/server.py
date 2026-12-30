@@ -1484,6 +1484,7 @@ def read_searches() -> list[dict]:
     return read_json(C.searches, {"strings": []}).get("strings", [])
 
 
+SEARCH_NAME = 80  # characters, as in the fields of the page
 SEARCH_STORED = 5000  # characters of a stored search string. More than search_builder.LIMIT do not fit into the field of the game: the page says so, half a string would find something else
 SEARCH_PARTS = 100  # at most so many conditions in one search, and modifiers in one of them. A string for the game never has more
 
@@ -1520,7 +1521,7 @@ def ai_search(wish: str, adapt: str | None = None, waystones: bool = False) -> d
     s = str(d.get("string") or "").strip()
     if not s:
         raise RuntimeError("The AI did not deliver a search string.")
-    entry = {"id": secrets.token_hex(4), "name": str(d.get("name") or wish)[:80], "string": s[:SEARCH_STORED],
+    entry = {"id": secrets.token_hex(4), "name": shortened(d.get("name") or wish, SEARCH_NAME), "string": s[:SEARCH_STORED],
              "source": "AI", "explanation": shortened(d.get("explanation"), 300), "wish": wish, "created": now(), "game": code}
     with storing(f"**{entry['name']}**\n\n`{s}`\n\n{entry['explanation']}"), LOCK:
         everything = read_searches()
@@ -7618,12 +7619,13 @@ class Handler(BaseHTTPRequestHandler):
             if u == "/api/searches":
                 with LOCK:
                     everything = read_searches()
-                    if d.get("action") == "new" and str(d.get("string") or "").strip():
-                        everything.insert(0, {"id": secrets.token_hex(4), "name": str(d.get("name") or "Own search")[:80],
+                    old = next((s for s in everything if s["id"] == d.get("id")), None) if d.get("action") == "change" else None
+                    if d.get("action") in ("new", "change") and not old and str(d.get("string") or "").strip():  # also one that another window has deleted meanwhile
+                        everything.insert(0, {"id": secrets.token_hex(4), "name": shortened(d.get("name") or "Own search", SEARCH_NAME),
                                               "string": str(d["string"]).strip()[:SEARCH_STORED], "source": "your own", "explanation": "",
                                               "created": now(), "game": language_of_game(), **({"choice": search_choice(d["choice"])} if d.get("choice") else {})})
-                    elif d.get("action") == "change" and (old := next((s for s in everything if s["id"] == d.get("id")), None)) and str(d.get("string") or "").strip():
-                        old.update(name=str(d.get("name") or old["name"])[:80], string=str(d["string"]).strip()[:SEARCH_STORED], game=language_of_game(), choice=search_choice(d.get("choice")))
+                    elif old and str(d.get("string") or "").strip():
+                        old.update(name=shortened(d.get("name") or old["name"], SEARCH_NAME), string=str(d["string"]).strip()[:SEARCH_STORED], game=language_of_game(), choice=search_choice(d.get("choice")))
                     elif d.get("action") == "delete":
                         everything = [s for s in everything if s["id"] != d.get("id")]
                     else:

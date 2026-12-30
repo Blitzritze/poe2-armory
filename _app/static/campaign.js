@@ -224,9 +224,12 @@ $('#search-ai').addEventListener('click', async e => {
 $('#search-wish').addEventListener('keydown', e => { if (e.key === 'Enter') $('#search-ai').click(); });
 $('#search-add').addEventListener('click', async () => {
   const string = $('#search-string').value.trim();
-  if (!string) return;
+  if (!string) return $('#search-string').focus();
   try { await keepSearches(api('/api/searches', { action: 'new', name: $('#search-name').value.trim(), string })); } catch (err) { return showMessage(err.message); }
   $('#search-name').value = ''; $('#search-string').value = ''; renderSearches();
+});
+$('#search-extra').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.isComposing && ['search-name', 'search-string'].includes(e.target.id)) $('#search-add').click();
 });
 
 if ($('#tab-campaign').classList.contains('active')) loadCampaign();

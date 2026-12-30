@@ -150,7 +150,7 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
             <div id="search-extra" hidden>
               <div class="search-new" data-ai><input id="search-wish" type="text" placeholder="What are you looking for? E.g. “rings with lightning res and life”">
                 <button id="search-ai" class="button small">Create with AI</button></div>
-              <div class="search-new search-own"><input id="search-name" type="text" placeholder="Name"><input id="search-string" type="text" placeholder='e.g. &quot;Rings&quot; &quot;Lightning Res&quot;'>
+              <div class="search-new search-own"><input id="search-name" type="text" maxlength="80" placeholder="Name"><input id="search-string" type="text" maxlength="5000" placeholder='e.g. &quot;Rings&quot; &quot;Lightning Res&quot;'>
                 <button id="search-add" class="button small" title="Save your own search string">Save</button></div>
             </div>
             <div id="search-message" class="small"></div>

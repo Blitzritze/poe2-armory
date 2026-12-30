@@ -640,6 +640,9 @@ class Server(unittest.TestCase):
             self.assertEqual(mine["string"], long)
             self.assertEqual(post(action="change", id=mine["id"], string=long + ' "d"')["strings"][0]["string"], long + ' "d"')
             self.assertEqual(" ".join(post("search/read", string=f"{long} {long} {long}")["choice"]["rest"]), f"{long} {long} {long}", "also to go on with it")
+            gone = post(action="change", id="deleted", name="Mine again", string='"rings"')["strings"]
+            self.assertEqual([(s["name"], s["string"]) for s in gone], [("Mine again", '"rings"'), ("Mine", long + ' "d"')], "another window has deleted it. It said “Unknown action.” and the search was gone")
+            self.assertEqual(post(action="new", name="n" * 90, string="a")["strings"][0]["name"], "n" * 79 + "…", "the names the app makes up can be longer than the field")
             self.assertEqual((r := server.ai_search("everything"))["new"]["string"], long)
             self.assertEqual(r["length"], len(long))
 

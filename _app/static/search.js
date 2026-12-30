@@ -39,7 +39,7 @@ function drawBuilder() {
     (c.rest.length ? L`<div class="sb-line"><span class="sb-name">Unchanged</span><div>${c.rest.map((t, i) => `<code class="sb-rest">${esc(t)}<button type="button" data-build="rest" data-i="${i}" title="${esc(L('Remove'))}" aria-label="${esc(L('Remove'))}">×</button></code>`).join('')}
       <div class="quiet small">These parts cannot be shown as clicks. They stay as they are.</div></div></div>` : '') +
     L`<div id="sb-result"></div>
-    <div class="search-own sb-paste"><div class="search-new"><input id="sb-paste" type="text" placeholder="Paste a search string to go on with it"><button type="button" class="button small" data-build="read">Read</button></div></div>`;
+    <div class="search-own sb-paste"><div class="search-new"><input id="sb-paste" type="text" maxlength="5000" placeholder="Paste a search string to go on with it"><button type="button" class="button small" data-build="read">Read</button></div></div>`;
   drawHits();
   drawResult();
 }

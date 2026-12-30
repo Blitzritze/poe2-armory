@@ -2508,6 +2508,14 @@ class Search(Page):
             renderSearches(); return (boxes['#search-list'].innerHTML.match(/<div class="note">(.*?)<.div>/) || [])[1] || '';""", *({"search": {"string": "a" * n}} for n in (250, 251)))
         self.assertEqual(shown, ["", "251 of 250 characters. That is too long for the search field. Leave something out or split it into two searches."])
 
+    def test_enter_saves_a_search(self):
+        """It did nothing. While you choose the characters of a word in Japanese, Enter belongs to that."""
+        shown = self.run_page("campaign.js", [], self.LIST + r"""
+            let saved = 0; $('#search-add').click = () => { saved++; };
+            return ['search-name', 'search-string', 'search-wish'].map(id => [['a'], ['Enter'], ['Enter', true]].map(([key, isComposing = false]) => {
+              saved = 0; listener('#search-extra', 'keydown')({ key, isComposing, target: { id } }); return saved; }));""", {})
+        self.assertEqual(shown, [[[0, 1, 0], [0, 1, 0], [0, 0, 0]]])
+
     def test_a_search_that_is_not_saved(self):
         """On a full disk “Save” and “Delete” did nothing, and nobody said why."""
         shown = self.run_page("campaign.js", ["keepSearches", "app.js:justSaved"], self.LIST + r"""
