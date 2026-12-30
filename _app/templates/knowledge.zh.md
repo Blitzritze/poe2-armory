@@ -9,7 +9,7 @@
 - **抗性懲罰**取決於你**目前所在**的章節：章節 1：0，章節 2：−10，章節 3：−20（兩者都已確認）。之後為推測：每章節 −10，終局 −60。上限是 75%。混沌目前沒有懲罰。
 - **1 力量 = +2 生命**（已確認）。每次升級約 +12 生命。
 - **能力值不足：**如果卸下的物品提供力量、敏捷或智慧，其他已裝備的物品可能會無法使用。程式會計算並提出警告。
-- 每個 Charm 都需要一個 Charm 欄位，最多 6 個：腰帶給 1–2 個，Medallion 任務（第 2 章）、Notable Hunter's Talisman（天賦樹或護身符上）、使用中武器的 Rune of Liberation 和身體護甲的 Idol of Maxarius 各 +1。程式會自動計算。
+- 每個 Charm 都需要一個 Charm 欄位，最多 6 個：腰帶給 1–2 個，Medallion 任務（第 2 章）、Notable Hunter's Talisman（天賦樹或護身符上）、Notable Intricate Sigils（Ritualist）、使用中武器的 Rune of Liberation 和身體護甲的 Idol of Maxarius 各 +1。程式會自動計算。
 
 ## 製作規則 1.0
 - 通貨能對物品做什麼、機率多高，由應用程式為每件物品計算。這裡只列出建議。

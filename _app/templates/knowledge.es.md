@@ -9,7 +9,7 @@ Reglas generales; la configuración escribe la sección de la build.
 - **La penalización de resistencias** depende del acto **en el que estás ahora**: Acto 1: 0, Acto 2: −10, Acto 3: −20 (ambas confirmadas). A partir de ahí se supone: −10 por acto, −60 en el endgame. El tope es del 75 %. El caos no tiene penalización por ahora.
 - **1 Fuerza = +2 Vida** (confirmado). Unos +12 de vida por subida de nivel.
 - **Trampa de atributos:** si un objeto que te quitas da Fuerza, Destreza o Inteligencia, otros objetos equipados pueden quedar inutilizables. La app lo calcula y avisa.
-- Cada Charm necesita un espacio de Charm, 6 como máximo: 1 o 2 del cinturón y +1 por cada uno de estos: la misión Medallion (Acto 2), el Notable Hunter's Talisman (en el árbol o en el amuleto), una Rune of Liberation en el arma activa y un Idol of Maxarius en la armadura corporal. La app los cuenta.
+- Cada Charm necesita un espacio de Charm, 6 como máximo: 1 o 2 del cinturón y +1 por cada uno de estos: la misión Medallion (Acto 2), el Notable Hunter's Talisman (en el árbol o en el amuleto), el Notable Intricate Sigils (Ritualist), una Rune of Liberation en el arma activa y un Idol of Maxarius en la armadura corporal. La app los cuenta.
 
 ## Reglas de crafteo 1.0
 - Lo que la moneda puede hacer con un objeto y con qué probabilidad lo calcula la app para cada objeto. Aquí solo están los consejos.

@@ -9,7 +9,7 @@ Règles générales ; la configuration écrit la partie sur le build.
 - **La pénalité aux résistances** dépend de l’acte **où l’on se trouve** : Acte 1 : 0, Acte 2 : −10, Acte 3 : −20 (les deux confirmés). Supposé pour la suite : −10 par acte, −60 en endgame. Le plafond est à 75 %. Le chaos n’a actuellement aucune pénalité.
 - **1 Force = +2 Vie** (confirmé). Environ +12 Vie par niveau.
 - **Piège d’attribut :** si un objet retiré donne de la Force, de la Dextérité ou de l’Intelligence, d’autres objets équipés peuvent devenir inutilisables. L’app le calcule et prévient.
-- Chaque Charm demande un emplacement de Charm, 6 au maximum : 1 ou 2 de la ceinture, et +1 chacun grâce à la quête Medallion (Acte 2), au Notable Hunter's Talisman (dans l’arbre ou sur l’amulette), à une Rune of Liberation dans l’arme active et à un Idol of Maxarius dans l’armure. L’app les compte.
+- Chaque Charm demande un emplacement de Charm, 6 au maximum : 1 ou 2 de la ceinture, et +1 chacun grâce à la quête Medallion (Acte 2), au Notable Hunter's Talisman (dans l’arbre ou sur l’amulette), au Notable Intricate Sigils (Ritualist), à une Rune of Liberation dans l’arme active et à un Idol of Maxarius dans l’armure. L’app les compte.
 
 ## Règles de craft 1.0
 - Ce que la monnaie peut faire d’un objet et avec quelle probabilité, l’appli le calcule pour chaque objet. Il n’y a ici que les conseils.

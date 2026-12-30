@@ -44,6 +44,13 @@ class Knowledge(unittest.TestCase):
         for old, now in OLD.items():
             self.assertEqual(characters.knowledge_shown(f"{old}\r\n- mine\n"), (f"{now}\n" if now else "") + "- mine\n")
 
+    def test_the_first_character(self):
+        """The German file said that its rules come from “the profile so far”, also for the first one."""
+        for code, text in TEXTS.items():
+            self.assertNotRegex(text.splitlines()[2], "(?i)profil", code)
+        self.language("de")
+        self.assertEqual(characters.knowledge_shown("Allgemeine Regeln aus dem bisherigen Profil übernommen; den Build-Abschnitt schreibt die Einrichtung.\n"), "Allgemeine Regeln; den Build-Abschnitt schreibt die Einrichtung.\n")
+
     def test_the_app_knows_what_currency_does(self):
         """These rules are in crafts.py now, a second version in the profile could contradict them. The tips stay, and so does what the player has changed."""
         self.language("en")
