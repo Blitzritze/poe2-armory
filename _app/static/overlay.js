@@ -10,7 +10,7 @@
 
   $('#ov-card-seconds').innerHTML = [4, 6, 8, 12, 20].map(n => `<option value="${n}">${n} s</option>`).join('');
   const show = () => {
-    $('#ov-pin').classList.toggle('on', !!settings.pinned);
+    $('#ov-pin').classList.toggle('on', !!settings.pinned); $('#ov-pin').setAttribute('aria-pressed', !!settings.pinned);
     $('#ov-pin').title = settings.pinned ? L('Pinned: stays open even when you click into the game') : L('Pin: overlay stays open even when you click into the game');
     $('#ov-hotkey').textContent = settings.hotkey.replace('Control', L('Ctrl')).replace('Shift', L('Shift')).replace(/\+/g, ' + ');
     $('#ov-opacity').value = settings.opacity;

@@ -770,6 +770,9 @@ html[data-theme="modern"] .info-box, html[data-theme="modern"] .info-i { --info:
 .dw-colour i { width: 26px; height: 26px; border-radius: 50%; background: linear-gradient(135deg, var(--s1), var(--s2)); box-shadow: 0 0 0 1px #0008; }
 .dw-colour.active { border-color: color-mix(in srgb, var(--s1) 60%, transparent); }
 .dw-colour.active i { box-shadow: 0 0 0 2px #0b0b0e, 0 0 0 4px var(--s1); }
+/* What is chosen also has a mark, colours alone are not enough. Without a sound for screen readers, they have aria-pressed */
+.dw-language[aria-pressed="true"]::before, .dw-theme[aria-pressed="true"] b::before { content: "✓ "; content: "✓ " / ""; }
+.dw-colour i { display: grid; place-items: center; } .dw-colour[aria-pressed="true"] i::before { content: "✓"; content: "✓" / ""; color: #0b0b0e; font: 700 15px/1 system-ui, sans-serif; }
 /* Comparison of flasks and charms: new and lost mods and the effect */
 html[data-theme] .tag.highest, .tag.highest { color: #8fd18f; border-color: #3f6b3f; }
 .tiers b { color: var(--quiet); font-weight: 600; margin-right: 4px; }

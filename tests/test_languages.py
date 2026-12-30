@@ -29,7 +29,7 @@ const own = code === 'en' ? null : { ...read(code === 'de' || reviewed === 'file
 const element = { dataset: {}, textContent: '' }, html = { dataset: {} }, nothing = () => {};
 const window = { LANGUAGE: { code, own, german, choice: code, version: '1.0.0', list: ['en', 'de', 'pt', 'zh'].map(c => ({ code: c, name: c })) }, addEventListener: nothing, dispatchEvent: nothing };
 const page = vm.createContext({ window, document: { documentElement: html, addEventListener: nothing, getElementById: () => element, querySelectorAll: () => [] },
-  localStorage: { getItem: () => null, setItem: nothing }, esc: s => String(s ?? ''), fillUpdateChoice: nothing, Event: class {} });
+  localStorage: { getItem: () => null, setItem: nothing }, esc: s => String(s ?? ''), fillUpdateChoice: nothing, redraw: nothing, Event: class {} });
 for (const f of ['language.js', 'theme.js']) vm.runInContext(fs.readFileSync(`${app}/static/${f}`, 'utf8'), page);
 console.log(JSON.stringify({ lang: html.lang, panel: vm.runInContext('languageChoiceHtml()', page) }));
 """

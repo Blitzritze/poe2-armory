@@ -577,7 +577,7 @@ cv.addEventListener('contextmenu', e => {
 new ResizeObserver(() => draw()).observe(cv);
 
 // ---------- Toolbars ----------
-function segment(sel, attr, value) { $$(sel + ' button').forEach(b => b.classList.toggle('active', b.dataset[attr] === value)); }
+function segment(sel, attr, value) { $$(sel + ' button').forEach(b => { b.classList.toggle('active', b.dataset[attr] === value); b.setAttribute('aria-pressed', b.dataset[attr] === value); }); }
 $('#tree-view').addEventListener('click', e => {
   const b = e.target.closest('[data-view]'); if (!b) return;
   TREE.mode = b.dataset.view; segment('#tree-view', 'view', TREE.mode); searchTree(); draw();

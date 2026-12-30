@@ -177,7 +177,7 @@ const TABS = ['character', 'campaign', 'endgame', 'skills', 'tree', 'stash', 'lo
 const OLD_TABS = { charakter: 'character', kampagne: 'campaign', baum: 'tree', lager: 'stash', beute: 'loot', berater: 'advisor', archiv: 'archive', einrichtung: 'setup' };
 function showTab(t) {
   if (!TABS.includes(t)) t = 'character';
-  $$('#tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+  $$('#tabs button').forEach(b => { b.classList.toggle('active', b.dataset.tab === t); b.setAttribute('aria-current', b.dataset.tab === t ? 'page' : 'false'); });
   $$('.tab').forEach(s => s.classList.toggle('active', s.id === 'tab-' + t));
   tip.style.display = 'none';
   if (t === 'advisor') loadAdvisor();
@@ -397,7 +397,7 @@ function renderInventory() {
   const weapon = S.equip[inSet('weapon')], twoHanded = weapon && TWO_HANDED.includes(weapon.class);
   let h = `<div class="panel-title">${esc(panelWord('Inventory'))}</div>` +
     `<div class="weapon-sets" role="group" aria-label="${esc(L('Weapon set'))}">${Array.from({ length: S.weapon_sets.possible }, (_, i) => i + 1).map(n => `<button type="button" data-set="${n}" ` +
-      `class="${n === weaponSet ? 'active' : ''}${S.weapon_sets.used.includes(n) ? '' : ' unused'}" title="${esc(L`Weapon set ${n}`)}">${'I'.repeat(n)}</button>`).join('')}</div>`;
+      `class="${n === weaponSet ? 'active' : ''}${S.weapon_sets.used.includes(n) ? '' : ' unused'}" aria-pressed="${n === weaponSet}" title="${esc(L`Weapon set ${n}`)}">${'I'.repeat(n)}</button>`).join('')}</div>`;
   for (const [place, [x, y, w, hh]] of Object.entries(INVENTORY.slots)) {
     if (place === 'ring3' && S.ring_slots < 3) continue;  // only one notable gives it
     const slot = inSet(place);
@@ -677,7 +677,7 @@ function stashHtml(t) {
     if (s.kind === 'recess') return `<div class="sslot recess" ${position}></div>`;
     if (s.kind === 'choice') {
       const n = stashAmount(s.item);
-      return `<div class="sslot choice bronze ${n ? 'full' : 'empty'} ${s.item === wombChoice ? 'active' : ''}" ${position} ${named(s.item)} data-choice="1">${iconImg([s.item])}${n ? `<span class="amount">${amountHtml(n)}</span>` : ''}</div>`;
+      return `<div class="sslot choice bronze ${n ? 'full' : 'empty'} ${s.item === wombChoice ? 'active' : ''}" ${position} ${named(s.item)} data-choice="1" aria-pressed="${s.item === wombChoice}">${iconImg([s.item])}${n ? `<span class="amount">${amountHtml(n)}</span>` : ''}</div>`;
     }
     if (s.kind === 'cell') return cell++ < inGrid ? `<div class="sslot full cell" ${position} ${named(wombChoice)}>${iconImg([wombChoice])}</div>` : `<div class="sslot cell" ${position}></div>`;
     if (s.kind === 'reserve') return `<div class="sslot reserve" ${position}></div>`;
@@ -727,9 +727,9 @@ function renderStash() {
   for (const t of LAYOUT.tabs) { const id = t.group || t.id; if (!main.some(h => h.id === id)) main.push({ id, title: t.group || t.title, first: t.id }); }
   const group = active.group || active.id;
   redraw($('#stash-tabs'), main.map(h => `<button class="stab ${TAB_COLOUR[h.id] || 'grey'} ${!stashAsList && group === h.id ? 'active' : ''}" ` +
-    `data-tab="${h.first}">${esc(LS(h.title))}</button>`).join(''));
+    `data-tab="${h.first}" aria-pressed="${!stashAsList && group === h.id}">${esc(LS(h.title))}</button>`).join(''));
   redraw($('#stash-subtabs'), !stashAsList && active.group ? LAYOUT.tabs.filter(t => t.group === active.group)
-    .map(t => `<button class="stab sub ${t.id === active.id ? 'active' : ''}" data-tab="${t.id}">${esc(LS(t.title))}</button>`).join('') : '');
+    .map(t => `<button class="stab sub ${t.id === active.id ? 'active' : ''}" data-tab="${t.id}" aria-pressed="${t.id === active.id}">${esc(LS(t.title))}</button>`).join('') : '');
   if (stashAsList) $('#stash').innerHTML = listHtml(); else drawAgain($('#stash'), stashHtml(active) + looseHtml());
   $('#stash-view').textContent = stashAsList ? L('As stash') : L('As list');
   $('#stash-info').textContent = stashAsList ? L('All items you have. Change the amount directly.')
@@ -802,7 +802,7 @@ $('#question').addEventListener('keydown', e => { if (e.key === 'Enter' && e.ctr
 function renderGoals() {
   const goals = S.goals || [];
   drawAgain($('#goals'), goals.length ? goals.map(z => `<div class="target"><label><input type="checkbox" data-goal="${esc(z.id)}" ${z.done ? 'checked' : ''}>` +
-    L`<span class="${z.done ? 'done' : ''}">${esc(z.text)}</span></label><button class="goal-delete" data-goal-delete="${esc(z.id)}" title="Delete" aria-label="Delete">×</button></div>`).join('')
+    L`<span class="${z.done ? 'done' : ''}">${esc(z.text)}</span></label><button class="goal-delete" data-goal-delete="${esc(z.id)}" title="Delete" aria-label="${esc(L('Delete'))}: ${esc(z.text)}">×</button></div>`).join('')
     : L('<div class="quiet">No goals.</div>'));
 }
 async function goalAction(d) {
@@ -926,9 +926,9 @@ async function loadArchive() {
   let j;
   try { j = await api('/api/archive'); } catch (e) { return showEntries($('#archive-content'), '', notLoaded(e, 'archive')); }
   if (archiveChoice !== 'history' && !j.files.includes(archiveChoice)) archiveChoice = 'history';  // another character does not have this file
-  const button = n => `<button id="file-${esc(n)}" data-file="${esc(n)}" class="${archiveChoice === n ? 'active' : ''}">${esc(archiveName(n))}</button>`;
+  const button = n => `<button id="file-${esc(n)}" data-file="${esc(n)}" class="${archiveChoice === n ? 'active' : ''}" aria-pressed="${archiveChoice === n}">${esc(archiveName(n))}</button>`;
   const fresh = j.files.filter(n => !n.includes('/')), old = j.files.filter(n => n.includes('/'));
-  redraw($('#archive-list'), L`<button id="file-history" data-file="history" class="${archiveChoice === 'history' ? 'active' : ''}">History</button>` +
+  redraw($('#archive-list'), L`<button id="file-history" data-file="history" class="${archiveChoice === 'history' ? 'active' : ''}" aria-pressed="${archiveChoice === 'history'}">History</button>` +
     (fresh.length ? `<div class="archive-day">${L('Items you have archived')}</div>` : '') + fresh.map(button).join('') +
     (old.length ? L`<details class="archive-old" ${stayOpen('archive-old')}><summary>Before the app (${old.length})</summary>${old.map(button).join('')}</details>` : ''));
   await showArchive(archiveChoice);
@@ -946,7 +946,7 @@ function showEntries(box, name, html) {
 }
 async function showArchive(name) {
   archiveChoice = name;
-  $$('#archive-list button').forEach(b => b.classList.toggle('active', b.dataset.file === name));
+  $$('#archive-list button').forEach(b => { b.classList.toggle('active', b.dataset.file === name); b.setAttribute('aria-pressed', b.dataset.file === name); });
   $('#archive-title').textContent = name === 'history' ? L('History') : archiveName(name);
   let j, failed;
   try { j = await api(name === 'history' ? '/api/notes?history=1' : '/api/archive/file?name=' + encodeURIComponent(name)); } catch (e) { failed = e; }

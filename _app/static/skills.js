@@ -57,7 +57,7 @@ function skillRow(x, i) {
       x.recommended.map(e => L`<div class="small"><span class="quiet">Tier ${e.tier}:</span> ${e.supports.map(s => `<span class="sk-recommended-gem${s.has ? ' good' : ''}"><i class="mini-gem">${iconImg([s.name])}</i>${s.has ? '✓ ' : ''}${esc(G(s.name))}${s.yours ? ` <span class="quiet">(${L`you have ${esc(G(s.yours))}`})</span>` : ''}<span data-support="${esc(s.name)}"></span></span>`).join(' ')}</div>`).join('') +
       L('<div class="small quiet">The guide takes priority. Data: poe2db.tw</div></div>') : '') +
     (x.supports.length ? L`<div class="sk-supports"><span class="quiet small">Remove a support:</span> ${x.supports.map(s => `<span class="sk-sup" style="border-color:${GEM_COLOUR[s.colour] || '#666'}">${esc(G(s.name))}` +
-      L`<button title="Remove support" aria-label="Remove support" data-sk="remove_support" data-id="${x.id}" data-name="${esc(s.name)}">×</button></span>`).join('')}</div>` : '') +
+      L`<button title="Remove support" aria-label="${esc(L('Remove support'))}: ${esc(G(s.name))}" data-sk="remove_support" data-id="${x.id}" data-name="${esc(s.name)}">×</button></span>`).join('')}</div>` : '') +
     L`<div class="button-group"><button class="button small" data-sk="target" data-id="${x.id}" title="Gem mode on: the next supports you copy replace those of ${skillOf(x)}">Record supports</button>` +
     (x.weapon ? '' : L`<button class="button small" data-sk="delete" data-id="${x.id}">Remove skill</button>`) + wikiLink(x.name) + '</div></div></details>';
 }

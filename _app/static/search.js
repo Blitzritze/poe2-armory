@@ -35,11 +35,11 @@ function drawBuilder() {
     L`<div class="sb-line"><span class="sb-name">Rarity</span><div>${o.rarities.map(x => chip('rarities', x.name, x.shown, c.rarities.includes(x.name))).join('')}
       <label class="small sb-level">Item level from <input type="number" min="1" max="99" id="sb-level" value="${c.level || ''}"></label></div></div>` +
     L`<div class="sb-line"><span class="sb-name">Modifiers</span><div><div id="sb-rows">${c.rows.map(searchRow).join('')}</div>
-      <input type="search" id="sb-find" autocomplete="off" placeholder="Add a modifier, e.g. movement speed" value="${esc(BUILDER.find)}"><div id="sb-hits"></div></div></div>` +
+      <input type="search" id="sb-find" autocomplete="off" placeholder="Add a modifier, e.g. movement speed" aria-label="Add a modifier, e.g. movement speed" value="${esc(BUILDER.find)}"><div id="sb-hits"></div></div></div>` +
     (c.rest.length ? L`<div class="sb-line"><span class="sb-name">Unchanged</span><div>${c.rest.map((t, i) => `<code class="sb-rest">${esc(t)}<button type="button" data-build="rest" data-i="${i}" title="${esc(L('Remove'))}" aria-label="${esc(L('Remove'))}">×</button></code>`).join('')}
       <div class="quiet small">These parts cannot be shown as clicks. They stay as they are.</div></div></div>` : '') +
     L`<div id="sb-result"></div>
-    <div class="search-own sb-paste"><div class="search-new"><input id="sb-paste" type="text" maxlength="5000" placeholder="Paste a search string to go on with it"><button type="button" class="button small" data-build="read">Read</button></div></div>`;
+    <div class="search-own sb-paste"><div class="search-new"><input id="sb-paste" type="text" maxlength="5000" placeholder="Paste a search string to go on with it" aria-label="Paste a search string to go on with it"><button type="button" class="button small" data-build="read">Read</button></div></div>`;
   drawHits();
   drawResult();
 }
@@ -69,7 +69,7 @@ function drawResult() {
     (r.unclear.length ? L`<div class="note small">Cannot be told apart from another modifier, so left out: ${r.unclear.map(t => esc(modText(t))).join(', ')}</div>` : '') +
     (r.low.length ? L`<div class="note small">No value reaches 1, so the number is left out: ${r.low.map(m => L`${esc(modText(m.text))} (the highest value is ${m.to})`).join(', ')}</div>` : '') +
     (r.also.length ? L`<div class="note small">The game has the same name for these skills, so they are found as well: ${r.also.map(esc).join(', ')}</div>` : '') +
-    L`<div class="button-group"><button type="button" class="button gold small" data-build="copy">Copy</button><input type="text" id="sb-name" maxlength="80" placeholder="Name" value="${esc(BUILDER.name || '')}"><button type="button" class="button small" data-build="save">${BUILDER.id ? L('Save changes') : L('Save')}</button></div>`;
+    L`<div class="button-group"><button type="button" class="button gold small" data-build="copy">Copy</button><input type="text" id="sb-name" maxlength="80" placeholder="Name" aria-label="Name" value="${esc(BUILDER.name || '')}"><button type="button" class="button small" data-build="save">${BUILDER.id ? L('Save changes') : L('Save')}</button></div>`;
 }
 let building = 0;
 async function buildString() {

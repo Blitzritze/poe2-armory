@@ -58,6 +58,7 @@ async function openDialog({ text, yes, no, value }) {
     if (no) d.querySelector('[value="no"]').textContent = no;
     if (!no) d.dataset.stay = '';  // a message: a click next to it does not close it
     input = d.querySelector('input');
+    input?.setAttribute('aria-label', text);
     if (!input) return;
     input.setAttribute('aria-label', text);
     if (typeof value === 'number') input.inputMode = 'numeric';

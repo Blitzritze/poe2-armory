@@ -62,7 +62,7 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
   </div>
   <div class="drag-area" aria-hidden="true"></div>
   <div class="ov-buttons" id="ov-buttons" hidden>
-    <button id="ov-pin" title="Pin: the overlay stays open even when you click into the game">
+    <button id="ov-pin" aria-pressed="false" title="Pin: the overlay stays open even when you click into the game">
       <svg viewBox="0 0 24 24"><path d="M15 3l6 6-3 1-4 4 .5 4.5L13 20l-3.5-3.5L4 22l-.5-.5L9 16l-3.5-3.5L7 11l4.5.5 4-4z"/></svg></button>
     <button id="ov-settings" title="Settings">
       <svg viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 100 7 3.5 3.5 0 000-7zm8.6 4.9l1.9 1.5-2 3.4-2.3-.9a7.6 7.6 0 01-2 1.2L16 21h-4l-.4-2.4a7.6 7.6 0 01-2-1.2l-2.3.9-2-3.4 1.9-1.5a7.7 7.7 0 010-2.4L5.3 9.5l2-3.4 2.3.9a7.6 7.6 0 012-1.2L12 3h4l.4 2.4a7.6 7.6 0 012 1.2l2.3-.9 2 3.4-1.9 1.5a7.7 7.7 0 010 2.4z" transform="translate(-2 0)"/></svg></button>
@@ -148,9 +148,9 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
             <div id="search-help" class="quiet small" hidden>Copy, then paste into the search field of a vendor window or your stash in the game (Ctrl+V). Matching items light up.</div>
             <div id="search-builder" class="search-builder" hidden></div>
             <div id="search-extra" hidden>
-              <div class="search-new" data-ai><input id="search-wish" type="text" placeholder="What are you looking for? E.g. “rings with lightning res and life”">
+              <div class="search-new" data-ai><input id="search-wish" type="text" aria-label="What are you looking for?" placeholder="What are you looking for? E.g. “rings with lightning res and life”">
                 <button id="search-ai" class="button small">Create with AI</button></div>
-              <div class="search-new search-own"><input id="search-name" type="text" maxlength="80" placeholder="Name"><input id="search-string" type="text" maxlength="5000" placeholder='e.g. &quot;Rings&quot; &quot;Lightning Res&quot;'>
+              <div class="search-new search-own"><input id="search-name" type="text" maxlength="80" aria-label="Name" placeholder="Name"><input id="search-string" type="text" maxlength="5000" aria-label="Search string" placeholder='e.g. &quot;Rings&quot; &quot;Lightning Res&quot;'>
                 <button id="search-add" class="button small" title="Save your own search string">Save</button></div>
             </div>
             <div id="search-message" class="small"></div>
@@ -236,7 +236,7 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
         <div class="tree-bar">
           <div class="tree-left">
             <div class="segment" id="tree-view" title="What the tree shows">
-              <button data-view="comparison" class="active">Comparison</button><button data-view="current">Current</button><button data-view="target">Target</button>
+              <button data-view="comparison" class="active" aria-pressed="true">Comparison</button><button data-view="current" aria-pressed="false">Current</button><button data-view="target" aria-pressed="false">Target</button>
             </div>
             <select id="tree-target" class="tree-target-choice" title="Which target tree: the guide has one per act. Automatic = target of your current act, otherwise the final tree."></select>
           </div>
@@ -248,10 +248,10 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
           </div>
           <div class="tree-edit-bar" id="tree-edit-bar" hidden>
             <div class="segment" id="tree-edit" title="Edit: a click allocates the path to the node, a click on an allocated node removes it">
-              <button data-edit="current">Edit current</button><button data-edit="target">Edit target</button>
+              <button data-edit="current" aria-pressed="false">Edit current</button><button data-edit="target" aria-pressed="false">Edit target</button>
             </div>
             <div class="segment" id="tree-kind" title="New points count as …">
-              <button data-kind="main" class="active">Main points</button><button data-kind="set1">Weapon set 1</button><button data-kind="set2">Weapon set 2</button>
+              <button data-kind="main" class="active" aria-pressed="true">Main points</button><button data-kind="set1" aria-pressed="false">Weapon set 1</button><button data-kind="set2" aria-pressed="false">Weapon set 2</button>
             </div>
           </div>
         </div>
@@ -266,7 +266,7 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
         <div id="tree-sum"></div>
         <div id="tree-ask" class="tree-notice" hidden></div>
         <div id="tree-way" class="tree-notice" hidden></div>
-        <div class="segment tree-tabs" id="tree-tabs"><button data-tree-tab="next" class="active">What next?</button><button data-tree-tab="diff">Differences</button><button data-tree-tab="update">Update tree</button></div>
+        <div class="segment tree-tabs" id="tree-tabs"><button data-tree-tab="next" class="active" aria-pressed="true">What next?</button><button data-tree-tab="diff" aria-pressed="false">Differences</button><button data-tree-tab="update" aria-pressed="false">Update tree</button></div>
         <div class="tree-panel" data-panel="next">
           <div class="tree-h"><span>From your guide</span><span id="tree-open"></span></div>
           <div id="tree-next"></div>
@@ -324,7 +324,7 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
     <div class="advisor">
       <div class="window conversation" id="conversation" data-ai>
         <div class="question-box" data-ai>
-          <textarea id="question" rows="3" placeholder="Ask the AI something about your character, e.g. “What should I do before Act 4?” (Ctrl+Enter)"></textarea>
+          <textarea id="question" rows="3" aria-label="Your question" placeholder="Ask the AI something about your character, e.g. “What should I do before Act 4?” (Ctrl+Enter)"></textarea>
           <div class="question-buttons"><button id="question-send" class="button gold">Ask</button>
             <button id="overall-advisor" class="button" title="Without new drops: the AI re-checks everything, i.e. kept items, gear, passive tree, currency and goals">Re-check everything</button>
             <button class="ai-line quiet small" id="ai-line" data-go="settings" title="Change it in the settings"></button></div>
@@ -337,7 +337,7 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
           <div class="char-h-line"><h4 class="char-h">Goals</h4><button class="help-button" data-more="goal-help" aria-expanded="false" title="Explanation" aria-label="Explanation">?</button></div>
           <div id="goal-help" class="quiet small" hidden><span data-ai>The AI gets your open goals with every question. Completed ones go to the history.</span><span data-no-ai>What you still want to do. Completed goals go to the history.</span></div>
           <div id="goals" class="goals"></div>
-          <div class="goal-new"><input id="goal-text" type="text" placeholder="New goal, e.g. “get a Topaz Charm”">
+          <div class="goal-new"><input id="goal-text" type="text" aria-label="New goal" placeholder="New goal, e.g. “get a Topaz Charm”">
             <button class="button small" id="goal-add">Add</button></div>
       </div>
       <details class="window char-fold" data-ai><summary>What the AI knows about you</summary><div id="knowledge" class="md"></div></details>

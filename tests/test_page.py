@@ -1253,7 +1253,7 @@ class OverlayPanel(Page):
     """The settings of the overlay (overlay.js) with a stand-in for its program and for the page."""
     WORLD = r"""
         const hears = on => ({ addEventListener: (what, f) => { (on[what] ??= new Set()).add(f); }, removeEventListener: (what, f) => { on[what]?.delete(f); } });
-        const box = () => { const on = {}, classes = new Set(); return { on, classes, innerHTML: '', textContent: '', ...hears(on),
+        const box = () => { const on = {}, classes = new Set(); return { on, classes, innerHTML: '', textContent: '', setAttribute() {}, ...hears(on),
           classList: { toggle: (c, yes) => (yes ? classes.add(c) : classes.delete(c)), add: c => classes.add(c), remove: c => classes.delete(c), contains: c => classes.has(c) } }; };
         const boxes = {}, $ = s => boxes[s] ??= box(), $$ = () => [], page = {}, { addEventListener, removeEventListener } = hears(page), click = s => $(s).on.click?.forEach(f => f());
         const L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), esc = String, poll = () => {}, showTab = () => {}, wait = () => new Promise(done => setTimeout(done, 5));
@@ -1896,6 +1896,31 @@ class OneItem(Page):
             return {question};""", ["en", 1], ["en", 3], ["de", 1], ["de", 3], ["pt", 1], ["pt", 3], ["ja", 1])
         self.assertEqual(shown, ["Move 1 item to the archive?", "Move 3 items to the archive?", "1 Item ins Archiv verschieben?", "3 Items ins Archiv verschieben?",
                                  "Arquivar 1 item?", "Arquivar 3 itens?", "1個のアイテムをアーカイブに移しますか？"])
+
+
+class ForScreenReaders(Page):
+    TAG = r'<(%s)\b((?:\$\{(?:[^{}`]|`[^`]*`|\{[^{}]*\})*\}|"[^"]*"|\'[^\']*\'|[^>"\'$]|\$)*)>'
+    FILES = [*sorted(STATIC.glob("*.js")), STATIC / "index.html"]
+
+    def test_every_field_has_a_name(self):
+        """Without a label a screen reader only says “edit field”. The grey example in it is gone as soon as something is typed."""
+        nameless = []
+        for p in self.FILES:
+            code = p.read_text(encoding="utf-8")
+            for m in re.finditer(self.TAG % "input|select|textarea", code):
+                before = code[max(0, m.start() - 400):m.start()]
+                named = re.search(r'aria-label|\btitle="|\bhidden\b', m[2]) or before.rfind("<label") > before.rfind("</label>")
+                if not named and not (p.name, m[1]) == ("dialog.js", "input") and "${box}" not in code[m.end():m.end() + 200]:
+                    nameless.append((p.name, m[0][:120]))
+        self.assertEqual(nameless, [])
+        self.assertIn("input?.setAttribute('aria-label', text);", (STATIC / "dialog.js").read_text(encoding="utf-8"))
+
+    def test_what_is_chosen_is_not_only_a_colour(self):
+        marked = [(p.name, m[0][:120]) for p in self.FILES for m in re.finditer(self.TAG % "button", p.read_text(encoding="utf-8")) if re.search(r"'active'|class=\"active\"", m[2]) and not re.search("aria-(pressed|current)=", m[2])]
+        self.assertEqual(marked, [])
+        css = (STATIC / "style.css").read_text(encoding="utf-8")
+        for box in (".dw-language", ".dw-theme", ".dw-colour"):
+            self.assertRegex(css, re.escape(box) + r'\[aria-pressed="true"\][^{}]*::before \{ content: "✓')
 
 
 class Dates(Page):

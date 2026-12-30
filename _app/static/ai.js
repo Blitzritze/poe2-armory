@@ -94,7 +94,7 @@ function aiOllama(a) {
     const missing = o.recommended.filter(e => !l.some(m => m.id === e.id));
     if (missing.length) h += L('<div class="quiet" style="margin-top:6px">Download:</div>') + missing.map(e =>
       `<div class="ai-row"><button class="button small" data-ai="pull_ollama" data-model="${esc(e.id)}">${esc(e.id)}</button><span class="quiet">${esc(e.size)}, ${esc(LS(e.info))}</span></div>`).join('');
-    h += L`<div class="ai-row"><input id="ai-ollama-name" ${aiTyped('ai-ollama-name')} placeholder="another model, e.g. gemma4:e4b" spellcheck="false"><button class="button small" data-ai="pull_ollama">Download</button></div>` + `<div class="ai-row">${aiModelsButton()}</div>`;
+    h += L`<div class="ai-row"><input id="ai-ollama-name" ${aiTyped('ai-ollama-name')} placeholder="another model, e.g. gemma4:e4b" aria-label="another model, e.g. gemma4:e4b" spellcheck="false"><button class="button small" data-ai="pull_ollama">Download</button></div>` + `<div class="ai-row">${aiModelsButton()}</div>`;
   }
   return h;
 }

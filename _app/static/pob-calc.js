@@ -123,7 +123,7 @@ function renderPobCalc(p) {
   if (!p.on) r = L`<details class="more" ${box.querySelector('details')?.open ? 'open' : ''}><summary>Optional: damage numbers with Path of Building 2</summary>${intro}${toggle}</details>`;
   else if (!p.found) {
     r = intro + toggle + infoBox([L('<b>Path of Building 2 was not found.</b> If you use the version without an installer, enter its folder.')]) +
-      L`<div class="search-new"><input id="pob-folder" type="text" spellcheck="false" value="${esc(p.folder)}" placeholder="Folder with “Path of Building-PoE2.exe”"><button class="button small" data-pob="folder">Save</button></div>`;
+      L`<div class="search-new"><input id="pob-folder" type="text" spellcheck="false" value="${esc(p.folder)}" placeholder="Folder with “Path of Building-PoE2.exe”" aria-label="Folder with “Path of Building-PoE2.exe”"><button class="button small" data-pob="folder">Save</button></div>`;
   } else {
     const known = Object.values(p.hits || {}).filter(x => x != null), least = known.length ? Math.min(...known) : null, limit = v => (v == null ? L('immune') : fmt(v));
     const hits = p.ok ? Object.entries(p.hits).map(([k, v]) => `<div class="value-tile"><span class="value-label${k === 'physical' ? '' : ` e-${k}`}">${k === 'physical' ? L('Physical') : ELEM[k]}</span><b class="${v === least ? 'pob-least' : ''}">${limit(v)}</b>` +

@@ -56,8 +56,8 @@ function languageChoiceHtml() {
   const s = window.LANGUAGE;
   if (!s || s.list.length < 2) return '';
   return L`<div class="dw-title">Language</div><div class="dw-languages">
-    <button class="dw-language ${s.choice === 'auto' ? 'active' : ''}" data-language="auto" title="The app uses the language of your game. If it is not available in that language yet, it is in English.">Automatic (as in the game)</button>${s.list.map(x =>
-    `<button class="dw-language ${x.code === s.choice ? 'active' : ''}" data-language="${esc(x.code)}" lang="${esc(Language.tag(x.code))}">${esc(x.name)}</button>`).join('')}</div>` + gameLanguageNoteHtml(s) + translationNoteHtml(s.own);
+    <button class="dw-language ${s.choice === 'auto' ? 'active' : ''}" data-language="auto" aria-pressed="${s.choice === 'auto'}" title="The app uses the language of your game. If it is not available in that language yet, it is in English.">Automatic (as in the game)</button>${s.list.map(x =>
+    `<button class="dw-language ${x.code === s.choice ? 'active' : ''}" data-language="${esc(x.code)}" lang="${esc(Language.tag(x.code))}" aria-pressed="${x.code === s.choice}">${esc(x.name)}</button>`).join('')}</div>` + gameLanguageNoteHtml(s) + translationNoteHtml(s.own);
 }
 
 function designChoiceHtml() {
@@ -65,14 +65,14 @@ function designChoiceHtml() {
   return L`<div class="design-choice">
     <div class="dw-title">Design</div>
     <div class="dw-themes">
-      <button class="dw-theme ${!modern ? 'active' : ''}" data-dw-theme="classic">
+      <button class="dw-theme ${!modern ? 'active' : ''}" data-dw-theme="classic" aria-pressed="${!modern}">
         <span class="dw-preview dw-classic"><i></i><i></i><i></i></span><b>Classic</b><small>inspired by the game</small></button>
-      <button class="dw-theme ${modern ? 'active' : ''}" data-dw-theme="modern">
+      <button class="dw-theme ${modern ? 'active' : ''}" data-dw-theme="modern" aria-pressed="${modern}">
         <span class="dw-preview dw-modern"><i></i><i></i><i></i></span><b>Modern</b><small>clean, with an accent colour</small></button>
     </div>
     <div class="dw-title">Accent colour${modern ? '' : L(' <span>· in the modern design</span>')}</div>
     <div class="dw-palettes ${modern ? '' : 'off'}">${DESIGN_PALETTES.map(p =>
-      `<button class="dw-colour ${p.id === d.palette ? 'active' : ''}" data-dw-palette="${p.id}" title="${esc(p.name)}" style="--s1:${p.a};--s2:${p.b}"><i></i><span>${p.name}</span></button>`).join('')}
+      `<button class="dw-colour ${p.id === d.palette ? 'active' : ''}" data-dw-palette="${p.id}" aria-pressed="${p.id === d.palette}" title="${esc(p.name)}" style="--s1:${p.a};--s2:${p.b}"><i></i><span>${p.name}</span></button>`).join('')}
     </div>
     ${languageChoiceHtml()}
   </div>`;
