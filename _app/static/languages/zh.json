@@ -2153,6 +2153,7 @@
     "Game data checked ({0}): {1} pages, {2} changes, sample {3}/{4}": "已檢查遊戲資料（{0}）：{1} 頁，{2} 項變更，抽樣 {3}/{4}",
     "Game data not updated ({0}): {1}": "未能更新遊戲資料（{0}）：{1}",
     "Backup: {0}": "備份：{0}",
+    "{0}: entries without a value are left out: {1}": "{0}：已略過沒有值的項目：{1}",
     "Backup failed: {0}": "備份失敗：{0}",
     "{0} could not be restored, the old content is in {1}: {2}": "無法還原 {0}，原本的內容在 {1}：{2}",
     "Image for {0} not loaded: {1}": "未能載入 {0} 的圖片：{1}",

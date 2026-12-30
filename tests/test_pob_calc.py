@@ -1079,6 +1079,43 @@ class WithApp(unittest.TestCase):
 
 
 class App(WithApp):
+    def test_an_entry_without_a_value(self):
+        """Only somebody who changes the files by hand can write one. Every page ended with an error until it was gone again."""
+        server.pob_action({"action": "on", "on": True})
+        self.assertTrue(self.finished()["ok"])
+        c = server.read_char()
+        c["sync"].update(gear_at_sync={"es": 1, "mana": 1, "spirit": 1, "armour": 1, "evasion": 1}, quest_at_sync={"life": 0, "spirit": 0, "str": 0, "dex": 0, "int": 0})
+        c["enchants_then"] = {"time": c["sync"]["time"], "gave": {"fire": 1}}
+        server.write_json(server.C.character, c)
+
+        def paths(x, before=()):
+            for k, v in x.items() if isinstance(x, dict) else enumerate(x[:3]):
+                yield *before, k
+                if isinstance(v, (dict, list)):
+                    yield from paths(v, (*before, k))
+        for file in (server.C.character, server.C.at_sync):
+            whole = file.read_text(encoding="utf-8")
+            for path in paths(json.loads(whole)):
+                with self.subTest(file=file.name, path=path), mock.patch.object(server.translation, "report") as log, mock.patch.object(server, "GAPS", set()):
+                    data = x = json.loads(whole)
+                    for k in path[:-1]:
+                        x = x[k]
+                    x[path[-1]] = None
+                    server.write_json(file, data)
+                    server.state()
+                    server.pob_status()
+                    if path[:1] in (("quests",), ("base_attributes",), ("other_resi",)) and path[-1] not in ("resi", "reward", "area", "done", "from_guide", "pick", "options", "done_at", "guide", "attributes"):
+                        self.assertIn(f"{path[0]}", log.call_args[0][0])
+                        n = log.call_count
+                        server.state()
+                        self.assertEqual((log.call_count, "without a value" in log.call_args[0][0]), (n, True), "once is enough")
+            server.write(file, whole)
+        c["quests"][0].update(act=None, name=None, done=True)
+        server.write_json(server.C.character, c)
+        first = json.loads(server.C.character.read_text(encoding="utf-8"))["quests"][0]["id"]
+        q = server.read_char()["quests"][0]
+        self.assertEqual((q["id"], q["done"], q["act"], bool(q["name"])), (first, True, 1, True), "nothing of a known quest gets lost")
+
     def test_the_hits_of_the_set_with_the_weapons(self):
         """With weapons only in the second set every comparison starts from its numbers, so the page has to show them as well."""
         real = self.process.ask

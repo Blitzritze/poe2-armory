@@ -2153,6 +2153,7 @@
     "Game data checked ({0}): {1} pages, {2} changes, sample {3}/{4}": "게임 데이터 확인({0}): {1}페이지, 변경 {2}건, 표본 {3}/{4}",
     "Game data not updated ({0}): {1}": "게임 데이터를 업데이트하지 못함({0}): {1}",
     "Backup: {0}": "백업: {0}",
+    "{0}: entries without a value are left out: {1}": "{0}: 값이 없는 항목은 제외됩니다: {1}",
     "Backup failed: {0}": "백업 실패: {0}",
     "{0} could not be restored, the old content is in {1}: {2}": "{0} 파일을 복원하지 못했습니다. 이전 내용은 {1}에 있습니다: {2}",
     "Image for {0} not loaded: {1}": "{0} 이미지를 불러오지 못함: {1}",

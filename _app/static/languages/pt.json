@@ -2154,6 +2154,7 @@
     "Game data checked ({0}): {1} pages, {2} changes, sample {3}/{4}": "Dados do jogo conferidos ({0}): {1} páginas, {2} mudanças, amostra {3}/{4}",
     "Game data not updated ({0}): {1}": "Dados do jogo não atualizados ({0}): {1}",
     "Backup: {0}": "Backup: {0}",
+    "{0}: entries without a value are left out: {1}": "{0}: entradas sem valor são ignoradas: {1}",
     "Backup failed: {0}": "Falha no backup: {0}",
     "{0} could not be restored, the old content is in {1}: {2}": "Não foi possível restaurar {0}, o conteúdo antigo está em {1}: {2}",
     "Image for {0} not loaded: {1}": "Imagem de {0} não carregada: {1}",

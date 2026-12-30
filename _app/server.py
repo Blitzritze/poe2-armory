@@ -2088,7 +2088,47 @@ def read_goals() -> dict:
 
 
 def read_char() -> dict:
-    return read_json(C.character, {"name": C.dir.name, "level": 1, "act": 1, "base_attributes": {}})
+    return without_gaps(read_json(C.character, {"name": C.dir.name, "level": 1, "act": 1, "base_attributes": {}}))
+
+
+GAPS: set[tuple[str, ...]] = set()  # already in the log
+
+
+def without_gaps(char: dict) -> dict:
+    """An entry without a value, which only somebody can write who changes the file by hand, counts as not there. Every page would end with an error otherwise."""
+    gone = []
+
+    def clean(d: dict, where: str) -> None:
+        for k in [k for k, v in d.items() if v is None]:
+            d.pop(k)
+            gone.append(f"{where}{k}")
+    clean(char, "")
+    for part in ("base_attributes", "other_resi", "resi_penalty", "enchants_then"):
+        clean(char.get(part) or {}, f"{part}.")
+    clean((char.get("enchants_then") or {}).get("gave") or {}, "enchants_then.gave.")
+    if sync := char.get("sync"):
+        for part in ("gear_at_sync", "quest_at_sync"):
+            clean(sync.get(part) or {}, f"sync.{part}.")
+        if "level" in sync and sync["level"] is None:  # the others can be unknown
+            clean(sync, "sync.")
+    for q in char.get("quests") or []:
+        known = next((r for r in campaign.REWARDS if q and r["id"] == q.get("id")), {})
+        for d in (q or {}, (q or {}).get("resi") or {}, (q or {}).get("attributes") or {}):
+            for k in [k for k in ("act", "name", "life", "spirit", *poeitem.ELEMENTS, *poeitem.ATTRS) if k in d and d[k] is None]:
+                d.pop(k)
+                d.update({k: known[k]} if d is q and k in known else {})
+                gone.append(f"quests.{q.get('id')}.{k}")
+    if any(not q or "id" in q and q["id"] is None for q in char.get("quests") or []):
+        char["quests"] = [q for q in char["quests"] if q and q.get("id") is not None]
+        gone.append("quests")
+    report_gaps(C.character, gone)
+    return char
+
+
+def report_gaps(file: Path, gone: list[str]) -> None:
+    if gone and (str(file), *gone) not in GAPS:
+        GAPS.add((str(file), *gone))
+        translation.report(f"{file.name}: entries without a value are left out: {', '.join(gone)}")
 
 
 def read_stash() -> dict:
@@ -2131,7 +2171,7 @@ def with_enchants(char: dict) -> dict:
     sync = char.get("sync") or {}
     if not sync or sync.get("enchants"):
         return char
-    if (char.get("enchants_then") or {}).get("time") != sync.get("time"):
+    if (before := char.get("enchants_then") or {}).get("time") != sync.get("time") or "gave" not in before:
         then = {"time": sync.get("time"), "gave": from_enchants(gear_at(sync.get("time") or ""))}  # only the last 30 copies are kept
         char = worked_out(char, lambda c: c.update(enchants_then=then))
     gave = char["enchants_then"]["gave"]
@@ -5122,10 +5162,11 @@ def pob_asked() -> pob_calc.Asked | None:
         return None
     c, gear = pob_character(), pob_gear()
     then = read_json(C.at_sync, {})
-    if then.get("time") == c["sync"]["time"]:
+    if then.get("time") == c["sync"]["time"] and then.get("character"):
+        report_gaps(C.at_sync, ["quests"] if None in (then["character"].get("quests") or []) else [])
         there = (read_char().get("sync") or {}).get("unknown_rewards") or ()  # you had these rewards then, even if the app only learned later which ones they are
         known = {q["id"]: q["pick"] for q in c["quests"] if q["id"] in there}
-        then["character"]["quests"] = [{**q, "pick": q.get("pick") or known.get(q["id"])} for q in then["character"].get("quests") or []]
+        then["character"]["quests"] = [{**q, "pick": q.get("pick") or known.get(q["id"])} for q in then["character"].get("quests") or [] if q]
         if c["ascendancy"] and (then["character"].get("ascendancy") or {}).get("id") == c["ascendancy"]["id"]:
             then["character"]["ascendancy"] = c["ascendancy"]  # until 1.12.1 some had another name
         if then != at_sync(c, gear):  # something has changed since the panel was read
