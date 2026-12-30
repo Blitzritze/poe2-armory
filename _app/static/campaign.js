@@ -94,6 +94,7 @@ function renderQuests() {
     if (!list.length) return '';
     const own = new Map((S.char.quests || []).map(q => [q.id, q.done])), done = q => (own.has(q.reward_id) ? own.get(q.reward_id) : ALL_QUESTS.done.includes(q.id));
     return `<details class="act-all" data-all="${act}" ${renderQuests.all.has(act) ? 'open' : ''}><summary>${L`All quests (${list.filter(done).length} of ${list.length})`}</summary>` +
+      (ALL_QUESTS.failed ? `<div class="note small" title="${esc(L`The app tries again every six hours and at the start. Last attempt ${shortTime(ALL_QUESTS.failed.time)}: ${LS(ALL_QUESTS.failed.error)}`)}">${L`poe2db.tw could not be read. The app uses the last loaded data from ${shortTime(ALL_QUESTS.from)}.`}</div>` : '') +
       list.map(q => `<label><input type="checkbox" ${own.has(q.reward_id) ? `data-quest="${esc(q.reward_id)}"` : `data-side="${esc(q.id)}"`} ${done(q) ? 'checked' : ''}><span class="${done(q) ? 'done' : ''}">` +
         `<b>${esc(q.name)}</b> <span class="quest-kind">${q.kind === 'main' ? L('Main quest') : L('Side quest')}</span>` +
         (q.rewards.length ? ` ${q.rewards.map(g => g.map(x => (x.guide ? '★ ' : '') + esc(x.name)).join(' / ')).join(' · ')}` : '') +
@@ -119,6 +120,7 @@ async function loadAllQuests(again) {
   if (loadAllQuests.waits !== mine) return;  // the game runs in another language, so it was asked for again meanwhile
   loadAllQuests.waits = null; ALL_QUESTS = all;
   if (S) renderQuests();
+  if (all?.renewing) setTimeout(() => { if (ALL_QUESTS === all) loadAllQuests(); }, 5000);  // what is there is shown at once, the new list follows
 }
 window.addEventListener('gamelanguage', () => { if (ALL_QUESTS || loadAllQuests.waits) loadAllQuests(true); });
 $('#quests').addEventListener('toggle', e => {

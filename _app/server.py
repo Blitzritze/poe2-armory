@@ -2237,8 +2237,9 @@ def all_quests() -> dict:
     char = read_char()
     for q in char.get("quests", []):  # where the guide only says what you get, the item for it is known as well
         guide += "\n" + next((c["item"] for c in campaign.CHOICES.get(q["id"], ()) if c["key"] == q.get("guide") and "item" in c), "")
-    return {"list": [{**quests.recommended(q, guide), "reward_id": rewards.get((q["english"], q["act"]))} for q in quests.load(language_of_game(), OFFLINE)],
-            "done": char.get("side_quests") or []}
+    found = quests.load(language_of_game(), OFFLINE)
+    return {"list": [{**quests.recommended(q, guide), "reward_id": rewards.get((q["english"], q["act"]))} for q in found["quests"]],
+            "from": found["time"], "renewing": found["renewing"], "failed": found["failed"], "done": char.get("side_quests") or []}
 
 
 def quest_in_game(q: dict) -> dict:

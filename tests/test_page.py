@@ -1561,6 +1561,13 @@ class State(Page):
             })();""", {"order": [0]}, {"changes": True, "order": [0, 1]}, {"changes": True, "order": [1, 0]})
         self.assertEqual(shown, [[1, "en"], [2, "de"], [2, "de"]])
 
+    def test_an_old_quest_list_is_shown_until_the_new_one_is_there(self):
+        shown = self.run_page("campaign.js", ["loadAllQuests"], r"""
+            let ALL_QUESTS = null, S = {}; const out = [], later = [], answers = given.map(renewing => ({ renewing })), renderQuests = () => out.push(ALL_QUESTS.renewing), setTimeout = f => later.push(f);
+            const api = async () => answers.shift();
+            return (async () => { await loadAllQuests(); while (later.length) { later.shift()(); await new Promise(setImmediate); } return [out, answers.length]; })();""", [False, False], [True, True, False, False])
+        self.assertEqual(shown, [[[False], 1], [[True, True, False], 1]])
+
 
 class SmallChanges(Page):
     """The server compares with two decimals, the page shows one: 0.2 → 0.18 charges per second was “0.2 → 0.2 -0”, and “-0” was on the list of what gets worse."""

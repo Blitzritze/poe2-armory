@@ -3,6 +3,7 @@ import shutil
 import sys
 import tempfile
 import threading
+import time
 import unittest
 import urllib.request
 from pathlib import Path
@@ -549,22 +550,45 @@ class AllQuests(unittest.TestCase):
         self.assertEqual(marks("any Big Gem"), [False] * 4)  # nothing to choose
 
     def test_loaded_once(self):
-        old, gamedata.DIR = gamedata.DIR, Path(tempfile.mkdtemp())
-        try:
-            asked = []
+        """The first time somebody has to wait. Later the stored list is there at once: in 14 days the tab waited once more, up to 20 seconds for each page."""
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(gamedata, "DIR", Path(folder)), mock.patch.dict(quests._FAILED, clear=True):
+            asked, go_on = [], threading.Event()
             source = lambda url: asked.append(url) or ENGLISH  # noqa: E731
-            self.assertEqual(quests.load("de", offline=True, source=source), [])
-            first = quests.load("de", source=source)
-            self.assertEqual((len(asked), quests.load("de", source=source) == first, len(asked)), (2, True, 2))
-            gamedata._write("quests-de.json", {**gamedata._read("quests-de.json", {}), "format": 1})  # until 1.15.0 many rewards were missing
+            listed = lambda *a, **k: quests.load(*a, **k)["quests"]  # noqa: E731
 
             def broken(url):
+                asked.append(url)
+                go_on.wait(10)
                 raise OSError("no connection")
-            self.assertEqual([quests.load("de", offline=True, source=source), quests.load("de", source=broken)], [first, first], "better than none")
-            self.assertEqual((quests.load("de", source=source) == first, len(asked)), (True, 4))
-            self.assertEqual(quests.load("fr", source=broken), [])
-        finally:
-            gamedata.DIR = old
+
+            def done():
+                until = time.monotonic() + 10
+                while quests._RENEWING and time.monotonic() < until:
+                    time.sleep(.01)
+            self.assertEqual(listed("de", offline=True, source=source), [])
+            first = listed("de", source=source)
+            self.assertEqual((len(asked), listed("de", source=source) == first, len(asked)), (2, True, 2))
+            for old in ({"format": 1}, {"time": "2020-01-01 10:00:00"}):  # until 1.15.0 many rewards were missing
+                with self.subTest(old):
+                    asked.clear()
+                    go_on.clear()
+                    quests._FAILED.clear()
+                    stored = {**gamedata._read("quests-de.json", {}), **old}
+                    gamedata._write("quests-de.json", stored)
+                    self.assertEqual((listed("de", offline=True, source=source), asked), (first, []))
+                    for _ in range(3):
+                        found = quests.load("de", source=broken)
+                        self.assertEqual((found["quests"], found["renewing"], found["failed"]), (first, True, None), "it does not wait")
+                    go_on.set()
+                    done()
+                    found = quests.load("de", source=source)
+                    self.assertEqual((found["quests"], found["time"], found["renewing"], found["failed"]["error"], len(asked)), (first, stored["time"], False, "no connection", 1), "better than none, and not again at once")
+                    quests._FAILED["de"]["time"] = "2020-01-01 10:00:00"
+                    self.assertTrue(quests.load("de", source=source)["renewing"], "after six hours")
+                    done()
+                    found = quests.load("de", source=source)
+                    self.assertEqual((found["quests"], found["renewing"], found["failed"], found["time"] > "2026", len(asked)), (first, False, None, True, 3))
+            self.assertEqual(listed("fr", source=broken), [])
 
     def test_the_picture_of_a_quest(self):
         """Blackjaw showed the “Burning Heart”, another quest item. poe2db.tw names “The Flame Core” for this quest."""

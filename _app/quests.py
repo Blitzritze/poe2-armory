@@ -7,7 +7,7 @@ from __future__ import annotations
 import re
 import threading
 import urllib.error
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import game_language
 import gamedata
@@ -17,7 +17,10 @@ DAYS = 14       # a patch can add quests
 FORMAT = 2      # of the stored list. A new number loads it again, the old one stays in use until then
 KINDS = {"Normal": "main", "Important": "main", "Optional": "side"}  # the others are no quests of the log
 PICTURES = "rewardbook|rewardspiritdraught|rewardcraftingbench"  # a card names these only with a picture. The others show what kind of thing the reward is
+AGAIN = timedelta(hours=6)  # after an attempt that did not work, like the game data
 _LOCK = threading.Lock()
+_RENEWING: set[str] = set()
+_FAILED: dict[str, dict] = {}  # {language: {"time", "error"}} of the last attempt
 
 
 def _section(page: str, next_one: bool = False) -> str:
@@ -116,21 +119,49 @@ def read(english: str, local: str | None = None) -> list[dict]:
     return sorted(out.values(), key=lambda q: q["act"])  # stable: the order of the page within an act
 
 
-def load(code: str, offline: bool = False, source=game_language._fetch) -> list[dict]:
-    """code: language of the game. Without a connection the stored list stays in use."""
+def _get(code: str, source) -> dict:
+    english = source(f"{game_language.DB_URL}us/{PAGE}")
+    local = source(f"{game_language.DB_URL}{game_language.LANGUAGES[code]['db']}/{PAGE}") if code in game_language.LANGUAGES else None
+    return {"format": FORMAT, "time": datetime.now().strftime(gamedata.TIME_FORMAT), "quests": read(english, local)}
+
+
+def _renew(code: str, source) -> None:
+    new = None
+    try:
+        new = _get(code, source)
+        error = ""
+    except Exception as e:  # noqa: BLE001 - the stored list stays in use, and the page says so
+        error = f"{e}"
+    with _LOCK:
+        try:
+            if new:
+                gamedata._write(f"quests-{code}.json", new)
+        except OSError as e:
+            error = f"{e}"
+        _FAILED.pop(code, None)
+        if error:
+            _FAILED[code] = {"time": datetime.now().strftime(gamedata.TIME_FORMAT), "error": error}
+        _RENEWING.discard(code)
+
+
+def load(code: str, offline: bool = False, source=game_language._fetch) -> dict:
+    """{"quests", "time": when they were loaded, "renewing", "failed": {"time", "error"} or None}. code: language of the game.
+    Only the first time somebody has to wait for it. Later the stored list is there at once, and an old one is loaded again in the background."""
     with _LOCK:
         d = gamedata._read(f"quests-{code}.json", {})
-        age = (datetime.now() - datetime.strptime(d["time"], gamedata.TIME_FORMAT)).days if d.get("format") == FORMAT else DAYS
-        if offline or age < DAYS:
-            return d.get("quests", [])
-        try:
-            english = source(f"{game_language.DB_URL}us/{PAGE}")
-            local = source(f"{game_language.DB_URL}{game_language.LANGUAGES[code]['db']}/{PAGE}") if code in game_language.LANGUAGES else None
-            quests = read(english, local)
-        except (OSError, ValueError, urllib.error.URLError):
-            return d.get("quests", [])
-        gamedata._write(f"quests-{code}.json", {"format": FORMAT, "time": datetime.now().strftime(gamedata.TIME_FORMAT), "quests": quests})
-        return quests
+        old = d.get("format") != FORMAT or (datetime.now() - datetime.strptime(d["time"], gamedata.TIME_FORMAT)).days >= DAYS
+        if old and not offline and not d.get("quests"):
+            try:
+                d = _get(code, source)
+            except (OSError, ValueError, urllib.error.URLError):
+                return {"quests": [], "time": None, "renewing": False, "failed": None}
+            gamedata._write(f"quests-{code}.json", d)
+        elif old and not offline and code not in _RENEWING:
+            last = _FAILED.get(code)
+            if not last or datetime.now() - datetime.strptime(last["time"], gamedata.TIME_FORMAT) >= AGAIN:
+                _RENEWING.add(code)
+                threading.Thread(target=_renew, args=(code, source), daemon=True).start()
+        return {"quests": d.get("quests", []), "time": d.get("time"), "renewing": code in _RENEWING, "failed": _FAILED.get(code)}
 
 
 def recommended(quest: dict, guide: str) -> dict:
