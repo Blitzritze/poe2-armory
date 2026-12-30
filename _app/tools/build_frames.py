@@ -343,19 +343,6 @@ def pillar(f: Surface, x, y0, y1, width) -> None:
         f.ledge(f.rectangle(x - width * b, y - 3, x + width * b, y + 3, 2), 2.2, high, (112, 100, 80), .25)
 
 
-def slab(f: Surface, x0, y0, x1, y1, pointed=0, low=5.5) -> None:
-    """Recessed row. pointed: -1 left, 1 right with an arched end, 2 on both sides."""
-    d = f.rectangle(x0, y0, x1, y1, 3)
-    h = y1 - y0
-    for s, x in ((-1, x0), (1, x1)):
-        if pointed in (s, 2):
-            centre = np.maximum(f.circle(x - s * h * .25, y0 + h * 1.02, h * 1.05), f.circle(x - s * h * .25, y1 - h * 1.02, h * 1.05))
-            d = np.minimum(d, centre)
-    f.deepen(d, low, 1.5)
-    f.colour *= (1 - .6 / (1 + np.exp(np.clip(d * 1.2, -30, 30))))[..., None]
-    f.ledge(d, 1.7, 2.8, BRONZE, .4)
-
-
 def outer_frame(f: Surface) -> None:
     for a, high, colour in ((2, 5, (84, 70, 48)), (8, 2.2, None)):
         f.ledge(f.rectangle(a, a, f.b - a, f.h - a, 4), 2.6 if colour else 1.3, high, colour)

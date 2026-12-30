@@ -154,7 +154,6 @@ function setTree(kind, b, k = targetKey()) {
   if (kind === 'current') TREE.status.current = b; else if (k === 'final') TREE.status.target = b; else (TREE.status.targets ||= {})[k] = b;
 }
 const activeTree = () => TREE.mode === 'target' ? 'target' : 'current';
-const isAllocated = (kind, k) => k === TREE.start || k === TREE.ascStart || !!treeOf(kind).nodes[k];
 // Some passives are only there while others are allocated: the “Paths Not Taken” of an Oracle, and the last one of some groups. What of it is missing in a tree:
 const needed = (k, nodes) => (TREE.K[k].u || []).filter(x => !nodes[x]);
 // Is it there in the tree you are looking at? In the comparison one of the two is enough

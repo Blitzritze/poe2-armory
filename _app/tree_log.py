@@ -247,10 +247,6 @@ class Follower:
     def new(self) -> list[str]:
         return [k for k in self.current["nodes"] if k not in self.before]
 
-    @property
-    def gone(self) -> list[str]:
-        return [k for k in self.before if k not in self.current["nodes"]]
-
     def linked(self, k: str, nodes: dict) -> bool:
         asc = self.K[k].get("a")
         return any(y in nodes or y == self.start or asc and y in self.K and self.K[y]["t"] == "asc-start" and self.K[y].get("a") == asc for y in self.nb.get(k, ()))

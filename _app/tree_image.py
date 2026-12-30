@@ -158,10 +158,6 @@ def colour_at(A, px, py):
     return "violet" if violet else None
 
 
-def is_gold(A, px, py):
-    return colour_at(A, px, py) == "gold"
-
-
 TRACE = .3  # less gold than this on a line can also be something else in the picture
 
 

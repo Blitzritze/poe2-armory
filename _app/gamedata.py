@@ -560,10 +560,6 @@ def enrich(item: dict | None) -> dict | None:
     return item
 
 
-def _b(text: str) -> str:
-    return re.sub(r"(\d)-(\d)", r"\1–\2", text)
-
-
 def tiers_text(item: dict | None) -> str:
     """Mod tiers for the AI. Empty if there is no data."""
     if not item or not page_for(item):
