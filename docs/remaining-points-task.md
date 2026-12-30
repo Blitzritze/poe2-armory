@@ -218,17 +218,17 @@ Keep this table up to date and push it with every group. State: open, done, gone
 | 19. Crimson Copper, Crimson Leather, Crimson Silver | done | `6579f6c` | In neither of the two sources |
 | 20. Two pictures nobody shows | done | `f113bae` | None of 31 releases names them |
 | **B** | | | |
-| 21. A magic flask for an empty slot | open | | |
-| 22. “…% reduced Attribute Requirements” | open | | |
-| 23. “More stats” | open | | |
-| 24. A sign too many | open | | |
-| 25. Two things with one name | open | | |
-| 26. An empty list of modifiers | open | | |
-| 27. The Raven-Touched Shard | open | | |
-| 28. The Omen of Whittling | open | | |
-| 29. One name for two modifiers | open | | |
-| 30. A rune in the crafting list | open | | |
-| 31. Quest rewards | open | | |
+| 21. A magic flask for an empty slot | done | `dabbda9` | Also for gear in an empty slot. A flask or charm that brings a new drawback stays “Mostly better” |
+| 22. “…% reduced Attribute Requirements” | done | `453f520` |  |
+| 23. “More stats” | done | `835d0e7` | Checked with the list of the trade site and poe2db.tw: no number with a range is taken for a fixed one |
+| 24. A sign too many | done | `d6631d7` | The German plus could not be reproduced, poe2db.tw has it in the German text as well. French and Russian were wrong. Only the page of the quivers was compared in all languages |
+| 25. Two things with one name | done | `bbfd102` | Implicit, then armour or damage, then Runic Ward for runeforged bases: 272 of 272 cases in nine languages. Some support gems and two Korean runes cannot be told apart, a message says so |
+| 26. An empty list of modifiers | done | `2ee1d59` | The list of names as well |
+| 27. The Raven-Touched Shard | done | `d706a6a` | poe2db.tw has a list of its own for it. The only one that was missing, compared with Path of Building 2. All pages are loaded once more after the update |
+| 28. The Omen of Whittling | done | `fcce089` | No source says it, so the remark stands there |
+| 29. One name for two modifiers | done | `f93dbd0` | The text decides. Name and text together are unique on all pages |
+| 30. A rune in the crafting list | done | `cf99e12` | Numbers like “per 10 maximum Runic Ward” do not grow, now also in the calculation |
+| 31. Quest rewards | done | `75d1371` | The Goddess of Justice, three Boons and every choice are compared. Points, ascensions, the charm slot and the Reforging Bench are not in the list, the settings say so |
 | **C** | | | |
 | 32. Path of Building 2 replaced during a calculation | open | | |
 | 33. Runeseeker's Call and Mahuxotl's Machination | open | | |
