@@ -228,7 +228,7 @@ Keep this table up to date and push it with every group. State: open, done, gone
 | 51. Amounts from 100 on | done | | Measured with amounts up to 99,999 in every tab of the stash from 380 to 1600 px. The number gets smaller with the slot, and in small slots 12,345 is “12k” |
 | 68. Only with the mouse | done | | Each of these areas is one stop for Tab, the arrow keys, Home and End move in it. Tried with the keyboard only at 380, 900 and 1300 px. The tree itself is still for the mouse, its lists name the points |
 | 69. Keys for the overlay | done | | On Windows with the game: set the hotkey to Space in the Settings of the overlay, it has to be refused. Whoever has such a key already is told once when the overlay opens, and below the key |
-| 70. Browser that stores nothing | open | | |
+| 70. Browser that stores nothing | done | | Tried with a browser whose storage is switched off: design, introduction, setup and the window with an answer work. What is chosen there lasts until the tab is closed |
 | **F** | | | Tests, numbers, push: |
 | 17. Damaged settings | open | | |
 | 59. Quitting inside a map | open | | |

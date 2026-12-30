@@ -106,6 +106,43 @@ class Guide(Page):
         self.assertEqual(shown, [[False, True], [True, True], [True, False]])
 
 
+class NothingStored(Page):
+    """A browser that refuses to store anything (storage.js). The design could not be changed there, and the introduction and the setup did not start."""
+    # given.how: what the browser does when something is stored
+    BROWSER = r"""
+        const refuse = () => { throw new Error('denied'); }, full = { getItem: k => (k === 'old' ? 'from before' : null), setItem: refuse, removeItem() {} };
+        const there = () => { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, x) => m.set(k, x), removeItem: k => m.delete(k) }; };
+        const heard = [], page = (name = '', opener = null) => {
+          const w = { name, opener, StorageEvent: class { constructor(what, d) { Object.assign(this, d); } }, dispatchEvent: e => heard.push([e.key, e.newValue]) };
+          for (const n of ['localStorage', 'sessionStorage']) Object.defineProperty(w, n, { configurable: true, ...(given === 'throws' ? { get: refuse } : { value: { nothing: null, full, works: there() }[given] }) });
+          new Function('window', code)(w);
+          return w;
+        };
+    """
+
+    def test_what_it_keeps(self):
+        shown = self.run_page("storage.js", [], self.BROWSER + r"""
+            const a = page(), s = a.sessionStorage;
+            s.setItem('step', 4); a.localStorage.setItem('design', 'classic'); s.setItem('gone', 'x'); s.removeItem('gone');
+            const again = page(a.name);  // the page is loaded again
+            return [s.getItem('step'), s.getItem('gone'), s.getItem('never'), again.localStorage.getItem('design'), again.sessionStorage.getItem('step'), a.localStorage.getItem('old'), !!a.armoryKept];""",
+                              "throws", "nothing", "full", "works")
+        self.assertEqual(shown, [["4", None, None, "classic", "4", None, True]] * 2 + [["4", None, None, "classic", "4", "from before", True], [4, None, None, None, None, None, False]])
+
+    def test_a_window_of_its_own(self):
+        """The answer of the AI in its own window comes from there, and changes when it changes in the page."""
+        shown = self.run_page("storage.js", [], self.BROWSER + r"""
+            const a = page(); a.localStorage.setItem('answer', 'one');
+            const b = page('armory-answer', a), first = b.localStorage.getItem('answer');
+            a.localStorage.setItem('answer', 'two'); a.localStorage.setItem('answer', 'two');
+            return [first, b.localStorage.getItem('answer'), heard, b.name];""", "throws")
+        self.assertEqual(shown, [["one", "two", [["answer", "two"]], "armory-answer"]], "its name stays, otherwise the next answer opens a second window")
+
+    def test_every_page_has_it_first(self):
+        for p in STATIC.glob("*.html"):
+            self.assertRegex(p.read_text(encoding="utf-8").split("<script", 1)[1], r'^ src="/static/storage\.js"></script>', p.name)
+
+
 class Amounts(Page):
     def test_a_long_amount_has_a_short_form(self):
         """From 100 on they covered the next slot in narrow windows. The short form never says more than there is."""
