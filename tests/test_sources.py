@@ -370,6 +370,19 @@ class Patches(Folder):
         s = server.patch_status()
         self.assertEqual((s["latest"], [n["name"] for n in s["new"]], s["coming"], server.patch_key()), ("1.0.1", ["1.0.1"], None, "1.0.1"))
 
+    def test_the_ai_knows_your_skills(self):
+        """It evaluated the notes without them. Of very long notes it only got the lines about the build, so a change of your support was missing."""
+        server.write_json(server.C.skills, {"skills": [{"name": "Entangle", "supports": [{"name": "Heft II"}, {"name": "Rapid Casting I"}]}, {"name": "Attrition", "supports": []}]})
+        self.look("1.0.0b", 0)
+        lines = ["Something else entirely."] * 2000 + ["Heft now has a lower multiplier.", "Attrition no longer builds up.", "Zenith was renamed."]
+        sent = []
+        with mock.patch.object(server, "patch_notes", lambda n: "\n".join(lines)), mock.patch.object(server, "ask_ai", lambda prompt, **k: sent.append(prompt) or {"answer": "# Patch status\n- x"}):
+            server.evaluate_patch()
+        self.assertIn("\n- Entangle: Heft II, Rapid Casting I\n- Attrition\n", sent[0])
+        notes = sent[0].partition("# New patch notes\n")[2].partition("# Task")[0]
+        self.assertIn("Heft now has a lower multiplier.\nAttrition no longer builds up.\n", notes)
+        self.assertNotIn("Something else", notes)
+
     def test_evaluated_too_early(self):
         """1.14.2 did that. The newest patch is still the one the game has."""
         s = self.look("1.0.1", 0)

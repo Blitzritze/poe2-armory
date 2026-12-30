@@ -210,7 +210,7 @@ Keep this table up to date and push it with every group. State: open, done, gone
 | 61. Goals in every question | done | | In all three, with a test for every question. With the demo character that is 246 characters more |
 | 64. List of models | done | | Kept in the folder of the keys, on this PC only, and forgotten with another key, address or sign-in. “Load models” is now there for Claude, the other subscriptions and Ollama too. Ollama runs on this PC and is asked with every page as before, because models can be loaded without the app |
 | 65. Six questions at once | done | | The line is in the app and not in the browser: a question is taken at once, the page asks once a second for all of them. Six at once with a stand-in for the AI: the page answers in 0.1 s, all six answers in the history after closing the page. The character cannot be changed until the last one is answered, as before with one |
-| 66. Patch notes and your skills | open | | |
+| 66. Patch notes and your skills | done | | Your skills, also those of weapon and items, with their supports: 227 characters more. In very long notes the lines about them are kept as well. A real answer went through each of them (Ravenous Swarm and Accelerated Growth were found) |
 | 67. Verdict as a fixed last line | open | | |
 | **D** | | | Tests, numbers, push: |
 | 16. Attributes in build files | open | | |

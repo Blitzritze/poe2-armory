@@ -2727,13 +2727,23 @@ PATCH_WORDS_GENERAL = (r"rune|essence|desecrat|bone|sanguar|crimson|forgemark|re
                        r"exposure|critical|spirit|quality|artificer|jeweller|campaign|\bact\b")
 
 
+def skills_with_supports() -> dict[str, list[str]]:
+    """Your skills, also those of the weapon and the other items, with their supports."""
+    out: dict[str, list[str]] = {}
+    for g in gem_groups(read_skills()):
+        if g.get("name"):
+            out.setdefault(g["name"], []).extend(x["name"] for x in g.get("supports", []) if x.get("name"))
+    return out
+
+
 def patch_words() -> re.Pattern:
-    """Filter for very long patch notes: general terms plus the class, weapons and keywords of the build."""
+    """Filter for very long patch notes: general terms plus the class, weapons and keywords of the build, your skills and supports."""
     char = read_char()
     b = char.get("build") or {}
     own = list(b.get("keywords", [])) + list(char.get("relevant_weapons", []))
     cl, asc = tree.find_class(char.get("class", "")) if (tree.DIR / "compact.json").exists() else (None, None)
     own += [x["name"] for x in (cl, asc) if x]
+    own += [re.sub(r" [IVX]+$", "", n) for skill, supports in skills_with_supports().items() for n in (skill, *supports)]
     return re.compile("|".join([PATCH_WORDS_GENERAL] + [re.escape(w.lower()) for w in own if str(w).strip()]), re.I)
 
 
@@ -2833,11 +2843,14 @@ def evaluate_patch() -> dict:
         "# Task\nUpdate patch-status.md with the new patch notes. Rules:\n"
         f"- First line after the heading: **{w('Status')}: <latest version including the hotfix>** and one sentence about what was evaluated.\n"
         f"- Keep the sections: '{w('For the build')} ({build_name()})', 'Items & Crafting', '{w('Other')}'.\n"
+        f"- Changes of the skills and supports of the player belong into the section '{w('For the build')}'.\n"
         "- Every change with its version in brackets. Nerfs that weaken or break the build with ⚠ at the start of the line.\n"
         "- Correct or remove outdated entries. Do not make anything up, only what is in the notes.\n"
         f"- At most about 70 lines, {translation.name()}, concise. Translate earlier entries and headings in other languages."
     )
+    gems = "\n".join(f"- {skill}{': ' + ', '.join(dict.fromkeys(supports)) if supports else ''}" for skill, supports in skills_with_supports().items())
     prompt = (f"# Patch status so far\n{read(C.patch_md)}\n\n# Build and rules\n{knowledge_for_ai()}\n\n"
+              f"# Skills of the player: their supports\n{gems or 'not recorded yet'}\n\n"
               f"# New patch notes\n" + "\n\n".join(texts) + "\n\n" + instruction)
     r = ask_ai(prompt, system=system_patch(), timeout=600)
     new_md = r["answer"].strip()
