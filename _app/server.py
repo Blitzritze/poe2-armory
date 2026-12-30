@@ -2925,7 +2925,8 @@ def take_item(item: dict, text: str) -> None:
         else:
             vendor = new_drop(text)
             try:
-                gamedata.remember_conflict(item)
+                if gamedata.remember_conflict(item) and (d := dictionary()):  # what these modifiers are called in the game, for the report in the settings
+                    threading.Thread(target=game_language.load_type, args=(d, gamedata.page_for(item)), kwargs={"names": True}, daemon=True).start()
             except (OSError, KeyError, ValueError) as e:  # must never get in the way of saving the item
                 translation.report(f"Check against the game data skipped: {e}")
             STATUS["last"] = {"time": now(), "name": item["name"], "target": "Market" if item.get("price") else "Vendor" if vendor else "Drops"}
@@ -3261,6 +3262,9 @@ def load_game_data(reason: str) -> None:
             images.load_catalog()
         own = gamedata.affected(b["changes"], own_items())
         gamedata.set_status(affected=own if b["changes"] else gamedata.status().get("affected", []))
+        if d := dictionary():  # what these modifiers are called in the game
+            for page in dict.fromkeys(x["page"] for x in [*own, *(before.get("conflicts") or [])]):
+                game_language.load_type(d, page, names=True)
         if own:
             set_notification("game_data", "Game data changed", "1 mod on your items has a new value. Details in the settings." if len(own) == 1 else f"{len(own)} mods on your items have new values. Details in the settings.")
         STATUS["game_data"] = {"running": True, "text": "fixed lists and skills"}
@@ -7279,7 +7283,8 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/ai":
                 return self._json({**ai.overview(), "ollama": ai.ollama_status()})
             if u.path == "/api/game-data":
-                return self._json({**(s := gamedata.status()), "marks": gamedata.marks(s), "progress": STATUS.get("game_data") or {"running": False}})
+                s = gamedata.status()
+                return self._json({**(d.game_data(s) if (d := dictionary()) else s), "marks": gamedata.marks(s), "progress": STATUS.get("game_data") or {"running": False}})
             if u.path == "/api/icon":
                 names = [n for n in q.get("name", []) if n and len(n) < 120][:4]
                 try:

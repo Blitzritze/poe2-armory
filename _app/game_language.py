@@ -30,6 +30,7 @@ from datetime import datetime
 import gamedata
 import network
 import poeitem
+import translation
 
 EE2_URL = "https://raw.githubusercontent.com/Kvan7/Exiled-Exchange-2/master/renderer/public/data/"
 DB_URL = "https://poe2db.tw/"
@@ -352,20 +353,30 @@ def _unsigned(text: str) -> list[str]:
     return [x.lstrip("+-") for x in _values(text)]
 
 
+def _mod_entries(page: str) -> dict:
+    """The modifiers of a page of poe2db in their groups."""
+    m = re.search(r"new ModsView\((\{.*?\})\);", page, re.S)
+    if found := {k: v for k, v in json.loads(m[1]).items() if isinstance(v, list)} if m else {}:
+        return found
+    # The page of the waystones has tables instead, in the same order in every language. Without them only the list of the trade site was known, and that one can write a modifier in another way
+    parts = re.split(r'<div[^>]*\bid="([^"]*)"', page)
+    tables = [t for name, t in zip(parts[1::2], parts[2::2]) if name.endswith("Mods")]
+    return {str(i): [{"str": z} for z in re.findall(r"<td[^>]*>((?:(?!<td).)*)</td>\s*</tr>", t, re.S)] for i, t in enumerate(tables)}  # the last column
+
+
+def mod_names(local: str, english: str) -> dict[str, str]:
+    """{“of the Fox”: “des Fuchses”}. All languages have the same entries in the same place."""
+    ours, theirs = _mod_entries(local), _mod_entries(english)
+    plain = lambda x: squeeze(gamedata.plain(str(x.get("Name") or ""))).removeprefix("- ")  # noqa: E731 - Korean has a dash before a suffix
+    pairs = [(plain(b), plain(a)) for k, v in theirs.items() if len(ours.get(k) or []) == len(v) for a, b in zip(ours[k], v) if isinstance(a, dict) and isinstance(b, dict)]
+    return {b: a for b, a in pairs if a and b}
+
+
 def mod_pairs(local: str, english: str) -> list:
     """Modifiers of a page of poe2db in two languages. All languages have the same entries in the same place.
 
     A line of a longer modifier is marked with “part”: it can be a modifier of its own in this language and needs another English text then."""
-    def entries(page: str) -> dict:
-        m = re.search(r"new ModsView\((\{.*?\})\);", page, re.S)
-        if found := {k: v for k, v in json.loads(m[1]).items() if isinstance(v, list)} if m else {}:
-            return found
-        # The page of the waystones has tables instead, in the same order in every language. Without them only the list of the trade site was known, and that one can write a modifier in another way
-        parts = re.split(r'<div[^>]*\bid="([^"]*)"', page)
-        tables = [t for name, t in zip(parts[1::2], parts[2::2]) if name.endswith("Mods")]
-        return {str(i): [{"str": z} for z in re.findall(r"<td[^>]*>((?:(?!<td).)*)</td>\s*</tr>", t, re.S)] for i, t in enumerate(tables)}  # the last column
-
-    ours, theirs, out = entries(local), entries(english), {}
+    ours, theirs, out = _mod_entries(local), _mod_entries(english), {}
     for k, v in theirs.items():
         mine = ours.get(k) or []
         if len(mine) != len(v):
@@ -491,7 +502,7 @@ def load(code: str, wanted: bool = False, source=_fetch) -> "Dictionary":
             old = gamedata._read(_file(code), {})
             fresh["magic"] = old.get("magic") or {}
             if old.get("format") == FORMAT:
-                fresh.update({k: old[k] for k in ("gems", "places", "more_names") if old.get(k)})  # in use until they are loaded again, a patch can change them
+                fresh.update({k: old[k] for k in ("gems", "places", "more_names", "mod_names") if old.get(k)})  # in use until they are loaded again, a patch can change them
                 fresh["gems_old"] = list(fresh["gems"])
             gamedata._write(_file(code), fresh)
             entry = _CACHE[code] = Dictionary(fresh)
@@ -505,13 +516,14 @@ def type_page(item: dict | None) -> str | None:
     return gamedata.page_name(item)
 
 
-def load_type(d: "Dictionary", page: str | None, source=_fetch) -> bool:
-    """Loads the official texts of a type of item once: modifiers, tags and the lines of its bases. True if there is something new."""
-    if not page or page in d.data["pages"]:
+def load_type(d: "Dictionary", page: str | None, source=_fetch, names: bool = False) -> bool:
+    """Loads the official texts of a type of item once: modifiers, tags and the lines of its bases. True if there is something new.
+    names: the names of the modifiers are wanted, the app did not keep them until December 2026."""
+    if not page or page in d.data["pages"] and (not names or page in d.data.get("named", ())):
         return False
     try:
         local, english = _both(d.data, page, source)
-        pairs = mod_pairs(local, english)
+        pairs, called = mod_pairs(local, english), mod_names(local, english)
     except (OSError, ValueError):
         return False  # tried again with the next item
     with _LOCK:
@@ -525,7 +537,9 @@ def load_type(d: "Dictionary", page: str | None, source=_fetch) -> bool:
             cards += [x for x in _pair((a.get(k) or [])[1:], lines[1:]) if x[1].startswith("Grants Skill:") == x[0].startswith(d.local_labels["Grants Skill"])]
             if skill := next((z.split(": ", 1)[1] for z in lines if z.startswith("Grants Skill: ")), None):
                 d.data["skills"][lines[0]] = re.sub(r"^Level \S+ ", "", skill)
-        d.data["pages"].append(page)
+        d.data["pages"] += [page] if page not in d.data["pages"] else []
+        d.data["named"] = [*d.data.get("named", ()), page]
+        d.data["mod_names"] = {**d.data.get("mod_names", {}), **called}
         whole, parts = ([x[:2] for x in pairs if len(x) == n] for n in (2, 3))
         # The parts are named in a list of their own. “mods” stays as it was: the version you go back to reads this file too, and with anything else in it that one cannot do anything with an item
         d.data["parts"] = [x for x in [*(d.data.get("parts") or []), *(x for x in parts if x not in d.data["mods"])] if x not in whole]
@@ -1033,6 +1047,37 @@ class Dictionary:
     def part(self, skill: str, name: str) -> str:
         """A part of a skill, “Fissures” of Entangle. The page of the skill says it. Other skills can have another word for the same one."""
         return next((local for local, english in self.data["gems"].get(skill, ()) if english == name), None) or self.shown(name)
+
+    def item_type(self, page: str) -> str:
+        """“Body_Armours_str_int”, a page of poe2db."""
+        name, needs = re.fullmatch(r"(.+?)((?:_(?:str|dex|int))*)", page).groups()
+        return self.shown(name.replace("_", " ")) + (f" ({'/'.join(self.words[x.upper()][-1] for x in needs[1:].split('_'))})" if needs else "")
+
+    def game_data(self, report: dict) -> dict:
+        """What “Check game data” has found, as the player knows it from the game. The name of a modifier is only known for the types of items that were loaded."""
+        names = self.data.get("mod_names", {})
+        name = lambda n: names.get(n) or self.shown(n)  # noqa: E731
+        known = lambda n: name(n) if n in names or name(n) != n else ""  # noqa: E731 - a name nobody has seen in the game says less than the modifier
+
+        def mod(z: str) -> str:  # “T5 +(25-29) to maximum Life”, “+(25-29) to maximum Life (from item level 16)”
+            tier, text, level = re.fullmatch(r"(T\d+ )?(.*?)( \(from item level \d+\))?", z, re.S).groups("")
+            return tier + self.shown(text) + level
+        mods = lambda t: "; ".join(map(mod, t.split("; "))) if t else t  # noqa: E731
+
+        def fact(z: str) -> str:
+            if m := re.fullmatch(r"((?:map modifier without a rating|new or changed waystone mod): )(.+)", z, re.S):
+                return m[1] + self.shown(m[2])
+            if m := re.fullmatch(r"(.+?)(: app “)(.+?)(”, according to the data you get )(.+)( there)", z, re.S):
+                return f"{self.place(m[1]) or m[1]}{m[2]}{self.reward(m[3])}{m[4]}{translation.OR.join(map(self.shown, m[5].split(translation.OR)))}{m[6]}"
+            if m := re.fullmatch(r"(.+?)(: area “)(.+?)(” does not exist according to the data)", z):
+                return f"{self.place(m[1]) or m[1]}{m[2]}{self.place(m[3]) or m[3]}{m[4]}"
+            return re.sub(r"^(?:Gnawed|Ancient) Rib(?=: )", lambda m: self.shown(m[0]), z)
+        return {**report, "conflicts": [{**x, "item": self.shown(x["item"]), "mod": name(x["mod"]), "game": mod(x["game"]), "data": mod(x["data"])} for x in report.get("conflicts") or []],
+                "affected": [{**x, "item": self.shown(x["item"]), "mod": name(x["mod"]), "old": mods(x["old"]), "new": mods(x["new"])} for x in report.get("affected") or []],
+                "facts": [{**x, "points": [fact(z) for z in x["points"]]} for x in report.get("facts") or []],
+                "reports": [{**r, "errors": {self.item_type(p): e for p, e in (r.get("errors") or {}).items()},
+                             "changes": [{**c, "name": known(c["name"]), "old": mods(c.get("old") or ""), "new": mods(c.get("new") or ""), "pages": list(map(self.item_type, c.get("pages") or []))} for c in (r.get("changes") or [])[:30]]}
+                            for r in report.get("reports") or []]}
 
     def compared(self, text: str, *values: list) -> str:
         """A line of the comparison: “Lost: 10% increased Duration”, or a stat with x for its value, “x% increased Rarity of Items found”. values: what the items have there."""

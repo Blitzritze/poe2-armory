@@ -1099,7 +1099,7 @@ def affected(changes: list[dict], items: list[tuple[str, dict]]) -> list[dict]:
             return any(t in map(_template, texts) and (n == a["name"] or a["part"] == "bloodmark" and kind == "suffix") for kind, n, t in affixes)
         for a in changes:
             if page in a["pages"] and a["part"] not in ("essence", "perfect", "sockets") and a["kind"] != "new" and has(a):
-                out.append({"place": place, "item": it["name"], "mod": a["name"], "old": a["old"], "new": a["new"]})
+                out.append({"place": place, "item": it["name"], "page": page, "mod": a["name"], "old": a["old"], "new": a["new"]})
     return out
 
 

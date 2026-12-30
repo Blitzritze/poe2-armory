@@ -36,7 +36,7 @@ console.log(box.innerHTML);
 STATE = r"""
 const fs = require('fs'), [file, state] = process.argv.slice(1), code = fs.readFileSync(file, 'utf8'), box = {};
 const L = (x, ...w) => (Array.isArray(x) ? x.map((s, i) => s + (w[i] ?? '')).join('') : x), $ = n => box[n] ??= {};
-new Function('L', 'LS', 'esc', 'shortTime', '$', 'S', 'loadGameData', 'loadDrops', code.match(/^function renderPatch[^]*?^}/m)[0] + '; renderPatch();')(L, x => x, String, x => x, $, { game_data: JSON.parse(state) }, () => 0, () => 0);
+new Function('L', 'LS', 'esc', 'shortTime', '$', 'S', 'loadGameData', 'loadDrops', 'busy', code.match(/^function renderPatch[^]*?^}/m)[0] + '; renderPatch();')(L, x => x, String, x => x, $, { game_data: JSON.parse(state) }, () => 0, () => 0, () => 0);
 console.log(box['#settings-new'].textContent + '|' + box['#sd-info'].innerHTML);
 """
 STRANGE = [b"", b"<html>Log in to the Wi-Fi</html>", b"[]", b"{}", b"null", b'[1, null, "x"]', b'{"a": [1, 2], "b": null}']

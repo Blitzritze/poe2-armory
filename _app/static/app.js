@@ -860,7 +860,7 @@ async function loadGameData() {
 }
 function showGameData(j) {
   const mods = s => range(String(s || '').split('; ').map(LS).join('; ')); // “…% increased Life (from item level 60)”
-  const parts = [], row = (a, b) => `<div class="sd-item"><b>${esc(a)}</b> ${b}</div>`;
+  const parts = [], row = (a, b) => `<div class="sd-item">${a ? `<b>${esc(a)}</b> ` : ''}${b}</div>`;  // without a name: what a modifier is called in your game is not always known
   if ((j.conflicts || []).length) parts.push(L('<h4>Conflict with the game</h4>') + j.conflicts.map(a => row(a.item, L`${esc(a.mod)}: in the game ${esc(range(a.game))}, in the data ${esc(range(LS(a.data)))}`)).join(''));
   if ((j.affected || []).length) parts.push(L('<h4>Your items with changed mods</h4>') + j.affected.map(a => row(`${LS(a.place)}: ${a.item}`, `${esc(a.mod)}: ${esc(mods(a.old))} → ${esc(a.new ? mods(a.new) : L('removed'))}`)).join(''));
   if ((j.facts || []).length) parts.push(L('<h4>Fixed lists of the app</h4>') + j.facts.map(f => row(`${f.ok ? '✓' : f.ok === false ? '⚠' : '?'} ${LS(f.topic)}`,

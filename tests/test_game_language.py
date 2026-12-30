@@ -611,6 +611,33 @@ class Lines(unittest.TestCase):
         """The page of a type of item in two languages: (text in the game, English text)"""
         return [f"new ModsView({json.dumps({'normal': [{'str': m[i]} for m in mods]}, ensure_ascii=False)});" for i in (0, 1)]
 
+    def test_the_report_about_the_game_data(self):
+        """“Check game data” said “Hale: +(10-19) to maximum Life” in every game. What is stored stays English, the same marks are used for what you have read."""
+        page = lambda i: "new ModsView(" + json.dumps({"normal": [{"Name": m[i], "str": t[i]} for m, t in ((("Gesunder", "Hale"), ("+(10—19) zu maximalem Leben", "+(10—19) to maximum Life")), (("des Fuchses", "of the Fox"), ("+(5—8) zu Geschick", "+(5—8) to Dexterity")))]}, ensure_ascii=False) + ");"  # noqa: E731
+        self.assertEqual(gl.mod_names(page(0), page(1)), {"Hale": "Gesunder", "of the Fox": "des Fuchses"})
+        self.assertEqual(gl.mod_names(*(f'new ModsView({json.dumps({"normal": [{"Name": n, "str": "x"}]})});' for n in ("- 여우", "of the Fox"))), {"of the Fox": "여우"})
+        asked, pages = [], {"de/Boots": page(0), "us/Boots": page(1)}
+        source = lambda url: asked.append(url) or pages[url.removeprefix(gl.DB_URL)]  # noqa: E731
+        d = gl.Dictionary({**json.loads(json.dumps(DATA["dictionary"])), "code": "de", "pages": ["Boots"], "classes": {"Stiefel": "Boots"}})
+        self.assertFalse(gl.load_type(d, "Boots", source), "copying an item does not wait for the names")
+        self.assertTrue(gl.load_type(d, "Boots", source, names=True))
+        self.assertFalse(gl.load_type(d, "Boots", source, names=True))
+        self.assertEqual((len(asked), d.data["pages"]), (2, ["Boots"]))
+        life = "+(10-19) to maximum Life (from item level 1)"
+        report = {"checked": "x", "conflicts": [{"page": "Boots", "item": "Gale League", "mod": "Hale", "game": "T9 +12 to maximum Life", "data": "unknown"}],
+                  "affected": [{"place": "Boots", "item": "Gale League", "page": "Boots", "mod": "of the Fox", "old": "+(5-8) to Dexterity (from item level 1)", "new": ""}],
+                  "facts": [{"topic": "Rules for waystones", "ok": False, "points": ["new or changed waystone mod: +12 to maximum Life", "Rule “x” no longer matches any mod"]}],
+                  "reports": [{"time": "x", "errors": {"Boots_dex": "?"}, "changes": [{"name": "Hale", "kind": "changed", "old": life, "new": f"{life}; {life}", "pages": ["Boots_str_int"]}, {"name": "Unheard-of", "kind": "new", "old": "", "new": life, "pages": []}]}]}
+        before, shown = json.dumps(report), d.game_data(report)
+        self.assertEqual(json.dumps(report), before)
+        own = "+(10-19) zu maximalem Leben (from item level 1)"
+        self.assertEqual(shown["conflicts"][0], {"page": "Boots", "item": "Gale League", "mod": "Gesunder", "game": "T9 +12 zu maximalem Leben", "data": "unknown"})
+        self.assertEqual([shown["affected"][0][k] for k in ("mod", "old", "new")], ["des Fuchses", "+(5-8) zu Geschick (from item level 1)", ""])
+        self.assertEqual(shown["facts"][0]["points"], ["new or changed waystone mod: +12 zu maximalem Leben", "Rule “x” no longer matches any mod"])
+        r = shown["reports"][0]
+        self.assertEqual((list(r["errors"]), r["changes"][0]), (["Stiefel (Ges)"], {"name": "Gesunder", "kind": "changed", "old": own, "new": f"{own}; {own}", "pages": ["Stiefel (Str/Int)"]}))
+        self.assertEqual((r["changes"][1]["name"], r["changes"][1]["new"]), ("", own), "a name nobody has seen in the game says less than the modifier")
+
     def test_a_line_is_more_than_a_part_of_another_modifier(self):
         """In Korean the second line of one modifier is the same as another modifier. In English it is not."""
         one = ("튕겨낸 피해 방지 +(3—5)%", "Prevent +(3—5)% of Damage from Deflected Hits")
