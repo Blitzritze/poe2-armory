@@ -669,6 +669,41 @@ class Installing(unittest.TestCase):
             s = updates._state(base)
             self.assertEqual((s["step"], bool(s.get("since"))), (step, True), r.stderr[-300:])
 
+    def test_the_state_is_in_use_for_longer(self):
+        """A backup program had it open for more than three seconds. The app started with files of two versions."""
+        clock = [0.0]
+
+        def sleep(s):
+            clock[0] += s
+
+        def read(p, real=Path.read_bytes):
+            if p.name == "state.json" and clock[0] < until:
+                raise PermissionError(13, "Access is denied", p.name)
+            return real(p)
+        real, count = updates._put, []
+
+        def put(a, b):
+            count.append(b)
+            if len(count) == 3:
+                raise SystemExit
+            real(a, b)
+        with mock.patch.object(updates, "_put", put), self.assertRaises(SystemExit):
+            self.installed()
+        with mock.patch.object(updates.time, "monotonic", lambda: clock[0]), mock.patch.object(updates.time, "sleep", sleep), mock.patch.object(Path, "read_bytes", read):
+            until, mixture = 1000, self.content()
+            self.assertIsNone(updates.repair(self.base))
+            self.assertEqual((self.content(), 55 < clock[0] < 70), (mixture, True), "not without an end")
+            clock[0], until = 0.0, 20
+            updates.repair(self.base)
+            self.assertEqual(self.content(), self.before)
+            m = json.loads((self.base / "_app" / updates.MANIFEST).read_text())
+            m["files"] = {f: updates.sha256(self.base / f) for f in m["files"]}
+            self.write(self.base / "_app" / updates.MANIFEST, json.dumps(m))
+            clock[0], until = 0.0, 1000
+            with mock.patch.object(updates, "VERSION", "1.0.0"):
+                self.assertIsNone(updates.repair(self.base))
+            self.assertLess(clock[0], 4, "all files are right, so nobody has to wait")
+
     def test_the_page_can_read_the_state_while_it_is_written(self):
         """Windows refuses both for a moment. Without the old state the update could not be undone."""
         updates._state(self.base, step="replacing", to="1.1.0")

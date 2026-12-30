@@ -432,13 +432,24 @@ def _first_start(base: Path) -> None:
     _state(base, step="starting", since=time.time(), pid=os.getpid())
 
 
+def _found(base: Path) -> dict:
+    """The state, also if a virus scanner or a backup has it open for longer. Only if there is a mixture of two versions the app waits up to a minute more, the old one comes back then."""
+    until = time.monotonic() + 60
+    while True:
+        try:
+            return _state(base)
+        except OSError:
+            if time.monotonic() > until or _complete(base, VERSION):
+                raise
+
+
 def repair(base: Path) -> str | None:
     """At every start, before the rest of the app is loaded: was the PC switched off while an update replaced the files? Then there is a mixture of two versions.
     Everything goes back to the old one, and the update is offered again. If only the last step was missing, it is made up for.
     The same if the new version has been started before and did not get as far as it_runs(): if somebody still waited for it, the old one would be back by now.
     → “restart”: this process has loaded files that have been replaced. “busy”: another process is at it. Otherwise None."""
     try:
-        found = _state(base)
+        found = _found(base)
         if found.get("step") in ("replacing", "restoring", "replaced", "starting") and VERSION not in (found.get("from", VERSION), found.get("to")):
             _patiently((base / WORK / "state.json").unlink)  # somebody has unpacked another version over it by hand, so nothing of that update is needed any more
             return None
