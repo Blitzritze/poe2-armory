@@ -78,6 +78,8 @@ _RANGE = rf"\([+-]?{_NUM}-[+-]?{_NUM}\)"
 _VALUE = re.compile(rf"[+-]?(?:{_NUM}(?:{_RANGE})?|{_RANGE}|#)")
 _SUFFIX = re.compile(r"((?:\s*\((?:rune|augmented|unmet|enchant|implicit|crafted|fractured|desecrated|corrupted)\))+)\s*$")
 _DIRECTION = re.compile(r"%? (?:increased|reduced|more|less)\b")  # behind a value
+# French and Russian add where English says “increased”: “+14% au Bonus de Dégâts critiques”, “+14% к бонусу критического урона”. The list of the trade site has no signs
+_ADDITION = re.compile(r"%? (?:aux?|à la|à l'|ко?)(?!\w)")
 # Sentences with lines of an item in them: of the comparison, and what Path of Building 2 does not have or count
 _COMPARED = [re.compile(x) for x in (r"(?:New|Lost|Drawback|Drawback no longer applies): (.+)$", r"New effect: (.+) · so far: (.+)$", r"Effect: (.+) → (.+)$",
                                      r"Trigger: (.+) \(so far: (.+)\)$", r"Different charm: (.+) → (.+) \(different", r"[^:]+: Path of Building 2 does not have “(.+)”\.$",
@@ -704,8 +706,10 @@ class Patterns:
 
             def put(m: re.Match) -> str:
                 i = next(rest)
-                word = own[i] and not m[1] and (mine[i][0] == "-" or _DIRECTION.match(m.string, m.end()))
-                return mine[i][1:] if word else _signed(m[1], mine[i])
+                direction = _DIRECTION.match(m.string, m.end())
+                word = not m[1] and (own[i] and (mine[i][0] == "-" or direction) or own[i] is None and mine[i][0] == "+" and direction)
+                add = "+" if mine[i][0].isdigit() and _ADDITION.match(m.string, m.end()) else ""
+                return mine[i][1:] if word else _signed(m[1] or add, mine[i])
             text = re.sub(r"([+-]?)#", put, target)
             if key in self.loose:
                 text = re.sub(r"(?<![\d.])((?!1 )[\d.]+) (Second|Charge)\b", r"\1 \2s", text)

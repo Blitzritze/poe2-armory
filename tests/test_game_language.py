@@ -333,6 +333,16 @@ class Dictionary(unittest.TestCase):
         shown = gl.texts_for({"drops": [{"comparison": {"variants": [variant]}}]}, self.d)
         self.assertEqual([shown[x] for x in (variant["warnings"][0], variant["infos"][0], variant["more"][0]["label"])], ["Drawback: 10% verlängerte Dauer", "New: 10% verlängerte Dauer", "x% erhöhter Blitzschaden"])
 
+    def test_an_addition_has_a_plus(self):
+        """The list of the trade site has no signs. French and Russian write a plus where English says “increased”, and it was only there after the page of this type of item was loaded."""
+        for code, local, plain, shown in (("fr", "#% au Bonus de Dégâts critiques", "#% d'Augmentation des Dégâts", ("+14% au Bonus de Dégâts critiques", "14% d'Augmentation des Dégâts")),
+                                          ("ru", "#% к бонусу критического урона", "#% увеличение урона", ("+14% к бонусу критического урона", "14% увеличение урона")),
+                                          ("de", "#% erhöhter kritischer Schadensbonus", "#% erhöhter Schaden", ("14% erhöhter kritischer Schadensbonus", "14% erhöhter Schaden"))):
+            d = gl.Dictionary({**json.loads(json.dumps(DATA["dictionary"])), "code": code, "mods": [], "stats": [[local, "#% increased Critical Damage Bonus"], [plain, "#% increased Damage"]]})
+            self.assertEqual((d.shown("14% increased Critical Damage Bonus"), d.shown("14% increased Damage")), shown)
+            self.assertEqual(d.to_english.options(shown[0]), ["14% increased Critical Damage Bonus"])
+            self.assertEqual(d.compared("x% increased Critical Damage Bonus", [14]), local.replace("#", "x"))
+
     def test_a_line_that_the_game_only_has_with_its_number(self):
         """“1% … per 30” is in the list like this, so it stayed English among “More stats”, but not on the item."""
         d = gl.Dictionary({**json.loads(json.dumps(DATA["dictionary"])), "stats": [
