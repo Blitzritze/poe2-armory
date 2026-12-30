@@ -428,6 +428,10 @@ def _refused(base: Path) -> bool:
         return True
 
 
+def _first_start(base: Path) -> None:
+    _state(base, step="starting", since=time.time(), pid=os.getpid())
+
+
 def repair(base: Path) -> str | None:
     """At every start, before the rest of the app is loaded: was the PC switched off while an update replaced the files? Then there is a mixture of two versions.
     Everything goes back to the old one, and the update is offered again. If only the last step was missing, it is made up for.
@@ -452,13 +456,13 @@ def repair(base: Path) -> str | None:
                 for f in s.get("gone") or []:
                     if allowed(f):
                         (base / f).unlink(missing_ok=True)
-                _state(base, step="starting", since=time.time())  # this is its first start: nobody has seen it run yet
+                _first_start(base)  # nobody has seen it run yet
             elif s.get("step") in ("replacing", "restoring"):
                 _restore(base, s.get("then", "interrupted") if s["step"] == "restoring" else "interrupted")
             elif found["step"] in ("replacing", "restoring"):
                 return "busy"  # it was not interrupted, another Armory was just installing it and goes on by itself
             elif s.get("step") == "replaced":  # this is the first start of the new version
-                _state(base, step="starting", since=time.time())
+                _first_start(base)
             elif s.get("step") == "starting" and abs(time.time() - s.get("since", 0)) > START_S:  # before that, the first start can still be on its way
                 _restore(base, "interrupted")
         return "restart" if loaded() != before else None
@@ -474,6 +478,16 @@ def _not_confirmed(s: dict) -> bool:
 def just_replaced(base: Path) -> bool:
     """Is this the first start of a new version?"""
     return _not_confirmed(_glance(base))
+
+
+def not_counted(base: Path) -> None:
+    """This process was the first start of the new version and has ended by itself, not with an error: no free port, an option it does not know, another Armory is running, or the
+    player has quit it at once. That does not show that the version is broken, so the next start is its first one."""
+    with contextlib.suppress(OSError, RuntimeError):
+        if _state(base).get("pid") == os.getpid():
+            with _alone(base, 5):
+                if (s := _state(base)).get("step") == "starting" and s.get("pid") == os.getpid() and _not_confirmed(s):
+                    _state(base, step="replaced")
 
 
 def it_runs(base: Path) -> None:

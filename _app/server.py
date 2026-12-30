@@ -8567,5 +8567,8 @@ if __name__ == "__main__":
     try:
         main()
     except (SystemExit, Exception) as problem:
+        if isinstance(problem, SystemExit):
+            updates.not_counted(MAIN_DIR)
         tell_why(problem)
         raise
+    updates.not_counted(MAIN_DIR)

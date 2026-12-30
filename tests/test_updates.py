@@ -638,6 +638,37 @@ class Installing(unittest.TestCase):
             self.tearDown()
             self.setUp()
 
+    def installed(self, **files):
+        updates.put_in_place(self.base, updates.unpack(self.package({**self.NEW, **files}), self.base / updates.WORK / "new"))
+
+    def test_a_start_that_ends_with_a_reason(self):
+        """“--help” or no free port at the first start: 90 seconds later the next start took back a version that was fine."""
+        self.installed()
+        new = self.content()
+        with mock.patch.object(updates, "VERSION", "1.1.0"):
+            for seconds, how in ((0, updates.not_counted), (1000, updates.not_counted), (2000, lambda base: None)):  # the last one crashes
+                with mock.patch.object(updates.time, "time", lambda: 1.8e9 + seconds):  # noqa: B023 - used right away
+                    self.assertIsNone(updates.repair(self.base))
+                    self.assertEqual(self.content(), new, seconds)
+                    with mock.patch.object(updates.os, "getpid", lambda: 1):
+                        updates.not_counted(self.base)  # another process says nothing about this start
+                    self.assertEqual(updates._state(self.base)["step"], "starting")
+                    how(self.base)
+            with mock.patch.object(updates.time, "time", lambda: 1.8e9 + 3000):
+                self.assertEqual(updates.repair(self.base), "restart")
+        self.assertEqual(self.content(), self.before)
+
+    def test_the_end_of_a_start_is_told(self):
+        """What server.py does when it ends. In a package of its own, with the state of a first start."""
+        base = self.dir / "package"
+        shutil.copytree(ROOT / "_app", base / "_app", ignore=lambda d, names: [n for n in names if Path(d, n).is_dir() and n not in ("static", "languages", "templates") or n == "armory.log"])
+        begin = "import runpy, sys; sys.path.insert(0, sys.argv[1]); import updates; updates.just_replaced = {}; sys.argv = ['server.py', *sys.argv[2:]]; runpy.run_path(updates.__file__[:-10] + 'server.py', run_name='__main__')"
+        for args, does, step in ((["--help"], "None", "replaced"), (["--port", "x"], "None", "replaced"), ([], "lambda base: sys.exit(0)", "replaced"), ([], "lambda base: 1 / 0", "starting")):  # the last one crashes
+            updates._state(base, step="replaced", to=updates.VERSION, **{"from": "1.0.0"})
+            r = subprocess.run([sys.executable, "-X", "utf8", "-c", begin.format(does), str(base / "_app"), *args], capture_output=True, text=True, encoding="utf-8", timeout=60)
+            s = updates._state(base)
+            self.assertEqual((s["step"], bool(s.get("since"))), (step, True), r.stderr[-300:])
+
     def test_the_page_can_read_the_state_while_it_is_written(self):
         """Windows refuses both for a moment. Without the old state the update could not be undone."""
         updates._state(self.base, step="replacing", to="1.1.0")
