@@ -19,6 +19,7 @@ from test_pob_calc import WithApp  # noqa: E402
 
 try:
     import death_image
+    import numpy as np
     from PIL import Image, ImageDraw
 except ImportError:
     death_image = None
@@ -91,7 +92,7 @@ class Numbers(unittest.TestCase):
         alone = [{"taken": .4, "all": .4, "covered": True}, *[NO_DAMAGE] * 4]
         self.assertEqual(deaths.summary(alone, ["TAKEN 900 DAMAGE IN 5.3 SECONDS", "900 PHYSICAL", *TEXTS[3:4], "0 COLD", "0 LIGHTNING", "0 CHAOS", *TEXTS[6:]])["damage"], 900)
         for texts in ([], ["", *TEXTS[1:]], [TEXTS[0], "PHYSICAL", *TEXTS[2:]], [TEXTS[0], "1062 PHYSICAL", "470 FIRE", *TEXTS[3:]]):
-            with self.subTest(texts), self.assertRaisesRegex(ValueError, "covers one of the bars"):
+            with self.subTest(texts), self.assertRaisesRegex(ValueError, "One of the bars cannot be read"):
                 deaths.summary(hidden, texts)
 
     def test_empty_bars(self):
@@ -215,6 +216,32 @@ class Picture(unittest.TestCase):
                 for bar, there in zip(death_image.recognise(picture)[0], BARS):
                     self.assertAlmostEqual(bar["taken"], there["taken"], delta=.015)
                     self.assertAlmostEqual(bar["all"], there["all"], delta=.025)
+
+    def test_another_brightness_of_the_game(self):
+        """The fixed limits of the colours only fit the usual one. In a bright picture the empty part counted as mitigated, in a dark one the frames were not found or a short bar was empty."""
+        bars = [{"taken": .3, "all": .6}, NO_DAMAGE, {"taken": .001, "all": .06}, {"taken": 1, "all": 1}, {"taken": .05, "all": .05}]
+        for gamma, factor in ((1, .55), (1, .7), (1.6, .75), (1.3, .9), (1, 1.2), (1, 1.4), (1, 1.7), (.8, 1.2), (.65, 1), (.65, 1.35)):
+            for width in (250, 336, 600):
+                picture = self.window(width, bars, size=(1000, 800), at=(300, 60), empty=(18, 16, 14)).point([min(255, round(factor * 255 * (v / 255) ** gamma)) for v in range(256)] * 3)
+                with self.subTest(gamma=gamma, factor=factor, width=width):
+                    for bar, there in zip(death_image.recognise(picture)[0], bars):
+                        self.assertFalse(bar["covered"])
+                        self.assertAlmostEqual(bar["taken"], there["taken"], delta=.015)
+                        self.assertAlmostEqual(bar["all"], there["all"], delta=.025)
+
+    def test_what_a_jpeg_adds_beside_the_frame(self):
+        """Some pixels of its colour, so the frames began too early and were not read."""
+        row, picture = [(300, round(60 + i * 336 * death_image.STEP), 636, round(60 + i * 336 * death_image.STEP) + 19) for i in range(5)], np.asarray(self.window(336, BARS, at=(300, 60)))
+        self.assertEqual(death_image.sides(picture, [(a - 3, b, c + 2, d) for a, b, c, d in row]), row)
+        self.assertEqual(death_image.sides(picture, row), row)
+        inside = [(a + 1, b, c, d) for a, b, c, d in row]
+        self.assertEqual(death_image.sides(picture, inside), inside, "the black line is not skipped, the bar behind it is not the frame")
+
+    def test_one_row_of_pixels(self):
+        """There the first stripe of the hatched part looks like damage that was taken: a bar of half a pixel was read as 4% of the width. It says that it cannot be read."""
+        bars = [{"taken": .004, "all": .4}, {"taken": .5, "all": .5}, NO_DAMAGE, {"taken": .3, "all": .8}, NO_DAMAGE]
+        self.assertEqual([b["covered"] for b in death_image.recognise(self.window(112, bars, at=(300, 60)))[0]], [True, False, False, True, False])
+        self.assertEqual([b["covered"] for b in death_image.recognise(self.window(150, bars, at=(300, 60)))[0]], [False] * 5)
 
     def test_a_blurred_picture(self):
         """Made smaller, a line of the frame can lie between two pixels and be too dark to be seen. The bar behind it is not the frame then, and nothing lies on it."""

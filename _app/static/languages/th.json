@@ -2464,7 +2464,7 @@
     "A modifier of this weapon makes others stronger, and the code does not say what the game shows then. Copy this item in the game.": "ม็อดหนึ่งของอาวุธนี้ทำให้ม็อดอื่นแรงขึ้น และโค้ดไม่ได้บอกว่าเกมจะแสดงค่าเท่าไร ให้คัดลอกไอเทมนี้ในเกม",
     "The app does not know passive points of a third weapon set. Left out: {0}": "แอปไม่รู้จักแต้มพาสซีฟของชุดอาวุธที่สาม ข้ามไป: {0}",
     "{0} could not be restored: {1}": "กู้คืน {0=} ไม่ได้: {1}",
-    "Something covers one of the bars, for example the mouse pointer. Take the picture again without it.": "มีบางอย่างบังแถบหนึ่งอยู่ เช่น เคอร์เซอร์เมาส์ ถ่ายภาพใหม่โดยไม่มีมัน",
+    "One of the bars cannot be read. Something like the mouse pointer covers it, or the picture is too small. Take it again without that, in the full size of the game.": "อ่านแถบหนึ่งไม่ได้ อาจมีบางอย่างเช่นเคอร์เซอร์เมาส์บังอยู่ หรือภาพเล็กเกินไป ถ่ายใหม่โดยไม่มีสิ่งนั้น ในขนาดเต็มของเกม",
     "There are no damage numbers for this character, the settings say why.": "ไม่มีตัวเลขความเสียหายสำหรับตัวละครนี้ ดูเหตุผลได้ในการตั้งค่า",
     "This is the example of the introduction. Nothing can be changed here.": "นี่คือตัวอย่างของการแนะนำแอป เปลี่ยนแปลงอะไรที่นี่ไม่ได้",
     "Find a better amulet, it is the weakest item.": "หาสร้อยที่ดีกว่านี้ เพราะเป็นไอเทมที่อ่อนที่สุด",

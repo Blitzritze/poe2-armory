@@ -450,7 +450,7 @@ The game shows a **Death Summary** when you have died. The app reads it from a s
 - **What helps against it** names a resistance below 75%. With [Path of Building 2](#damage-and-the-largest-hits-you-survive) it also lists the kept items and the modifiers that let you survive a larger hit of this kind. They are for your character as it is now.
 - **When and where** comes from the game log, if it has a death in the 30 minutes before the picture.
 
-This works without an AI. The bars are measured, and Windows reads the numbers next to them, all on your PC. A number that does not fit its bar is not used, then you only see the shares. Seconds and hits have no bar, so they are read twice and only shown if both are the same. If something covers a bar and the numbers cannot replace it, the app asks for a new picture. The picture is not kept. The AI knows the result if you ask it something later.
+This works without an AI. The bars are measured, and Windows reads the numbers next to them, all on your PC. A number that does not fit its bar is not used, then you only see the shares. Seconds and hits have no bar, so they are read twice and only shown if both are the same. If a bar cannot be read, because something covers it or the picture is too small, and the numbers cannot replace it, the app asks for a new picture. The picture is not kept. The AI knows the result if you ask it something later.
 
 ### Search strings
 

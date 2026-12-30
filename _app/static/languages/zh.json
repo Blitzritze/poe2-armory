@@ -2464,7 +2464,7 @@
     "A modifier of this weapon makes others stronger, and the code does not say what the game shows then. Copy this item in the game.": "這件武器有一個詞綴會強化其他詞綴，代碼沒有寫明遊戲會顯示什麼數值。請在遊戲中複製這件物品。",
     "The app does not know passive points of a third weapon set. Left out: {0}": "程式不處理第三組武器的天賦點。已略過：{0}",
     "{0} could not be restored: {1}": "無法還原 {0=}：{1}",
-    "Something covers one of the bars, for example the mouse pointer. Take the picture again without it.": "有東西遮住了其中一條長條，例如滑鼠游標。請移開後重新截圖。",
+    "One of the bars cannot be read. Something like the mouse pointer covers it, or the picture is too small. Take it again without that, in the full size of the game.": "其中一條長條無法讀取。可能被滑鼠游標之類的東西遮住，或圖片太小。請移開後，以遊戲的完整大小重新截圖。",
     "There are no damage numbers for this character, the settings say why.": "這個角色沒有傷害數值，原因寫在設定中。",
     "This is the example of the introduction. Nothing can be changed here.": "這是介紹用的範例，在這裡無法變更任何內容。",
     "Find a better amulet, it is the weakest item.": "找一條更好的項鍊，它是最弱的物品。",

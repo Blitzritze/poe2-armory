@@ -2465,7 +2465,7 @@
     "A modifier of this weapon makes others stronger, and the code does not say what the game shows then. Copy this item in the game.": "Один из модов этого оружия усиливает другие, и в коде не сказано, что тогда показывает игра. Скопируй этот предмет в игре.",
     "The app does not know passive points of a third weapon set. Left out: {0}": "Очки пассивок третьего набора оружия приложение не знает. Пропущено: {0}",
     "{0} could not be restored: {1}": "Не удалось восстановить {0=}: {1}",
-    "Something covers one of the bars, for example the mouse pointer. Take the picture again without it.": "Что-то закрывает одну из полос, например курсор мыши. Сделай снимок ещё раз без него.",
+    "One of the bars cannot be read. Something like the mouse pointer covers it, or the picture is too small. Take it again without that, in the full size of the game.": "Одну из полос не удалось прочитать. Её закрывает что-то вроде курсора мыши, или картинка слишком маленькая. Сделай снимок ещё раз без этого, в полном размере игры.",
     "There are no damage numbers for this character, the settings say why.": "Для этого персонажа нет чисел урона, причина указана в настройках.",
     "This is the example of the introduction. Nothing can be changed here.": "Это пример из знакомства с приложением. Здесь ничего нельзя изменить.",
     "Find a better amulet, it is the weakest item.": "Найти амулет получше, это самый слабый предмет.",

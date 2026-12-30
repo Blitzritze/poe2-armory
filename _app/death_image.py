@@ -5,7 +5,7 @@
 
 There are five bars below each other, for physical, fire, cold, lightning and chaos damage. The filled part is the damage that was taken, the hatched part what was mitigated.
 They are found by their frames, so neither the language nor the size of the game matters. The numbers are cut out for the text recognition of Windows, see deaths.py.
-Prints {"bars": [{"taken", "all", "covered"}, …], "picture"}, the first two as a part of the width, or {"error"}. covered: something lies on this bar."""
+Prints {"bars": [{"taken", "all", "covered"}, …], "picture"}, the first two as a part of the width, or {"error"}. covered: something lies on this bar, or it is too small to be read."""
 from __future__ import annotations
 
 import hashlib
@@ -25,6 +25,9 @@ GAP = 2            # pixels
 LEAST_LINES = 6    # of the ten upper and lower edges
 NOT_SHOWN = "The picture does not show the window “Death Summary” of the game. All five bars have to be visible."
 BLACK = 35         # the thin line between a frame and its bar has about 5, other pictures with five similar lines more than 60
+FRAME, BAR = 142, 126  # how bright the lines of a frame and a bar are with the usual brightness of the game
+USUAL = (.85, 1.15)  # as a part of that. Outside of it the picture is read in a copy with another light: (gamma, factor)
+DARKER, LIGHTER = ((1.5, .9), (1.25, .8), (1.5, .65)), ((1, 1.3), (1, 1.7), (1, 2.2))
 OTHER = .35        # so far away from the colour of its line a pixel does not belong to it, as a part of how bright the line is. Its own spots reach .32
 
 
@@ -129,7 +132,8 @@ def covered(A: np.ndarray, G: np.ndarray, box: tuple[int, int, int, int]) -> boo
 
 
 def fill(A: np.ndarray, box: tuple[int, int, int, int], black: float = 0) -> tuple[float, float, bool]:
-    """(filled, filled and hatched) as a part of the width, and whether it is filled again behind the end, so something lies on it. The hatched part has dark stripes, the empty one is
+    """(filled, filled and hatched) as a part of the width, and whether that is not certain: it is filled again behind the end, so something lies on it, or there is only one row of
+    pixels, where the first stripe looks like the filled part. The hatched part has dark stripes, the empty one is
     almost black. black: how bright black is in this picture."""
     x0, y0, x1, y1 = box
     h, w = y1 - y0, x1 - x0
@@ -155,19 +159,59 @@ def fill(A: np.ndarray, box: tuple[int, int, int, int], black: float = 0) -> tup
     while m < end and middle[m:m + wide].max() > max(26, .22 * top):
         m += 1
     stripes = np.flatnonzero(np.r_[True, lowest[n:m] <= .72 * top, True])
-    return (n - begin) / (end - begin), (m - begin) / (end - begin), bool(np.diff(stripes).max() > 2 * wide)
+    return (n - begin) / (end - begin), (m - begin) / (end - begin), bool(np.diff(stripes).max() > 2 * wide) or len(bright) == 1 and m > n + 1
+
+
+def sides(A: np.ndarray, row: list[tuple[int, int, int, int]]) -> list[tuple[int, int, int, int]]:
+    """The same bars without what a JPEG adds: next to a line it leaves some pixels of its colour, so the line begins too early. Behind the frame there is a black line."""
+    x0, x1 = row[0][0], row[0][2]
+    columns = np.median(np.concatenate([A[a + 2:b - 1, x0:x1 + 1].max(axis=2) for _, a, _, b in row]), axis=0)
+    most, least = max(2, round(.02 * (x1 - x0))), .3 * max(np.median(A[y, x0:x1].max(axis=1)) for _, a, _, b in row for y in (a, b))
+    left, right = (next((k for k in range(most) if side[k] >= least and side[k + 1:k + 1 + most].min() < least), 0) if side[0] < least else 0 for side in (columns, columns[::-1]))
+    return [(x0 + left, a, x1 - right, b) for _, a, _, b in row]
+
+
+def light(A: np.ndarray, row: list[tuple[int, int, int, int]]) -> tuple[float, float, bool]:
+    """How bright the frames are, and the bars where they begin. 1 is usual. The best one counts: made smaller, a line lies between two pixels and is darker, but a bar is not.
+    And whether the picture is blurred like that: then some lines are darker than others, or are two pixels high."""
+    row_ = lambda x0, y, x1: float(np.median(A[min(max(y, 0), len(A) - 1), x0 + 1:x1].max(axis=1)))  # noqa: E731
+    each = [row_(x0, y, x1) for x0, y0, x1, y1 in row for y in (y0, y1)]
+    beside = [max(row_(x0, y - 1, x1), row_(x0, y + 1, x1)) for x0, y0, x1, y1 in row for y in (y0, y1)]
+    begin = lambda x0, y0, x1, y1: A[y0 + round(.35 * (y1 - y0)):y1 - round(.25 * (y1 - y0)), x0 + round(.01 * (x1 - x0)) + 1:x0 + round(.03 * (x1 - x0)) + 2]  # noqa: E731
+    return max(each) / FRAME, max(float(np.median(begin(*b).max(axis=2))) for b in row) / BAR, float(np.median(each)) < .85 * max(each) or float(np.median(beside)) > .3 * max(each)
 
 
 def recognise(picture: Image.Image) -> tuple[list[dict], list[tuple[int, int, int, int]]]:
+    """The bars and their places. With another brightness of the game the colours do not fit. Then copies are tried, and the one with the most usual light counts."""
     A = np.asarray(picture.convert("RGB"))
-    G = gold(A)
-    row = five(lines(G, LEAST_WIDTH))
-    if not row or not framed(A, row):
+    found = []
+    for gamma, factor in ((1, 1), *DARKER, *LIGHTER):
+        B = A if gamma == factor == 1 else np.minimum(255, factor * 255 * (np.arange(256) / 255) ** gamma).round().astype(np.uint8)[A]
+        G = gold(B)
+        row = five(lines(G, LEAST_WIDTH))
+        if not row or not framed(A, row):  # as it was: in a darker copy every line is black
+            continue
+        row = sides(B, row)
+        frames, begin, blurred = light(A, row)
+        dark, bright = max(frames, begin) < USUAL[0] and not blurred, frames > USUAL[1]  # the mouse pointer can lie on the beginning of a bar
+        if B is not A and not (bright if factor < 1 else dark):
+            continue
+        try:
+            found.append((abs(np.log(light(B, row)[0])), len(found), bars(B, G, row), row))
+        except ValueError:
+            continue
+        if B is A and not dark and not bright:
+            break
+    if not found:
         raise ValueError(NOT_SHOWN)
+    return min(found, key=lambda x: x[:2])[2:]
+
+
+def bars(A: np.ndarray, G: np.ndarray, row: list[tuple[int, int, int, int]]) -> list[dict]:
     whole = A[row[0][1]:row[-1][3] + 1, row[0][0]:row[0][2] + 1].max(axis=2)
     black = max(0.0, float(np.percentile(whole, 1)) - 5)  # a picture of a display with HDR can be washed out
     found = [fill(A, b, black) for b in row]
-    return [{"taken": round(taken, 4), "all": round(all_, 4), "covered": again or covered(A, G, b)} for b, (taken, all_, again) in zip(row, found)], row
+    return [{"taken": round(taken, 4), "all": round(all_, 4), "covered": again or covered(A, G, b)} for b, (taken, all_, again) in zip(row, found)]
 
 
 def number_parts(picture: Image.Image, row: list[tuple[int, int, int, int]]) -> list[Image.Image]:

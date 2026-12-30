@@ -2465,7 +2465,7 @@
     "A modifier of this weapon makes others stronger, and the code does not say what the game shows then. Copy this item in the game.": "Un mod de cette arme en renforce d’autres, et le code ne dit pas ce que le jeu affiche alors. Copie cet objet dans le jeu.",
     "The app does not know passive points of a third weapon set. Left out: {0}": "L’app ne gère pas les points de talent d’un troisième ensemble d’armes. Ignorés : {0}",
     "{0} could not be restored: {1}": "Impossible de restaurer {0=} : {1}",
-    "Something covers one of the bars, for example the mouse pointer. Take the picture again without it.": "Quelque chose cache l’une des barres, par exemple le curseur. Reprends l’image sans lui.",
+    "One of the bars cannot be read. Something like the mouse pointer covers it, or the picture is too small. Take it again without that, in the full size of the game.": "L’une des barres est illisible. Quelque chose comme le curseur la cache, ou l’image est trop petite. Reprends-la sans cela, à la taille complète du jeu.",
     "There are no damage numbers for this character, the settings say why.": "Il n’y a pas de chiffres de dégâts pour ce personnage, les réglages disent pourquoi.",
     "This is the example of the introduction. Nothing can be changed here.": "C’est l’exemple de l’introduction. Rien ne peut être modifié ici.",
     "Find a better amulet, it is the weakest item.": "Trouver une meilleure amulette, c’est l’objet le plus faible.",

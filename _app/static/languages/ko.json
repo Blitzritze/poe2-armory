@@ -2464,7 +2464,7 @@
     "A modifier of this weapon makes others stronger, and the code does not say what the game shows then. Copy this item in the game.": "이 무기의 속성 하나가 다른 속성을 강화하는데, 그때 게임에 표시되는 수치가 코드에 없습니다. 게임에서 이 아이템을 복사하세요.",
     "The app does not know passive points of a third weapon set. Left out: {0}": "앱은 세 번째 무기 세트의 패시브 포인트를 다루지 않습니다. 제외한 개수: {0}",
     "{0} could not be restored: {1}": "{0=}을(를) 복원하지 못했습니다: {1}",
-    "Something covers one of the bars, for example the mouse pointer. Take the picture again without it.": "마우스 커서 같은 것이 막대 하나를 가리고 있습니다. 치우고 다시 찍어 주세요.",
+    "One of the bars cannot be read. Something like the mouse pointer covers it, or the picture is too small. Take it again without that, in the full size of the game.": "막대 하나를 읽을 수 없습니다. 마우스 커서 같은 것이 가리고 있거나 그림이 너무 작습니다. 그것을 치우고 게임 화면의 원래 크기로 다시 찍어 주세요.",
     "There are no damage numbers for this character, the settings say why.": "이 캐릭터의 피해 수치가 없습니다. 이유는 설정에 나와 있습니다.",
     "This is the example of the introduction. Nothing can be changed here.": "소개용 예시입니다. 여기서는 아무것도 바꿀 수 없습니다.",
     "Find a better amulet, it is the weakest item.": "더 좋은 목걸이 찾기, 가장 약한 아이템입니다.",

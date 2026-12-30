@@ -2464,7 +2464,7 @@
     "A modifier of this weapon makes others stronger, and the code does not say what the game shows then. Copy this item in the game.": "この武器のモッドの1つがほかのモッドを強化しますが、そのときのゲームの表示がコードに書かれていません。ゲーム内でこのアイテムをコピーしてください。",
     "The app does not know passive points of a third weapon set. Left out: {0}": "3つ目の武器セットのパッシブポイントはアプリで扱えません。省いた数：{0}",
     "{0} could not be restored: {1}": "{0=}を元に戻せませんでした：{1}",
-    "Something covers one of the bars, for example the mouse pointer. Take the picture again without it.": "マウスカーソルなどがバーの1つを隠しています。どけてからもう一度撮ってください。",
+    "One of the bars cannot be read. Something like the mouse pointer covers it, or the picture is too small. Take it again without that, in the full size of the game.": "バーの1つを読み取れません。マウスカーソルなどが隠しているか、画像が小さすぎます。それをどけて、ゲーム画面の元の大きさでもう一度撮ってください。",
     "There are no damage numbers for this character, the settings say why.": "このキャラクターのダメージの数値はありません。理由は設定に書いてあります。",
     "This is the example of the introduction. Nothing can be changed here.": "これは紹介用の例です。ここでは何も変更できません。",
     "Find a better amulet, it is the weakest item.": "もっと良いアミュレットを見つける。一番弱いアイテムです。",

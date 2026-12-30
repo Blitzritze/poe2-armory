@@ -14,7 +14,7 @@ from pathlib import Path
 KINDS = ("physical", "fire", "cold", "lightning", "chaos")  # from top to bottom
 OFF = .025      # of the longest bar: how far a number may be away from its bar
 MANY, SMALL, BIG = 5, .25, .5  # hits, and the average hit as a part of Life and Energy Shield
-COVERED = "Something covers one of the bars, for example the mouse pointer. Take the picture again without it."
+COVERED = "One of the bars cannot be read. Something like the mouse pointer covers it, or the picture is too small. Take it again without that, in the full size of the game."
 MAIN = .6       # from this share on it is one kind of damage
 
 READ = r"""
@@ -60,7 +60,7 @@ def numbers(text: str) -> list[float]:
 
 def summary(bars: list[dict], texts: list[str]) -> dict:
     """{"kinds": [{"kind", "share", "mitigated", "damage"}], "damage", "seconds", "hits"}. Without numbers that fit, only the shares are known and the rest is None.
-    If something lies on a bar, only the numbers can say how long it is. Then nobody knows how much of it was mitigated."""
+    If something lies on a bar or it is too small, only the numbers can say how long it is. Then nobody knows how much of it was mitigated."""
     taken, hidden = [b["taken"] for b in bars], [bool(b.get("covered")) for b in bars]
     if max(taken) <= 0 and not any(hidden):
         raise ValueError("The bars of the picture are empty.")

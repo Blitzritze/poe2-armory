@@ -36,7 +36,7 @@ function drawDeath(d) {
   const kinds = DAMAGE(), wide = Math.max(...s.kinds.map(k => k.share / (1 - Math.min(k.mitigated, .99)))), part = x => (x / wide * 100).toFixed(1);
   const bars = s.kinds.map(k => {
     const all = k.share / (1 - Math.min(k.mitigated, .99));
-    return `<div class="death-row"><b><span class="e-${k.kind}">${fmt(Math.round(k.share * 100))}% ${kinds[k.kind]}</span></b><span class="death-bar e-${k.kind}"><i style="width:${part(k.share)}%"></i><u style="width:${part(all - k.share)}%"></u></span><span class="quiet small">${k.mitigated == null ? '' : L`${Math.round(k.mitigated * 100)}% mitigated`}</span></div>`;  // null: something lay on the bar
+    return `<div class="death-row"><b><span class="e-${k.kind}">${fmt(Math.round(k.share * 100))}% ${kinds[k.kind]}</span></b><span class="death-bar e-${k.kind}"><i style="width:${part(k.share)}%"></i><u style="width:${part(all - k.share)}%"></u></span><span class="quiet small">${k.mitigated == null ? '' : L`${Math.round(k.mitigated * 100)}% mitigated`}</span></div>`;  // null: the bar could not be read
   }).join('');
   const same = d.main ? d.earlier.filter(x => x === d.main).length : 0;
   $('#death').innerHTML = bars + deathHow(s, d.how) + (d.earlier.length > 1 && same > 1 ? `<div class="quiet small">${L`${kinds[d.main]} was the main damage in ${same} of your last ${d.earlier.length} summaries.`}</div>` : '') + deathHelp(d.help, d);
