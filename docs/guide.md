@@ -497,7 +497,7 @@ Choose one in the setup or in the Settings tab under **AI**. It applies to all f
   - With Google, the app never uses purchased AI credits.
   - With Mistral, switch off pay-as-you-go in your account to avoid costs.
 - **OpenRouter** needs your own API key and costs what the provider charges.
-- **Ollama** or your **own server** (for example LM Studio) runs locally. The app can download Ollama models for you. If you start Ollama from the app, it also ends with the app. Local models get each item separately, and if something does not fit into the context, the answer says what was left out.
+- **Ollama** or your **own server** (for example LM Studio) runs locally. The app can download Ollama models for you. If you start Ollama from the app, it also ends with the app. Local models get each item separately, and if something does not fit into the context, the answer says what was left out. If your model can take less than the length you have chosen, the shorter one counts.
 
 **Which models you can choose** is up to the program of the provider: the app asks it for the models of your account, so new ones appear by themselves. That is no request to the AI and costs nothing. If one is missing, update the program, for example Claude Code. Vibe has to be started once before it knows the list. If a program does not answer, the app offers the models it knows from the manual. **tested** marks the ones this app was tested with. The app never changes your model by itself.
 

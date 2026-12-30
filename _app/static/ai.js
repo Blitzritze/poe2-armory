@@ -98,7 +98,8 @@ function aiOllama(a) {
 }
 const aiContext = () => L`<label class="ai-field" title="This much text fits into one request. More needs more graphics memory and time. The app leaves out what does not fit and tells you.">Context
       length
-  <select id="ai-context">${AI.d.context_steps.map(k => L`<option value="${k}" ${k === AI.d.context ? 'selected' : ''}>${fmt(k)} tokens${k === 16384 ? L(' (recommended)') : ''}</option>`).join('')}</select></label>`;
+  <select id="ai-context">${AI.d.context_steps.map(k => L`<option value="${k}" ${k === AI.d.context ? 'selected' : ''}>${fmt(k)} tokens${k === 16384 ? L(' (recommended)') : ''}</option>`).join('')}</select></label>` +
+  (AI.shown === AI.d.provider && AI.d.room < AI.d.context ? L`<div class="note small">${esc(AI.d.model)} takes ${fmt(AI.d.room)} tokens at most, so your questions are shortened to that.</div>` : '');
 
 function renderAi() {
   if (!AI.d) return;

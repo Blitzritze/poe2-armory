@@ -189,6 +189,53 @@ class Models(Case):
             self.assertEqual(ai_accounts.claude_name(i), name)
 
 
+class Room(Case):
+    """How long a question can be. Only the length chosen in the settings counted, so a model with less refused every question."""
+    LM = {"/api/v0/models": {"data": [{"id": "other", "max_context_length": 1}, {"id": "small", "state": "loaded", "max_context_length": 32768, "loaded_context_length": 8192}]}}
+
+    def know(self, provider, pages, chosen=16384):
+        """(tokens, characters of a question, tokens of an answer) for a server with these pages."""
+        self.asked = []
+
+        def page(url, data=None, key="", timeout=30):
+            self.asked.append(url.split("/", 3)[3])
+            if (path := "/" + self.asked[-1]) not in pages:
+                raise urllib.error.HTTPError(url, 404, "Not found", {}, io.BytesIO(b""))
+            return pages[path]
+        for patch in (mock.patch.object(ai, "_json", page), mock.patch.object(ai, "provider", lambda: provider), mock.patch.object(ai, "model", lambda *a: "small"), mock.patch.object(ai, "api_key", lambda a: ""),
+                      mock.patch.object(ai, "address", lambda a: "http://127.0.0.1:1234/v1"), mock.patch.object(ai, "context_length", lambda: chosen), mock.patch.dict(ai._OLLAMA_INFO, clear=True), mock.patch.dict(ai._OWN_CONTEXT, clear=True)):
+            patch.start()
+            self.addCleanup(patch.stop)
+        ai.know_context()
+        return ai.room(), ai.limit_chars(), ai.answer_tokens()
+
+    def test_the_smaller_one_counts(self):
+        ollama = lambda n: {"/api/show": {"capabilities": [], "model_info": {"llama.context_length": n}}}  # noqa: E731
+        small, usual = (8192, 14747, 2730), (16384, 36136, 3000)
+        for provider, pages, found in (("ollama", ollama(8192), small), ("ollama", ollama(131072), usual), ("ollama", ollama("?"), usual), ("ollama", {}, usual), ("own", self.LM, small), ("own", {}, usual),
+                                       ("own", {"/v1/models": {"data": [{"id": "small", "max_model_len": 8192}]}}, small), ("own", {"/v1/models": {"data": "x"}}, usual),
+                                       ("own", {"/v1/models": {"data": [{"id": "small"}]}, "/props": {"default_generation_settings": {"n_ctx": 8192}}}, small), ("claude", {}, (16384, None, 3000))):
+            with self.subTest(provider=provider, pages=pages):
+                self.assertEqual(self.know(provider, pages), found)
+        self.assertEqual(self.asked, [], "a service on the internet is not asked")
+
+    def test_a_question_that_cannot_be_short_enough(self):
+        self.know("own", self.LM)
+        with mock.patch.object(ai, "_openai", mock.Mock(return_value={"answer": "x"})) as sent, mock.patch.object(ai, "words_of_game", lambda s, p: s), mock.patch.object(translation, "for_answer", lambda p, s: (p, s)):
+            ai.ask("a" * 14000, "", Path())
+            with self.assertRaisesRegex(ai.AiError, "“small” only takes 8192 tokens at once, and even the shortened question needs more"):
+                ai.ask("a" * 20000, "", Path())
+        self.assertEqual(sent.call_count, 1, "nothing is sent")
+
+    def test_every_question_asks_once(self):
+        """A server can load the model again with another length."""
+        with mock.patch.dict(server.STATUS, ai_active=0), mock.patch.object(ai, "know_context") as asked:
+            with server.ai_at_work(), server.ai_at_work():
+                self.assertEqual(asked.call_count, 1)
+            with server.ai_at_work():
+                self.assertEqual(asked.call_count, 2)
+
+
 class WithoutAnAnswer(Case):
     """The player reads why there is no answer, and not a line of Python"""
 

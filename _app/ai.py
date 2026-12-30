@@ -82,6 +82,7 @@ words_of_game = lambda system, prompt: system  # noqa: E731 - set by server.py: 
 _LOCK = threading.RLock()
 _UNKNOWN: dict[tuple, set] = {}   # (provider, model) -> extras that the service refused
 _OLLAMA_INFO: dict[str, dict] = {}
+_OWN_CONTEXT: dict[tuple[str, str], int | None] = {}  # {(address, model): what your own server says it takes}
 _OLLAMA_PROCESS: subprocess.Popen | None = None
 PROGRESS: dict = {}                     # progress of download and suitability test for the interface
 
@@ -229,10 +230,60 @@ def context_length() -> int:
     return k if k in CONTEXT_STEPS else CONTEXT_DEFAULT
 
 
+def know_context() -> None:
+    """Asks how much the chosen model of this PC or of your own server can take. Before every question: a server can load it anew with another length."""
+    a = provider()
+    m = model(a)
+    if not m or a not in ("ollama", "own"):
+        return
+    try:
+        if a == "ollama":
+            ollama_info(m)
+        else:
+            _OWN_CONTEXT[address(a), m] = _own_context(address(a), m)
+    except (OSError, ValueError, http.client.HTTPException, AiError):
+        pass  # nobody knows it then, and if it cannot be reached the question itself says so
+
+
+def _own_context(at: str, m: str) -> int | None:
+    """No standard says it: LM Studio does it on a page of its own, others in the list of models, llama.cpp in its settings."""
+    base, key = at.removesuffix("/v1"), api_key("own")
+
+    def page(url: str) -> dict:
+        try:
+            return _json(url, key=key, timeout=3)
+        except (urllib.error.HTTPError, json.JSONDecodeError):
+            return {}
+    number = lambda *n: next((x for x in n if isinstance(x, int) and x > 0), None)  # noqa: E731
+    for url in (base + "/api/v0/models", at + "/models"):
+        x = next((x for x in _dicts(page(url).get("data")) if x.get("id") == m), {})
+        if n := number(*(x.get(k) for k in ("loaded_context_length", "max_context_length", "context_length", "max_model_len"))):
+            return n
+    return number(_dict(page(base + "/props").get("default_generation_settings")).get("n_ctx"))
+
+
+def model_context() -> int | None:
+    """How much the chosen model can take, as far as know_context() has learned it."""
+    a = provider()
+    m = model(a)
+    n = (_OLLAMA_INFO.get(m) or {}).get("context") if a == "ollama" else _OWN_CONTEXT.get((address(a), m)) if a == "own" else None
+    return n if isinstance(n, int) and n > 0 else None
+
+
+def room() -> int:
+    """Tokens for a question and its answer: the length chosen in the settings, or less if the model cannot take that much."""
+    return min(context_length(), model_context() or context_length())
+
+
+def answer_tokens() -> int:
+    """For the answer of a local model. In a very small one the question needs the most of it."""
+    return min(ANSWER_TOKENS, room() // 3)
+
+
 def limit_chars() -> int | None:
     """Maximum length of a request. None = no need to shorten it (large services)."""
     if provider() in ("ollama", "own"):
-        return int((context_length() - ANSWER_TOKENS) * CHARS_PER_TOKEN)
+        return int((room() - answer_tokens()) * CHARS_PER_TOKEN)
     return None
 
 
@@ -448,7 +499,7 @@ def _openai(a: str, prompt: str, system: str, image: Path | None, timeout: int, 
         data, type_ = _image_b64(image)
         content = [{"type": "text", "text": prompt}, {"type": "image_url", "image_url": {"url": f"data:{type_};base64,{data}"}}]
     body = {"model": m, "messages": [{"role": "system", "content": system}, {"role": "user", "content": content}]}
-    extras = {on["length"]: ANSWER_TOKENS if a == "own" else 16000, **on["extras"]}
+    extras = {on["length"]: answer_tokens() if a == "own" else 16000, **on["extras"]}
     if json_answer:
         extras["response_format"] = {"type": "json_object"}
     left_out = _UNKNOWN.setdefault((a, m), set())
@@ -520,12 +571,12 @@ def _ollama(prompt: str, system: str, image: Path | None, timeout: int, json_ans
         info = ollama_info(m)
         if image and "vision" not in info["capabilities"]:
             raise AiError(f"{m} cannot read images. Please choose a model with image recognition, e.g. {RECOMMENDED[0][0]}.")
-        ctx = min(context_length(), info["context"] or context_length())
+        ctx = room()
         question = {"role": "user", "content": prompt}
         if image:
             question["images"] = [_image_b64(image)[0]]
         body = {"model": m, "messages": [{"role": "system", "content": system}, question], "stream": False, "keep_alive": "60s",
-                "options": {"num_ctx": ctx, "num_predict": ANSWER_TOKENS, "temperature": 0, "seed": 1}}
+                "options": {"num_ctx": ctx, "num_predict": answer_tokens(), "temperature": 0, "seed": 1}}
         if "thinking" in info["capabilities"]:
             body["think"] = False  # measured: takes 30 times as long, and then there is mostly not enough room left for the answer
         if json_answer:
@@ -560,7 +611,9 @@ def ask(prompt: str, system: str, folder: Path, image: Path | None = None, timeo
     system = words_of_game(system, prompt)
     a = provider()
     kind, limit = PROVIDERS[a]["kind"], limit_chars()
-    if limit and len(prompt) + len(system) > limit + ANSWER_TOKENS / 2 * CHARS_PER_TOKEN:
+    if limit and len(prompt) + len(system) > limit + answer_tokens() / 2 * CHARS_PER_TOKEN:
+        if room() < context_length():
+            raise AiError(f"“{model()}” only takes {room()} tokens at once, and even the shortened question needs more. Choose a model with more context in the settings under “AI”, or give it more in the program it runs in.")
         raise AiError(f"The request is too long for the chosen context length ({context_length()} tokens). You can increase it in the settings under “AI”.")
     try:
         r = (_claude(prompt, system, image, timeout, folder, json_answer) if kind == "claude" else
@@ -781,7 +834,7 @@ def overview() -> dict:
     """Everything for the settings. Keys only as “set”, never the value."""
     k, keys = _ai_settings(), _key_file()
     return {"provider": provider(), "model": model(), "name": display_name(), "missing": not_ready(), "local": is_local(provider()),
-            "local_note": local_note(provider()), "tested": tested(), "language_tested": language_tested(), "answers_english": translation.answers_english(), "context": context_length(), "context_steps": CONTEXT_STEPS,
+            "local_note": local_note(provider()), "tested": tested(), "language_tested": language_tested(), "answers_english": translation.answers_english(), "context": context_length(), "context_steps": CONTEXT_STEPS, "room": room(),
             "list": [{"id": i, "name": x["name"], "kind": x["kind"], "local": is_local(i), "local_note": local_note(i), "model": model(i), "note": x.get("note", ""),
                        "page": x.get("page"), "key": i in keys, "needs_key": x["kind"] == "openai" and not x.get("key_optional"),
                        "url": address(i) if i == "own" else None, "subscription": ai_accounts.overview(i) if i in ai_accounts.PROGRAMS else None, "missing": not_ready(i)} for i, x in PROVIDERS.items()],
@@ -1821,6 +1874,7 @@ def _judged(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None], d
 
 def suitability_test(system_check: str, instruction: str, test_image: Path, folder: Path) -> dict:
     """Six tasks for the selected model. The result is saved per model."""
+    know_context()
     a, m = provider(), model()
     points: list[dict] = []
     limit = limit_chars() or 60_000
@@ -1904,7 +1958,7 @@ def suitability_test(system_check: str, instruction: str, test_image: Path, fold
                     ("Same question, same verdict", same_verdicts), ("Long text without loss", long_text), ("Read an image", read_image)):
         task(name, f)
     result = {"time": time.strftime("%Y-%m-%d %H:%M"), "passed": sum(p["ok"] for p in points), "total": len(points),
-              "seconds": sum(p["seconds"] for p in points), "points": points, "context": context_length() if limit_chars() else None}
+              "seconds": sum(p["seconds"] for p in points), "points": points, "context": room() if limit_chars() else None}
     with _LOCK:
         tests = dict(_ai_settings().get("tests") or {})
         tests[f"{a}/{m}|{TEST_VERSION}|{translation.answer_code()}"] = result  # a separate result per language

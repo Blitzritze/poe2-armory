@@ -148,8 +148,10 @@ def is_example() -> bool:
 def ai_at_work():
     """No change of the character while the AI works for it, from the first look at its data until the answer is stored. With Path of Building 2 a question alone takes seconds."""
     with LOCK:
-        STATUS["ai_active"] = STATUS.get("ai_active", 0) + 1
+        STATUS["ai_active"] = active = STATUS.get("ai_active", 0) + 1
     try:
+        if active == 1:
+            ai.know_context()  # everything below is shortened to what the model can take
         yield
     finally:
         with LOCK:
@@ -3810,6 +3812,8 @@ def ai_action(d: dict) -> dict:
         test_ai()
     else:
         raise RuntimeError("Unknown action.")
+    if a == ai.provider() and act in ("use", "model", "url", "context"):
+        ai.know_context()
     return {**ai.overview(), "ollama": ai.ollama_status()}
 
 
