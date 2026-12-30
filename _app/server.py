@@ -8324,13 +8324,20 @@ def setup_action(d: dict) -> dict:
     return setup_status()
 
 
-def main():
-    global C, BASE, OFFLINE
-    output_to_file()
-    ap = argparse.ArgumentParser(prog="server.py", description="PoE 2 Armory: local web app and overlay for Path of Exile 2")
+class Options(argparse.ArgumentParser):
+    def error(self, message: str) -> None:
+        """The one of Python only writes to the console, and mostly there is none, see tell_why()."""
+        language()
+        sys.exit(translation.ls(f"The app does not understand how it was started: {message}"))
+
+
+def start_options() -> argparse.Namespace:
+    """The options of the start, and BASE. With a wrong one the app ends and says why, before it has changed anything."""
+    global BASE
+    ap = Options(prog="server.py", description="PoE 2 Armory: local web app and overlay for Path of Exile 2")
     ap.add_argument("--folder", "--ordner", dest="folder", help="use this character folder (default: the last active profile)")
     ap.add_argument("--base", "--basis", dest="base", help="folder that holds the character folders (default: next to _app)")
-    ap.add_argument("--port", type=int, default=8737, help="port on 127.0.0.1 (default: 8737, the next free one if taken)")
+    ap.add_argument("--port", default="8737", help="port on 127.0.0.1 (default: 8737, the next free one if taken)")
     ap.add_argument("--no-browser", "--kein-browser", dest="no_browser", action="store_true", help="do not open the browser")
     ap.add_argument("--no-logger", "--kein-logger", dest="no_logger", action="store_true", help="do not watch Ctrl+Alt+C")
     ap.add_argument("--no-overlay", "--kein-overlay", dest="no_overlay", action="store_true", help="do not start the overlay")
@@ -8339,10 +8346,50 @@ def main():
     ap.add_argument("--releases", help="other address for the list of versions (for tests)")
     ap.add_argument("--game-log", "--spiel-log", dest="game_log", help="path to Path of Exile 2\\logs\\Client.txt (default: found automatically)")
     args = ap.parse_args()
+    if args.base:
+        BASE = Path(args.base).resolve()
+        if not BASE.is_dir():
+            BASE, missing = MAIN_DIR, BASE  # here are the settings with the language
+            language()
+            sys.exit(translation.ls(f"Folder not found: {missing}"))
+    else:
+        BASE = MAIN_DIR
+    if args.folder:
+        there = lambda p: p.is_dir() and p.name not in characters.RESERVED and not p.is_relative_to(APP_DIR)  # noqa: E731
+        p = Path(args.folder).resolve()
+        if not there(p) and Path(args.folder).name == args.folder:  # only its name. “Start Armory.cmd” starts in _app, so it would never be found there
+            p = BASE / args.folder
+        if not args.base and characters.folders(p.parent):
+            BASE = p.parent
+        if there(p):
+            args.folder = str(p)
+            BASE = BASE if args.base else p.parent
+        elif updates.just_replaced(MAIN_DIR):  # with the options of the version before, and its character can be deleted by now. If this one ended, the update would be taken back
+            args.folder = None
+        else:
+            language()
+            names = ", ".join(characters.folders(BASE))
+            sys.exit(translation.ls(f"There is no character folder “{args.folder}”. In {BASE} there are: {names}." if names else
+                                    f"There is no character folder “{args.folder}”, and there is none at all in {BASE}."))
+    if not re.fullmatch(r"[0-9]{1,5}", args.port) or not 1 <= int(args.port) <= 65535:
+        language()
+        sys.exit(translation.ls(f"--port needs a number from 1 to 65535, not “{args.port}”."))
+    args.port = int(args.port)
+    return args
+
+
+def ports_from(first: int) -> range:
+    """What the app tries, one after the other."""
+    return range(first, min(first + PORTS, 65536))
+
+
+def main():
+    global C, OFFLINE
+    output_to_file()
+    args = start_options()
     CALCULATOR.file = pob_calc.COPIES / "results.json.gz"
-    BASE = Path(args.base).resolve() if args.base else (Path(args.folder).resolve().parent if args.folder else APP_DIR.parent)
     first = updates.just_replaced(MAIN_DIR)  # the version before may still be ending
-    if not first and (running := armory_here(range(args.port + 1, args.port + PORTS))):
+    if not first and (running := armory_here(ports_from(args.port)[1:])):
         return open_running(running)
     damaged = characters.rename_settings(BASE)
     watch = not args.no_logger and os.name == "nt"
@@ -8373,7 +8420,7 @@ def main():
     elif not first and armory_here([args.port]):
         return open_running(args.port)
     server = None
-    for port in range(args.port, args.port + PORTS):
+    for port in ports_from(args.port):
         try:
             server = SingleServer(("127.0.0.1", port), Handler)
             STATUS["port"] = port

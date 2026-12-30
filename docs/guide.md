@@ -624,8 +624,8 @@ Open the folder of the app in the Explorer, type `cmd` into the address bar and 
 
 | Option | Effect |
 |---|---|
-| `--port 8737` | Use another port |
-| `--folder PATH` | Open this character folder |
+| `--port 8737` | Use another port, from 1 to 65535 |
+| `--folder NAME` | Open the character in this folder. A whole path works too |
 | `--base PATH` | Folder that contains the character folders |
 | `--game-log PATH` | Path to the game's `Client.txt` |
 | `--no-browser` | Do not open the browser |

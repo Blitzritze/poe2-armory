@@ -324,18 +324,26 @@ def profiles(base: Path) -> list[dict]:
     return out
 
 
+def folders(base: Path) -> list[str]:
+    """The character folders that are there, in the list or not."""
+    if not base.is_dir():
+        return []
+    return [o.name for o in sorted(base.iterdir()) if not o.name.startswith(("_", ".")) and o.name not in RESERVED and any((o / n).is_file() for n in ("character.json", "charakter.json"))]
+
+
 def found(base: Path) -> list[dict]:
     """Character folders that are in no list, for example copied by hand from another PC. They are only shown: it can be a copy somebody made to be safe, and then items could go to the
     wrong one. twice: a character of the list has the same name."""
     d = index(base)
-    known = {os.path.normcase(f) for f in (*(p["folder"] for p in d["profiles"]), *d.get("deleted", []), *RESERVED)}
+    known = {os.path.normcase(f) for f in (*(p["folder"] for p in d["profiles"]), *d.get("deleted", []))}
     names, out = None, []
-    for o in sorted(base.iterdir()):
-        if o.name.startswith(("_", ".")) or os.path.normcase(o.name) in known or not (p := next((o / n for n in ("character.json", "charakter.json") if (o / n).is_file()), None)):
+    for folder in folders(base):
+        if os.path.normcase(folder) in known:
             continue
+        o = base / folder
         try:
-            c = _convert(_read_json(p, {}), FIELDS["character.json"])
-        except (OSError, ValueError):  # damaged ones are repaired when they are added
+            c = _convert(_read_json(next(p for n in ("character.json", "charakter.json") if (p := o / n).is_file()), {}), FIELDS["character.json"])
+        except (OSError, ValueError, StopIteration):  # damaged ones are repaired when they are added
             c = {}
         c = c if isinstance(c, dict) else {}
         names = names if names is not None else {x["name"] for x in profiles(base)}

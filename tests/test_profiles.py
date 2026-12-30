@@ -248,6 +248,54 @@ class Start(Profiles):
             server.delete_profile("New character")
 
 
+class Options(Profiles):
+    """Wrong ones started another character without a word, or ended with an error of Python."""
+    def read(self, *args):
+        with mock.patch.object(sys, "argv", ["server.py", *args]), mock.patch.object(server, "MAIN_DIR", self.base), mock.patch.object(server, "_LANGUAGE", "en"):
+            o = server.start_options()
+        return o.port, str(server.BASE.relative_to(self.base.parent)), Path(o.folder).name if o.folder else None
+
+    def refused(self, *args):
+        with self.assertRaises(SystemExit) as e:
+            self.read(*args)
+        return str(e.exception)
+
+    def test_ports(self):
+        for n in ("0", "65536", "-1", "abc", "", "8737.5"):
+            self.assertEqual(self.refused("--port", n), f"--port needs a number from 1 to 65535, not “{n}”.")
+        self.assertEqual([self.read("--port", n)[0] for n in ("1", "8737", "65535")] + [self.read()[0]], [1, 8737, 65535, 8737])
+        self.assertEqual((len(server.ports_from(8737)), list(server.ports_from(65530)), list(server.ports_from(65535))), (server.PORTS, list(range(65530, 65536)), [65535]), "there are none behind the last one")
+
+    def test_a_folder_that_is_not_there(self):
+        (self.base / "docs").mkdir()
+        for folder in ("Nobody", str(self.base / "Nobody"), str(self.base / "docs"), "docs", str(self.base / "x" / "A")):
+            self.assertEqual(self.refused("--folder", folder), f"There is no character folder “{folder}”. In {self.base} there are: A, B, C.")
+            self.assertEqual(self.refused("--base", str(self.base), "--folder", folder), f"There is no character folder “{folder}”. In {self.base} there are: A, B, C.")
+        self.assertEqual(self.list(), "Abc", "and it does not come into the list")
+        self.assertEqual(self.refused("--base", str(self.bin), "--folder", "A"), f"There is no character folder “A”, and there is none at all in {self.bin}.")
+
+    def test_a_folder_that_is_there(self):
+        for args in (("--folder", str(self.base / "B")), ("--folder", "B"), ("--base", str(self.base), "--folder", "B"), ("--base", str(self.base), "--folder", str(self.base / "B"))):
+            self.assertEqual(self.read(*args), (8737, self.base.name, "B"), args)
+        (self.base / "Fresh").mkdir()
+        self.assertEqual(self.read("--folder", "")[2], None, "as if it was not given")
+        self.assertEqual(self.read("--folder", str(self.base / "Fresh"))[2], "Fresh", "an empty one becomes a new character, as before")
+
+    def test_a_base_that_is_not_there(self):
+        self.assertEqual(self.refused("--base", str(self.base / "x")), f"Folder not found: {self.base / 'x'}")
+        self.assertEqual(self.read("--base", str(self.bin))[1], self.bin.name)
+
+    def test_other_options(self):
+        self.assertEqual(self.refused("--prot", "5"), "The app does not understand how it was started: unrecognized arguments: --prot 5")
+        self.assertEqual(self.refused("--port"), "The app does not understand how it was started: argument --port: expected one argument")
+
+    def test_right_after_an_update(self):
+        """The new version gets the options of the old one. The character can be deleted by then, and a version that ends would be taken back."""
+        with mock.patch.object(server.updates, "just_replaced", lambda base: True):
+            self.assertEqual(self.read("--folder", str(self.base / "Nobody")), (8737, self.base.name, None))
+        self.assertEqual(characters.set_up(self.base, None).name, "A")
+
+
 class Found(Profiles):
     """Copied into the folder of the app by hand, for example from another PC. It was in no list."""
     def copy(self, folder: str, **change):
