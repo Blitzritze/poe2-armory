@@ -725,7 +725,7 @@ class ForTheAI(WithApp):
                          (effect(other=[("stun", "percent", 9)]), "Stun Threshold +9%"), (effect(other=[("es", "percent", 12), ("ward", "percent", 3)], hits=2), "largest hits survived +2%, Energy Shield +12%")):
             self.assertEqual(server.effect_words(e), words)
         text = server.pob_text({"variants": [{"slot_label": "Weapon", "pob": {"skills": [skill("A", hit=2, projectiles=1, life_cost=-3)], "defence": [], "not_counted": []}}]})
-        self.assertIn("A: damage per hit +2%, projectiles +1, life cost -3", text)
+        self.assertIn("A: damage per hit +2%, life cost -3, projectiles +1", text)
 
     def test_without_numbers(self):
         """While they are missing nothing is guessed: the most likely modifiers and no effect."""
