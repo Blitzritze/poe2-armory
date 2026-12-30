@@ -862,17 +862,17 @@ def summary(status: dict, class_text: str, act: int = 0, level: int | None = Non
         if asc:
             lines.append("Ascendancy notables:")
             lines.extend([f"- {K[k]['n']}{f' [only from level {later[k]}]' if k in later else ''}: {'; '.join(K[k]['s'])}" for k in asc])
-        small = [k for k in kn if K[k]["t"] in ("normal",) and not K[k].get("a")]
-        if small:
-            lines.append("Small nodes in total: " + "; ".join(_totals(small, K)))
-        attr = [k for k in kn if K[k]["t"] == "attribute"]
-        if attr:
+        for kind, only in (("main", ""), ("set1", " that only count with weapon set 1"), ("set2", " that only count with weapon set 2")):  # nobody has the points of both sets at once
+            if small := [k for k in kn if K[k]["t"] == "normal" and not K[k].get("a") and kn[k] == kind]:
+                lines.append(f"Small nodes in total{only}: " + "; ".join(_totals(small, K)))
+            if not (attr := [k for k in kn if K[k]["t"] == "attribute" and kn[k] == kind]):
+                continue
             chosen = {"str": 0, "dex": 0, "int": 0}
             for k in attr:
                 if b["attributes"].get(k) in chosen:
                     chosen[b["attributes"][k]] += 5
             remaining = sum(1 for k in attr if k not in b["attributes"])
-            lines.append(f"Attribute nodes: {len(attr)} (Str +{chosen['str']}, Dex +{chosen['dex']}, "
+            lines.append(f"Attribute nodes{only}: {len(attr)} (Str +{chosen['str']}, Dex +{chosen['dex']}, "
                          f"Int +{chosen['int']}" + (f", {remaining} with an unknown choice" if remaining else "") + ")")
         if jewels := sum(map(holds_jewel, kn)):
             lines.append(f"Jewel sockets allocated: {jewels}")

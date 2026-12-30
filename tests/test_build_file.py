@@ -209,6 +209,16 @@ class Passives(Case):
         status["target"]["steps"][0][2].update({"3": 1, "2": 2})
         self.assertEqual(tree.overview(status, "Druid / Oracle", level=10)["next"], ["2", "3", "4", "9"], "3 hangs on 2")
 
+    def test_sums_of_both_weapon_sets_for_the_ai(self):
+        """The small passives of both sets were one sum, more than anybody ever has at once."""
+        small = lambda text: {"t": "normal", "n": "Small", "s": [text], "x": 0, "y": 0}  # noqa: E731
+        nodes = {"a": small("10% increased Damage"), "b": small("10% increased Damage"), "c": small("5% increased Damage"), "d": small("+8 to Dexterity"), "e": {**small("+5 to any Attribute"), "t": "attribute"}, "f": {**small("+5 to any Attribute"), "t": "attribute"}}
+        status = {**tree.empty(), "current": {"nodes": {"a": "main", "b": "set1", "c": "set1", "d": "set2", "e": "main", "f": "set2"}, "attributes": {"e": "str"}}}
+        with mock.patch.object(tree, "passives", lambda *who: nodes), mock.patch.dict(tree.compact(), {"nodes": {**tree.compact()["nodes"], **nodes}}):
+            lines = [z for z in tree.summary(status, "Druid / Oracle").split("\n") if "nodes" in z and "##" not in z]
+        self.assertEqual(lines, ["Small nodes in total: 10% increased Damage", "Attribute nodes: 1 (Str +5, Dex +0, Int +0)", "Small nodes in total that only count with weapon set 1: 15% increased Damage",
+                                 "Small nodes in total that only count with weapon set 2: +8 to Dexterity", "Attribute nodes that only count with weapon set 2: 1 (Str +0, Dex +0, Int +0, 1 with an unknown choice)"])
+
     def test_a_level_brings_no_ascendancy_point(self):
         """With the final tree of a guide the first passives were those of the ascendancy, and every level-up named one of them."""
         (self.dir / "compact.json").write_text("{}", encoding="utf-8")
