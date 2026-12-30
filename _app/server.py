@@ -4295,8 +4295,8 @@ def skills_answer() -> dict:
     groups = [group(item_group(d, n, list(granted)), n, slot) for n, slot in granted.items()] + [group(s, s["name"]) for s in d["skills"]]
     advice = gamedata.supports()
     for g in groups:
-        has = {s["name"] for s in g["supports"]}
-        g["recommended"] = [{"tier": st, "supports": [{"name": n, "has": n in has} for n in names]}
+        own = {gem_norm(s["name"]): s["name"] for s in sorted(g["supports"], key=lambda s: gem_tier(s["name"]))}  # the highest tier of each
+        g["recommended"] = [{"tier": st, "supports": [advised(n, own.get(gem_norm(n))) for n in names]}
                           for st, names in (advice.get(g["name"]) or {}).get("tiers", [])]
     capacity = {"str": 0, "dex": 0, "int": 0}
     for g in groups:
@@ -4314,6 +4314,17 @@ _TIER = re.compile(r"\s+(?:I|II|III|IV|V)$")
 def gem_norm(name: str) -> str:
     """For the comparison with the guide: without tier and “Support”, in lower case. “Rapid Casting I” = “Rapid Casting”, “Spectre: Quill Crab” = “Spectre”."""
     return _TIER.sub("", re.sub(r"\s+Support$|: .*$", "", (name or "").strip())).lower()
+
+
+def gem_tier(name: str) -> int:
+    """Rapid Casting II → 2. Without a number it is the only one, or the first."""
+    return ("I", "II", "III", "IV", "V").index(m[0].strip()) + 1 if (m := _TIER.search(name or "")) else 1
+
+
+def advised(name: str, own: str | None) -> dict:
+    """A support the game recommends. A higher tier of it is there as well, for a lower one the page says which you have."""
+    has = bool(own) and gem_tier(own) >= gem_tier(name)
+    return {"name": name, "has": has, **({"yours": own} if own and not has else {})}
 
 
 def read_guide_gem_file() -> dict:
@@ -5754,7 +5765,7 @@ def pob_supports() -> dict:
     guide = {s["skill"]: s["missing"] for s in (answer.get("guide") or {}).get("skills", [])}
     for place, g in enumerate((g for g in answer["groups"] if not g["weapon"]), 1):
         own = [s["name"] for s in g["supports"]]
-        others = [n for n in dict.fromkeys([*guide.get(g["name"], []), *(s["name"] for t in g["recommended"] for s in t["supports"])]) if n not in own]
+        others = [n for n in dict.fromkeys([*guide.get(g["name"], []), *(s["name"] for t in g["recommended"] for s in t["supports"] if not s["has"])]) if n not in own]
         r = CALCULATOR.more(asked, "supports", (place, tuple(others)))
         out["pending"] += r is None
         if r and "base" in r:

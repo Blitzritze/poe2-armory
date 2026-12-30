@@ -54,7 +54,7 @@ function skillRow(x, i) {
     `<span class="sk-cells">${supports}</span><span class="sk-side small">${side}</span><span class="fold-arrow" aria-hidden="true">▸</span></summary><div class="sk-open">` +
     (other.length > 2 ? `<div class="sk-supports">${other.join('')}</div>` : '') + '<div class="small sk-better"></div>' +
     ((x.recommended || []).length ? L`<div class="sk-recommended"><div class="quiet small">Supports recommended by the game</div>` +
-      x.recommended.map(e => L`<div class="small"><span class="quiet">Tier ${e.tier}:</span> ${e.supports.map(s => `<span class="sk-recommended-gem${s.has ? ' good' : ''}"><i class="mini-gem">${iconImg([s.name])}</i>${s.has ? '✓ ' : ''}${esc(G(s.name))}<span data-support="${esc(s.name)}"></span></span>`).join(' ')}</div>`).join('') +
+      x.recommended.map(e => L`<div class="small"><span class="quiet">Tier ${e.tier}:</span> ${e.supports.map(s => `<span class="sk-recommended-gem${s.has ? ' good' : ''}"><i class="mini-gem">${iconImg([s.name])}</i>${s.has ? '✓ ' : ''}${esc(G(s.name))}${s.yours ? ` <span class="quiet">(${L`you have ${esc(G(s.yours))}`})</span>` : ''}<span data-support="${esc(s.name)}"></span></span>`).join(' ')}</div>`).join('') +
       L('<div class="small quiet">The guide takes priority. Data: poe2db.tw</div></div>') : '') +
     (x.supports.length ? L`<div class="sk-supports"><span class="quiet small">Remove a support:</span> ${x.supports.map(s => `<span class="sk-sup" style="border-color:${GEM_COLOUR[s.colour] || '#666'}">${esc(G(s.name))}` +
       L`<button title="Remove support" aria-label="Remove support" data-sk="remove_support" data-id="${x.id}" data-name="${esc(s.name)}">×</button></span>`).join('')}</div>` : '') +

@@ -240,6 +240,16 @@ class Levels(unittest.TestCase):
                                     ("Contagion", {"weapon2": "Bows"}, 2), ("Never Loaded", {"weapon": "Staves", "weapon2": "Bows"}, 1), ("Contagion", {}, 1)):
             self.assertEqual(of(skill, **worn), number, (skill, worn))
 
+    def test_a_higher_tier_of_a_recommended_support(self):
+        """Only exactly the recommended tier was ticked off: with Rapid Casting III the page still recommended II."""
+        advice = {"Contagion": {"tiers": [[1, ["Rapid Casting I", "Unleash"]], [3, ["Rapid Casting II", "Zenith II"]], [5, ["Rapid Casting III"]]]}}
+        for own, there, lower in ((["Rapid Casting II"], ["Rapid Casting I", "Rapid Casting II"], {"Rapid Casting III": "Rapid Casting II"}), (["Rapid Casting III", "Zenith I"], ["Rapid Casting I", "Rapid Casting II", "Rapid Casting III"], {"Zenith II": "Zenith I"}),
+                                  (["Unleash"], ["Unleash"], {}), (["Rapid Casting"], ["Rapid Casting I"], {"Rapid Casting II": "Rapid Casting", "Rapid Casting III": "Rapid Casting"})):
+            skills = {**server.read_skills(), "skills": [{"id": "a", "name": "Contagion", "text": self.gem("Contagion", "Spell"), "supports": [{"name": n, "text": self.gem(n, "Support")} for n in own]}]}
+            with mock.patch.object(gamedata, "supports", lambda: advice), mock.patch.object(server, "read_skills", lambda skills=skills: skills), self.subTest(own):
+                found = [s for t in next(g for g in server.skills_answer()["groups"] if g["name"] == "Contagion")["recommended"] for s in t["supports"]]
+                self.assertEqual(([s["name"] for s in found if s["has"]], {s["name"]: s["yours"] for s in found if s.get("yours")}), (there, lower))
+
     def test_a_corruption_belongs_to_the_gem(self):
         """The game names it below the level, like the bonuses from the gear. Those are counted by the app, because they can change."""
         parts = "Level: {} (augmented)\n20 Levels from Gem{}".format
