@@ -3329,6 +3329,7 @@ def char_text(z: dict) -> str:
         lines.append(f"Life (estimated): {b['life_estimated']}")
     s = b["total"]
     sp = focus()
+    lines.append(f"Spirit: {b['spirit_estimated']}" if b["spirit_estimated"] is not None else "Spirit: unknown, the player has not entered it yet")
     lines.append(f"From gear: Life {s.get('life', 0)}, ES {s.get('es', 0)}, Movement Speed {s.get('ms', 0)}%"
                  + (f", +Level Physical {s.get('lvl_phys', 0)}, +Level all {s.get('lvl_all', 0)}, "
                     f"increased Spell Damage {s.get('spell_inc', 0)}%, Cast Speed {s.get('cast_speed', 0)}%"
@@ -5760,6 +5761,28 @@ def weapon_needed(skill: str, equip: dict) -> str:
     return f"needs a weapon: {weapon} ({'worn in weapon set ' + ' and '.join(map(str, sets)) if sets else 'NOT worn'})"
 
 
+_RESERVES = re.compile(r"^Reservation: (.+)$", re.M)
+
+
+def spirit_text(z: dict, groups: list[dict]) -> str:
+    """For the AI: what the skills need of your Spirit, as far as their texts say it."""
+    asked = {g["name"]: m[1] for g in groups if (m := _RESERVES.search(g.get("text") or ""))}
+    flat = [int(m[1]) for x in asked.values() if (m := re.fullmatch(r"(\d+) Spirit(?: \(.*\))?", x))]
+    has = z["calculated"]["spirit_estimated"]
+    if not asked:
+        return f"Spirit: {'unknown' if has is None else has}. None of the recorded skills reserves any according to its text."
+    return (f"Spirit: {'unknown' if has is None else has}. Reserved, if all of these are switched on: " + ", ".join(f"{n} {x}" for n, x in asked.items())
+            + (f", together {sum(flat)}" if len(flat) == len(asked) > 1 else "") + ". What their supports add to it and which of them are switched on is unknown to the app.")
+
+
+def support_text(s: dict) -> str:
+    """For the AI: “Magnified Area I [Increased Area of Effect] (Cost Multiplier: 130%; Supported Skills have 35% increased Area of Effect)”"""
+    m = re.search(r"^Category: (.+)$", s["text"], re.M)
+    other = [x.strip() for x in m[1].split(",") if not gem_norm(s["name"]).startswith(gem_norm(x))] if m else []
+    costs = re.findall(r"^[\w ]*(?:Cost|Reservation|Spirit)[\w ]*: .+$", s["text"].partition("\nSupport Requirements:")[0], re.M)
+    return f"{s['name']}{' [' + ', '.join(other) + ']' if other else ''} ({'; '.join([*costs, *s['effect'][:3]])})"
+
+
 def skills_text(z: dict) -> str:
     if C is None or not translation.exists(C.skills):
         return "Not recorded yet."
@@ -5767,22 +5790,25 @@ def skills_text(z: dict) -> str:
     k, m = a["capacity"], a["capacity_max"]
     lines = [f"As of {a.get('changed') or '?'}. Support gem capacity used (1 per support in its colour): "
              f"Str {k['str']}, Dex {k['dex']}, Int {k['int']}; maximum (attribute/5 rounded down, as in the game): "
-             + (f"Str {m['str']}, Dex {m['dex']}, Int {m['int']}." if z["calculated"]["attributes_known"] else "unknown.")]
+             + (f"Str {m['str']}, Dex {m['dex']}, Int {m['int']}." if z["calculated"]["attributes_known"] else "unknown."),
+             spirit_text(z, a["groups"]),
+             "A skill takes only one support of each category, so two of the same category exclude each other. All tiers of a support (I, II, III) are one category, which has the name of the "
+             "support unless another one stands in [ ]. The category of supports that are not recorded is unknown apart from that."]
     for g in a["groups"]:
         i = g["info"]
         if g["weapon"]:
-            lines.append(f"## Skill of an item ({g['from']}): {g['name']}")
+            lines.append(f"## Skill of an item ({g['from']}): {g['name']}" + ("" if g["name"].startswith(("Basic attack", "Punch")) else " (whether it reserves Spirit is unknown to the app)"))
         else:
             reqs = ", ".join(f"{v} {k.title()}" if k != "level" else f"Level {v}" for k, v in i["requirements"].items())
             tier = f"Level {i['level']} (gem {i['gem_level']} + {i['bonus']} from gear and passives)" if i["bonus"] else f"Level {i['level'] or '?'}"
             lines.append(f"## {g['name']} ({tier}, quality {i['quality'] or 0}%, "
-                         f"{i['sockets']} support sockets, needs {reqs or 'nothing'}; {i['tags']})")
+                         f"{i['sockets']} support sockets, needs {reqs or 'nothing'}; {i['tags']}{'; reserves ' + r[1] if (r := _RESERVES.search(g.get('text') or '')) else ''})")
             if weapon := weapon_needed(g["name"], z["equip"]):
                 lines.append(weapon[0].upper() + weapon[1:])
             if i["effect"]:
                 lines.append("Values: " + "; ".join(i["effect"][:5]))
         if g["supports"]:
-            lines.append("Supports: " + " | ".join(f"{s['name']} ({'; '.join(s['effect'][:3])})" for s in g["supports"]))
+            lines.append("Supports: " + " | ".join(map(support_text, g["supports"])))
         else:
             lines.append("Supports: none recorded")
         if g.get("recommended"):

@@ -580,6 +580,20 @@ class Requests(unittest.TestCase):
                                   ("護符のスロットがいくつあるか", 8, "護符のスロット…"), ("ok " + "x" * 60, 50, "ok " + "x" * 46 + "…")):
             self.assertEqual(server.shortened(text, most), short)
 
+    def test_spirit_and_the_categories_of_supports(self):
+        """The AI gave advice for persistent skills without knowing your Spirit and what they reserve, and named two supports that exclude each other."""
+        text = server.skills_text(server.state())
+        self.assertIn("Spirit: 30. Reserved, if all of these are switched on: Ravenous Swarm 30 Spirit, Attrition 30 Spirit, together 60. What their supports add to it", text)
+        self.assertIn("Buff, Persistent; reserves 30 Spirit)", text)
+        self.assertIn("## Skill of an item (Weapon): Crushing Earth (whether it reserves Spirit is unknown to the app)", text)
+        self.assertIn("| Magnified Area I [Increased Area of Effect] (Cost Multiplier: 130%; Supports any Skill", text)
+        self.assertIn("Supports: Zenith II (Supports Spell Skills.", text, "the category is its name")
+        self.assertIn("Spirit: 30\n", server.char_text(server.state()))
+        z = {"calculated": {"spirit_estimated": None}}
+        self.assertEqual(server.spirit_text(z, [{"name": "A", "text": "Reservation: 25% Spirit"}, {"name": "B", "text": "Reservation: 30 Spirit"}, {"name": "C", "text": None}])[:98],
+                         "Spirit: unknown. Reserved, if all of these are switched on: A 25% Spirit, B 30 Spirit. What their ", "nothing is added up that is no number")
+        self.assertEqual(server.spirit_text(z, []), "Spirit: unknown. None of the recorded skills reserves any according to its text.")
+
     def test_a_picture_of_the_guide_shows_where_you_read_it(self):
         """In the endgame too, where your final target comes before the acts: it stayed without gems, and showed older gear."""
         p, lists = {"image": "data:image/png;base64,eA=="}, (server.C.guide_gems, server.C.guide_gear)
