@@ -8458,6 +8458,12 @@ def main():
     args = start_options()
     CALCULATOR.file = pob_calc.COPIES / "results.json.gz"
     first = updates.just_replaced(MAIN_DIR)  # the version before may still be ending
+    if first and (other := updates.wait_for_first(MAIN_DIR)):  # a second start while an update restarts the app
+        if other == "back":
+            return
+        first = False
+        if running := armory_here(ports_from(args.port)):
+            return open_running(running)
     if not first and (running := armory_here(ports_from(args.port)[1:])):
         return open_running(running)
     damaged = characters.rename_settings(BASE)

@@ -509,6 +509,25 @@ def not_counted(base: Path) -> None:
                     _state(base, step="replaced")
 
 
+def wait_for_first(base: Path) -> str | None:
+    """Another process is at the first start of the new version right now, for example the one an update has just started. If this one took its port, that would look like a crash, and
+    the old version would come back. So it waits. → “runs”, “back” (the old one comes back, whoever has waited for the new one starts it), or None: this is the first start itself"""
+    end, waited, gone = time.monotonic() + START_S, False, 0.0
+    while time.monotonic() < end:
+        if s := _glance(base):
+            if s.get("step") != "starting":
+                return {"done": "runs", "restoring": "back", "restored": "back", "interrupted": "back"}.get(s.get("step")) if waited else None
+            if s.get("pid") in (None, os.getpid()) or not 0 <= time.time() - s.get("since", 0) < START_S:
+                return None
+            if not _alive(s["pid"]):  # if somebody waits for it, the old files come back in a moment
+                gone = gone or time.monotonic()
+                if not waited or time.monotonic() - gone > 5:
+                    return None
+        waited = True
+        time.sleep(.3)
+    return None
+
+
 def it_runs(base: Path) -> None:
     """The new version runs, so the update is done. The small program that waits for it says so, and the app itself too, because the PC can have been switched off meanwhile."""
     with contextlib.suppress(OSError, RuntimeError):

@@ -662,8 +662,8 @@ class Installing(unittest.TestCase):
         """What server.py does when it ends. In a package of its own, with the state of a first start."""
         base = self.dir / "package"
         shutil.copytree(ROOT / "_app", base / "_app", ignore=lambda d, names: [n for n in names if Path(d, n).is_dir() and n not in ("static", "languages", "templates") or n == "armory.log"])
-        begin = "import runpy, sys; sys.path.insert(0, sys.argv[1]); import updates; updates.just_replaced = {}; sys.argv = ['server.py', *sys.argv[2:]]; runpy.run_path(updates.__file__[:-10] + 'server.py', run_name='__main__')"
-        for args, does, step in ((["--help"], "None", "replaced"), (["--port", "x"], "None", "replaced"), ([], "lambda base: sys.exit(0)", "replaced"), ([], "lambda base: 1 / 0", "starting")):  # the last one crashes
+        begin = "import runpy, sys; sys.path.insert(0, sys.argv[1]); import updates; updates.wait_for_first = {}; sys.argv = ['server.py', *sys.argv[2:]]; runpy.run_path(updates.__file__[:-10] + 'server.py', run_name='__main__')"
+        for args, does, step in ((["--help"], "None", "replaced"), (["--port", "x"], "None", "replaced"), ([], "lambda base: 'back'", "replaced"), ([], "lambda base: 1 / 0", "starting")):  # the last one crashes
             updates._state(base, step="replaced", to=updates.VERSION, **{"from": "1.0.0"})
             r = subprocess.run([sys.executable, "-X", "utf8", "-c", begin.format(does), str(base / "_app"), *args], capture_output=True, text=True, encoding="utf-8", timeout=60)
             s = updates._state(base)
@@ -719,6 +719,34 @@ class Installing(unittest.TestCase):
             with mock.patch.object(updates.time, "time", lambda: 1.8e9 + 2000):
                 self.assertEqual(updates.repair(self.base), "restart", "it has crashed again")
         self.assertEqual(self.content(), self.before)
+
+    def test_a_second_start_while_the_first_one_begins(self):
+        """It took the port of the one the update had just started. That looked like a crash, and a good version was taken back."""
+        def another(step, wait=.4):
+            t = threading.Timer(wait, lambda: updates._state(self.base, step=step) if step else alive.clear())
+            t.start()
+            self.addCleanup(t.join)
+        alive = {4711}
+        with mock.patch.object(updates, "VERSION", "1.1.0"), mock.patch.object(updates, "_alive", lambda pid: pid in alive):
+            for step, answer in (("done", "runs"), ("restoring", "back"), ("interrupted", "back"), ("replaced", None)):
+                self.installed()
+                with mock.patch.object(updates.os, "getpid", lambda: 4711):
+                    updates.repair(self.base)
+                    self.assertIsNone(updates.wait_for_first(self.base), "it is the first one itself")
+                self.assertIsNone(updates.repair(self.base))
+                another(step)
+                self.assertEqual(updates.wait_for_first(self.base), answer, step)
+            updates._state(self.base, step="starting")
+            another(None)
+            start = time.monotonic()
+            self.assertIsNone(updates.wait_for_first(self.base), "it has ended, and nobody brings the old one back")
+            self.assertTrue(4 < time.monotonic() - start < 9)
+            start = time.monotonic()
+            self.assertIsNone(updates.wait_for_first(self.base), "it had ended before")
+            alive.add(4711)
+            updates._state(self.base, since=time.time() - 100)
+            self.assertIsNone(updates.wait_for_first(self.base), "too long ago, another program has its number now")
+            self.assertLess(time.monotonic() - start, 1)
 
     def test_the_page_can_read_the_state_while_it_is_written(self):
         """Windows refuses both for a moment. Without the old state the update could not be undone."""
