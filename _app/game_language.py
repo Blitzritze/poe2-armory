@@ -188,6 +188,13 @@ def read_words(script: str) -> dict:
     return words
 
 
+# What the game writes before the name of a base, and the pattern for it in each language
+_BEFORE_A_BASE = {"Superior ": "ITEM_SUPERIOR", "Exceptional ": "ITEM_EXCEPTIONAL"}
+# First words of bases in French, Spanish and Portuguese: one thing although it ends with an s, and male in French although it ends with an e
+_ONE_WITH_S = {"brise-mailles", "carquois", "focus", "harnois", "kopis", "kriss", "pardessus", "pavois", "perce-plaques", "kris", "rompemallas", "cutlass", "cópis", "fura-malhas"}
+_MALE_WITH_E = {"casque", "charme", "cimeterre", "diadème", "heaume", "masque", "piège", "sabre", "sceptre", "visage", "brise-mailles", "perce-plaques"}
+
+
 def without_markup(text: str) -> str:
     """“<size:37>{Lightning Arrow}” → “Lightning Arrow”. The Thai texts of the game still have some of these marks."""
     return _MARKUP.sub(r"\1", text)
@@ -778,7 +785,7 @@ class Dictionary:
 
     def without_quality(self, text: str) -> tuple[str, str]:
         """“Druidischer Stab (hochwertig)” → (“Druidischer Stab”, “Superior ”)."""
-        for k, word in (("ITEM_SUPERIOR", "Superior "), ("ITEM_EXCEPTIONAL", "Exceptional ")):
+        for word, k in _BEFORE_A_BASE.items():
             try:
                 m = re.match(self.words.get(k) or r"(?!)", text)
             except re.error:
@@ -786,6 +793,21 @@ class Dictionary:
             if m and m.groups():
                 return next(g for g in m.groups() if g), word
         return text, ""
+
+    def with_quality(self, word: str, base: str) -> str:
+        """The other way round. Some languages have several forms, “Bottes supérieures”. Which one it is depends on the base: if that is not certain, the name of the base has to do."""
+        m = re.fullmatch(r"\^(.*?)\(\.\*\)(.*?)\$", self.words.get(_BEFORE_A_BASE[word]) or "")
+        if not m:
+            return base
+        forms = next((x[1].split("|") for x in map(re.compile(r"\(\?:(.*?)\)").search, m.groups()) if x), [""])
+        first = re.match(r"[\w-]*", base)[0].casefold()
+        several = first.endswith("s") and first not in _ONE_WITH_S
+        female = first.rstrip("s").endswith("e") and first not in _MALE_WITH_E
+        form = forms[0] if len(set(forms)) == 1 else forms[several * 2 + female] if len(forms) == 4 else None  # one and several, each male and female. German and Russian have neuter as well
+        if form is None:
+            return base
+        name = re.sub(r"\\(.)", r"\1", "".join((re.sub(r"\(\?:.*?\)", form, m[1]), base, re.sub(r"\(\?:.*?\)", form, m[2]))))
+        return name if self.without_quality(name) == (base, word) else base
 
     def base_in(self, text: str) -> str | None:
         """The base inside the name of a magic item: “Summender Smaragd der Geschwindigkeit” → “Smaragd”."""
@@ -910,8 +932,8 @@ class Dictionary:
             return fixed
         if text in self.local_labels:
             return re.sub(r"\s*[:：]$", "", self.local_labels[text])
-        if text.startswith("Superior ") and (n := self.local_name(text[9:])):
-            return n
+        if (word := next((x for x in _BEFORE_A_BASE if text.startswith(x)), "")) and (n := self.local_name(text[len(word):], ("ITEM",))):
+            return self.with_quality(word, n)
         if m := re.match(r"(?:Level (\d+) )?([A-Z][\w'’ -]+)$", text):  # a skill of an item is only known together with “Grants Skill: Level 7”
             whole = f"Grants Skill: {text}"
             if m[1] and (z := self.local(whole)) != whole:
@@ -1065,8 +1087,8 @@ def read(text: str, code: str, source=_fetch) -> dict:
             gamedata._write(_file(code), d.data)
     item = poeitem.parse(found["text"]) or {}
     local = next((squeeze(z) for z in text.replace("\r\n", "\n").strip().split("\n")[2:3]), "")
-    if item.get("rarity") == "Magic" and local and d.data.setdefault("magic", {}).get(item["name"]) != local:
-        with _LOCK:  # the name of a magic item is put together in the game, so it is remembered for the display
+    if (item.get("rarity") == "Magic" or item.get("name", "").startswith(tuple(_BEFORE_A_BASE))) and local and d.data.setdefault("magic", {}).get(item["name"]) != local:
+        with _LOCK:  # the name of a magic item, or of a base with quality, is put together in the game, so it is remembered for the display
             d.data["magic"] = dict(list({**d.data["magic"], item["name"]: local}.items())[-MAGIC_NAMES:])
             d.seen.clear()
             gamedata._write(_file(code), d.data)

@@ -356,7 +356,7 @@ class Dictionary(unittest.TestCase):
         old, gamedata.affix_names = gamedata.affix_names, lambda: ({"Humming", "Sapphire"}, {"of Speed"})
         try:
             self.assertEqual(gl.names_in("Keep Humming Sapphire Ring of Speed", self.d), {"Humming Sapphire Ring of Speed": "Humming Sapphire Ring of Speed"})
-            self.assertEqual(gl.names_in("Superior Sapphire Ring, Sapphire Ring", self.d), {"Superior Sapphire Ring": "Saphirring", "Sapphire Ring": "Saphirring"})
+            self.assertEqual(gl.names_in("Superior Sapphire Ring, Sapphire Ring", self.d), {"Superior Sapphire Ring": "Saphirring (hochwertig)", "Sapphire Ring": "Saphirring"})
         finally:
             gamedata.affix_names = old
 
@@ -387,6 +387,22 @@ class Dictionary(unittest.TestCase):
                 self.assertEqual(server.names_of_game({"answer": "Entangle"}, self.d), {"Entangle": "Umschlingung"})
                 with mock.patch.object(server.translation, "answer_code", lambda: "en"), mock.patch.object(server, "read_skills", side_effect=PermissionError(13, "used by another process")):
                     self.assertEqual(server.names_of_game({"answer": "Exalted Orb"}, self.d), {"Exalted Orb": "Erhabene Sphäre"})
+
+    def test_a_base_with_quality(self):
+        """“Superior Sapphire Ring” was only “Saphirring” in a German game. The forms are the ones of the game, their order is male and female, first of one and then of several."""
+        self.assertEqual((self.d.shown("Superior Sapphire Ring"), self.d.shown("Superior Unknown Ring")), ("Saphirring (hochwertig)", "Superior Unknown Ring"))
+        french = "^(.*) (?:supérieur|supérieure|supérieurs|supérieures)$"
+        for pattern, base, expected in ((french, "Heaume de goliath", "Heaume de goliath supérieur"), (french, "Bague de saphir", "Bague de saphir supérieure"), (french, "Gants en cuir", "Gants en cuir supérieurs"),
+                                        (french, "Bottes en cuir", "Bottes en cuir supérieures"), (french, "Focus d'os", "Focus d'os supérieur"), (french, "Épée longue", "Épée longue supérieure"),
+                                        ("^(.*) (?:Superior|Superior|Superiores|Superiores)$", "Botas de cuero", "Botas de cuero Superiores"), ("^(.*) de Qualidade Superior$", "Anel", "Anel de Qualidade Superior"),
+                                        ("^Superior (.*)$", "Sapphire Ring", "Superior Sapphire Ring"), ("^上質な (.*)$", "サファイアの指輪", "上質な サファイアの指輪"),
+                                        ("^(?:Exceptionnel|Exceptionnelle|Exceptionnels|Exceptionnelles) (.*)$", "Bague de saphir", "Exceptionnelle Bague de saphir"),
+                                        ("^(?:Der|Die|Das|Die|Die|Die) (.*)$", "Ring", "Ring"), ("^(.*$", "Ring", "Ring"), ("", "Ring", "Ring"), (None, "Ring", "Ring")):  # not certain: only the base
+            with self.subTest(pattern=pattern, base=base):
+                self.d.words["ITEM_SUPERIOR"] = pattern
+                self.assertEqual(self.d.with_quality("Superior ", base), expected)
+                if expected != base:
+                    self.assertEqual(self.d.without_quality(expected), (base, "Superior "))
 
     def test_the_name_of_the_last_copied_item(self):
         """The hint of the light at the top said “Last copied: Sapphire Ring” in a German game."""
@@ -780,6 +796,16 @@ class Copying(unittest.TestCase):
         gamedata._CACHE["key"] = "?"
         server._GAME.update(code=None, areas={})
         shutil.rmtree(self.dir, ignore_errors=True)
+
+    def test_a_base_with_quality_keeps_its_name(self):
+        """As the game writes it, also if its form cannot be told from the base."""
+        d = gl._CACHE["de"]
+        d.words["ITEM_EXCEPTIONAL"] = "^(?:Außergewöhnlicher|Außergewöhnliche|Außergewöhnliches|Außergewöhnliche|Außergewöhnliche|Außergewöhnliche) (.*)$"
+        for name, english in (("Saphirring (hochwertig)", "Superior Sapphire Ring"), ("Außergewöhnlicher Saphirring", "Exceptional Sapphire Ring")):
+            found = gl.read(f"Gegenstandsklasse: Ringe\nSeltenheit: Normal\n{name}\n--------\nGegenstandsstufe: 40", "de", source=None)
+            self.assertEqual((found["name"], found["unknown"]), (english, []))
+            self.assertEqual((d.shown(english), d.shown("Sapphire Ring")), (name, "Saphirring"))
+        self.assertEqual(gamedata._read(gl._file("de"), {})["magic"]["Exceptional Sapphire Ring"], "Außergewöhnlicher Saphirring")
 
     def test_stored_in_english_shown_in_german(self):
         real, gamedata.areas = gamedata.areas, lambda load=False, source=None: {"G3_town": "Ziggurat Encampment"}

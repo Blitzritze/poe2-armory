@@ -214,7 +214,7 @@ Keep this table up to date and push it with every group. State: open, done, gone
 | 67. Verdict as a fixed last line | done | 9c200cb | Checks, kept items, the full check, and questions that name your items end with a block, which the app takes out and stores as a comment with the answer. Nine real answers (check, kept, question in English, German, Japanese, with 5.5 and 5.6): every block fitted, and the text said the same. The suitability test still asks without the block, so that earlier results stay valid |
 | **D** | | | Tests, numbers, push: |
 | 16. Attributes in build files | done | | Russian in every case, the words of the game for Japanese, Korean and Chinese; Thai has the English ones. Acts in the five languages also as “3막”, “第3章”, “3. Perde”. The words for campaign and endgame were missing for them too, added |
-| 26. White item with quality | open | | |
+| 26. White item with quality | done | | A copied item keeps the name the game gave it. For items of earlier versions the word is put on by the rule of the game, in French with the form that fits the base. “Exceptional” had the same mistake; in German and Russian its form cannot be told from the base, so such an old item shows only the base there |
 | 54. English rewards | open | | |
 | 58. Names of maps after a restart | open | | |
 | 60. Chinese waystone modifier | open | | |
