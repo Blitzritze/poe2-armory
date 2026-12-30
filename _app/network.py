@@ -11,6 +11,8 @@ import urllib.request
 import zlib
 from urllib.parse import urlsplit
 
+import trouble
+
 SILENT = 2      # so many times in a row without an answer, then this host is left alone
 SILENT_ALL = 3  # the same for all of them together, then it is the network
 PAUSE_S = 60    # after that one is tried again
@@ -31,23 +33,32 @@ def urlopen(request: urllib.request.Request, timeout: float):
     """Like urllib.request.urlopen(), but OSError at once if there was no answer again and again a moment ago."""
     host = urlsplit(request.full_url).hostname or ""
     if _waiting(host):
-        raise OSError(f"{host} does not answer")
+        raise _from(host, OSError(f"{host} does not answer"))
     start = time.monotonic()
     try:
         with urllib.request.urlopen(request, timeout=timeout) as r:
             yield r
-    except urllib.error.HTTPError:  # it does answer
+    except urllib.error.HTTPError as e:  # it does answer
         _forget(host)
+        _from(host, e)
         raise
     except OSError as e:
+        if not trouble.of_the_disk(e):
+            _from(host, e)
         if isinstance(e, TimeoutError) or isinstance(getattr(e, "reason", None), TimeoutError) or time.monotonic() - start > SLOW_S:
             with _LOCK:
                 for k in (host, ""):
                     _NO_ANSWER[k] = _NO_ANSWER.get(k, (0, 0.0))[0] + 1, time.monotonic()
         raise
     except (http.client.HTTPException, EOFError, zlib.error) as e:  # only a part has arrived. In Python this is no OSError, and that is what everybody who loads a page expects
-        raise OSError(f"{host}: the connection broke off") from e
+        raise _from(host, OSError(f"{host}: the connection broke off")) from e
     _forget(host)
+
+
+def _from(host: str, e: OSError) -> OSError:
+    """Notes where it happened, for trouble.text()."""
+    e.host = host
+    return e
 
 
 def _forget(host: str) -> None:

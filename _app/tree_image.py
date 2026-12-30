@@ -269,7 +269,12 @@ def visible(data, own):
 
 def main():
     data = json.load(open(sys.argv[1], encoding="utf-8"))
-    image = Image.open(sys.argv[2]).convert("RGB")
+    try:
+        image = Image.open(sys.argv[2]).convert("RGB")
+    except (Image.DecompressionBombError, MemoryError):
+        return print(json.dumps({"error": "The image is too large."}))
+    except (OSError, ValueError, SyntaxError):  # Pillow has a SyntaxError for a damaged PNG
+        return print(json.dumps({"error": "This file is not a picture the app can read."}))
     start = sys.argv[3]
     edges = visible(data, sys.argv[4:])
     rough, fine = align(data, edges, image.convert("L"))

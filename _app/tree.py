@@ -23,6 +23,7 @@ from pathlib import Path
 
 import network
 import translation
+import trouble
 
 VERSION = "1.0.1"  # a newer tree comes with an update of the app: raise this and COMMIT, then every installation loads it and keeps the old one until it is there
 COMMIT = "1a72b08b75823aae3110523a81f164a99511e7e7"  # of this version in GGG's export. Not every version has a tag there
@@ -51,7 +52,7 @@ def _whole(head: bytes, size: int) -> bool:
 
 def _load(rel: str, target: Path) -> None:
     if OFFLINE:
-        raise OSError("not loaded yet, and the app was started with --offline")
+        raise trouble.Said("not loaded yet, and the app was started with --offline")
     req = urllib.request.Request(SOURCE + rel, headers=UA)
     with network.urlopen(req, timeout=30) as r:
         data = r.read()

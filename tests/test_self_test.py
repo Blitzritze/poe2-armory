@@ -95,12 +95,14 @@ class NothingPrivate(unittest.TestCase):
             t = self_test.text(facts(), [], ["x" * before + " Briarwen " + r"D:\Private\Stuff\x.txt"], FOLDERS, NAMES)
             self.assertEqual([s for s in ("Bri", "Pri", "Stu") if s in t.splitlines()[-1]], [], before)
 
-    def picture(self, output: str) -> Exception:
+    def picture(self, output: str) -> str:
+        """What a picture that cannot be read leaves in the self-test. The player only gets a sentence."""
         stand_in = {"image_python": lambda: Path(sys.executable), "take_picture": lambda d, to: None, "read_char": lambda: {"class": "Witch"}, "C": SimpleNamespace(dir=Path("x"), images=Path("x"))}
         with mock.patch.multiple(server, **stand_in), mock.patch.multiple(server.tree, find_class=lambda c: ({"start": "Witch", "ascendancies": []}, None), compact=lambda: {"nodes": {}}), \
-                mock.patch.object(server.subprocess, "run", return_value=SimpleNamespace(stdout="", stderr=output)), self.assertRaises(RuntimeError) as e:
+                mock.patch.object(server.subprocess, "run", return_value=SimpleNamespace(stdout="", stderr=output)), mock.patch.object(translation, "report") as log, self.assertRaises(RuntimeError) as e:
             server.tree_screenshot("current", {})
-        return e.exception
+        self.assertNotIn("Error", str(e.exception))
+        return log.call_args[0][0]
 
     def calculator(self, output: str) -> Exception:
         p = pob_calc.Process(Path("x"))

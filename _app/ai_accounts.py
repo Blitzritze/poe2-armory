@@ -16,6 +16,7 @@ import time
 from pathlib import Path
 
 import self_test
+import trouble
 
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 NEW_WINDOW = getattr(subprocess, "CREATE_NEW_CONSOLE", 0)
@@ -336,7 +337,7 @@ def ask(a: str, m: str, prompt: str, system: str, image: Path | None, timeout: i
         except subprocess.TimeoutExpired:
             raise AiError(f"{p['account']} did not answer within {timeout} s.") from None
         except OSError as e:
-            raise AiError(f"{p['program']} could not be started: {e}") from None
+            raise AiError(f"{p['program']} could not be started: {trouble.text(e)}") from None
     out, err = (x.decode("utf-8", "replace").replace("\r\n", "\n") for x in (r.stdout, r.stderr))
     text, errors, token = (_read_codex(out) if a == "openai" else _read_agy(out) if a == "gemini" else
                            (out if r.returncode == 0 else "", "", [None, None]))

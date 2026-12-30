@@ -121,12 +121,16 @@ def all_changes(base: Path) -> dict[str, str]:
 
 # --- Looking for a new version ---------------------------------------------------------------------
 
+class Damaged(OSError):
+    said = True  # trouble.text() leaves its sentence as it is. This file does not import other files of the app, repair() needs it before they are complete
+
+
 def fetch(url: str) -> bytes:
     try:
         with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30) as r:
             return r.read()
     except http.client.HTTPException as e:  # only a part has arrived, in Python this is no OSError
-        raise OSError("The download is damaged. Please try again.") from e
+        raise Damaged("The download is damaged. Please try again.") from e
 
 
 def look(installed: str = VERSION, source=fetch) -> dict | None:

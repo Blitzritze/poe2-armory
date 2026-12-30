@@ -31,6 +31,7 @@ import gamedata
 import network
 import poeitem
 import translation
+import trouble
 
 EE2_URL = "https://raw.githubusercontent.com/Kvan7/Exiled-Exchange-2/master/renderer/public/data/"
 DB_URL = "https://poe2db.tw/"
@@ -164,12 +165,16 @@ def is_unknown_language(text: str | None) -> bool:
 
 # --- Reading the sources -------------------------------------------------------------------------
 
+def no_page(site: str) -> str:
+    return f"{site} did not answer with its own page. Do you still have to sign in to the Wi-Fi?"
+
+
 def _fetch(url: str) -> str:
     with network.urlopen(urllib.request.Request(url, headers=gamedata.UA), timeout=20) as r:
         raw = r.read()
         text = (gzip.decompress(raw) if r.headers.get("Content-Encoding") == "gzip" else raw).decode("utf-8", "replace")
     if url.startswith(DB_URL) and not url.endswith(".json") and "poe2db.tw" not in text:
-        raise OSError(f"{url}: not the expected page")  # for example the login page of a Wi-Fi. It must not count as loaded
+        raise trouble.Said(no_page("poe2db.tw"))  # for example the login page of a Wi-Fi. It must not count as loaded
     return text
 
 
@@ -496,7 +501,8 @@ def load(code: str, wanted: bool = False, source=_fetch) -> "Dictionary":
                         gamedata._enough(fresh[k], entry.data[k])
             except (OSError, ValueError, KeyError) as e:
                 if not entry:
-                    raise RuntimeError(f"Texts of the game ({LANGUAGES[code]['name']}) not loaded: {e}") from e
+                    translation.report(f"Texts of the game ({LANGUAGES[code]['name']}) not loaded: {e}")
+                    raise RuntimeError(f"Texts of the game ({LANGUAGES[code]['name']}) not loaded: {trouble.text(e, 'poe2db.tw')}") from e
                 if not isinstance(e, OSError):  # there was an answer, but it is of no use. Asked again tomorrow
                     first, entry.data["failed"] = not entry.data.get("failed"), datetime.now().strftime(gamedata.TIME_FORMAT)
                     gamedata._write(_file(code), entry.data)

@@ -251,11 +251,12 @@ class Lists(Folder):
         """The old data stays in use, and the player sees that, also after a restart, until loading works again."""
         self.load(self.ONE)
         loaded = gamedata.status()["checked"]
-        for error in (urllib.error.URLError("no connection"), RuntimeError("Index incomplete (3 pages), old data stays.")):
+        for error, said in ((urllib.error.URLError("no connection"), "The app cannot reach poe2db.tw. Is there an internet connection?"), (RuntimeError("Index incomplete (3 pages), old data stays."),) * 2):
+            said = str(said)
             with self.assertRaises(type(error)):
                 gamedata.update("1.0", [], source=mock.Mock(side_effect=error), pause=0)
             s = gamedata.status()
-            self.assertEqual((s["checked"], s["failed"]["error"], len(gamedata.data()["pages"])), (loaded, str(error), 50))
+            self.assertEqual((s["checked"], s["failed"]["error"], len(gamedata.data()["pages"])), (loaded, said, 50))
         self.load(self.ONE)
         self.assertNotIn("failed", gamedata.status())
 
@@ -553,7 +554,7 @@ class Notes(Folder):
         self.assertEqual(sum("-" in k for k in gamedata.status()), 60)
 
     def test_what_could_not_be_checked_is_said_and_tried_again(self):
-        answers = {"Areas": OSError("no connection"), "Passive Tree": PermissionError("in use"), "Bones": []}
+        answers = {"Areas": OSError("no connection"), "Passive Tree": PermissionError(13, "in use", "C:/x/data.json"), "Bones": []}
 
         def check(topic):
             asked.append(topic)
@@ -564,7 +565,8 @@ class Notes(Folder):
         with mock.patch.multiple(server, FACTS=[(t, "x", lambda t=t: check(t)) for t in answers], OFFLINE=False), mock.patch.object(server.translation, "report"):
             server.check_facts()
             s = server.game_data_short()
-            self.assertEqual([(f["topic"], f["why"]) for f in s["unchecked"]], [("Areas", "could not be checked: no connection"), ("Passive Tree", "could not be checked: in use")])
+            self.assertEqual([(f["topic"], f["why"]) for f in s["unchecked"]], [
+                ("Areas", "could not be checked: The app cannot reach x. Is there an internet connection?"), ("Passive Tree", "could not be checked: The app cannot use the file “data.json” right now. Does another program have it open?")])
             self.assertTrue(s["tree"]["failed"])
             asked.clear()
             answers["Passive Tree"] = []

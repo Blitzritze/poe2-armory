@@ -234,8 +234,13 @@ def number_parts(picture: Image.Image, row: list[tuple[int, int, int, int]]) -> 
 
 
 def main() -> dict:
-    with Image.open(sys.argv[1]) as p:
-        picture = p.convert("RGB")
+    try:
+        with Image.open(sys.argv[1]) as p:
+            picture = p.convert("RGB")
+    except (Image.DecompressionBombError, MemoryError):
+        return {"error": "The image is too large."}
+    except (OSError, ValueError, SyntaxError):  # Pillow has a SyntaxError for a damaged PNG
+        return {"error": "This file is not a picture the app can read."}
     try:
         bars, row = recognise(picture)
     except ValueError as e:

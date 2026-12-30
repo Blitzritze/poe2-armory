@@ -69,6 +69,7 @@ async function openDialog({ text, yes, no, value }) {
 const askYesNo = (text, yes, no = L('Cancel')) => openDialog({ text, yes, no });
 const askText = (text, value = '') => openDialog({ text, value, yes: L('OK'), no: L('Cancel') });
 const showMessage = text => openDialog({ text, yes: L('OK') });
+const sayWhy = async e => { await showMessage(e.message); return null; };  // for .catch()
 const showUnsaved = (text, answer) => runDialog(`<p>${esc(text)}</p><div class="md unsaved">${md(aiText(answer))}</div>
   <div class="button-group"><button class="button gold" type="button" data-copy>${L('Copy')}</button><button class="button" value="">${L('Close')}</button></div>`, d => {
   d.dataset.stay = '';  // the answer would be gone
@@ -104,7 +105,7 @@ const readFile = blob => new Promise((ok, failed) => {
 });
 // The providers of the AI only take PNG and JPEG, everything else the browser can show becomes a PNG
 async function pictureData(blob) {
-  const image = await createImageBitmap(blob);  // fails if it is not a picture
+  const image = await createImageBitmap(blob).catch(() => { throw new Error(L('This file is not a picture the app can read.')); });
   if (/^image\/(png|jpeg)$/.test(blob.type)) return readFile(blob);
   const canvas = document.createElement('canvas');
   canvas.width = image.width; canvas.height = image.height;
@@ -153,5 +154,8 @@ async function chooseScreenshot(hint) {
   if (answer === 'file') return picture;
   if (answer !== 'latest' || !latest) return null;
   if (!/\.bmp$/i.test(latest.name)) return { screenshot: latest.id };
-  return { image: await pictureData(await (await fetch(`/api/screenshot/image?id=${latest.id}`)).blob()), name: latest.name, time: new Date(latest.time.replace(' ', 'T')).getTime() };
+  try {
+    const file = await (await fetch(`/api/screenshot/image?id=${latest.id}`).catch(noConnection)).blob();
+    return { image: await pictureData(file), name: latest.name, time: new Date(latest.time.replace(' ', 'T')).getTime() };
+  } catch (e) { return sayWhy(e); }
 }

@@ -599,7 +599,7 @@ class AllQuests(unittest.TestCase):
                     go_on.set()
                     done()
                     found = quests.load("de", source=source)
-                    self.assertEqual((found["quests"], found["time"], found["renewing"], found["failed"]["error"], len(asked)), (first, stored["time"], False, "no connection", 1), "better than none, and not again at once")
+                    self.assertEqual((found["quests"], found["time"], found["renewing"], found["failed"]["error"], len(asked)), (first, stored["time"], False, "The app cannot reach poe2db.tw. Is there an internet connection?", 1), "better than none, and not again at once")
                     quests._FAILED["de"]["time"] = "2020-01-01 10:00:00"
                     self.assertTrue(quests.load("de", source=source)["renewing"], "after six hours")
                     done()

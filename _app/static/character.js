@@ -208,5 +208,5 @@ addEventListener('paste', async e => {
   const file = pastedPicture(e);
   if (!file) return;
   e.preventDefault();
-  if (await aiReady()) readGear({ image: await pictureData(file) }, $('#gear-shot'));
+  if (await aiReady()) pictureData(file).then(image => readGear({ image }, $('#gear-shot')), sayWhy);
 });

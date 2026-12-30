@@ -917,7 +917,9 @@ class NewLists(unittest.TestCase):
                 (gamedata.DIR / "language-de.json").unlink()
 
     def test_the_first_time_and_without_a_connection(self):
-        self.assertRaisesRegex(RuntimeError, "0 in English", gl.load, "de", False, self.source(english=0))
+        with mock.patch.object(translation, "report") as log:
+            self.assertRaisesRegex(RuntimeError, "an answer the app did not expect", gl.load, "de", False, self.source(english=0))
+        self.assertIn("0 in English", log.call_args[0][0])
         first = gl.load("de", source=self.source())
         self.later(loaded=8 * 24)
         with mock.patch.object(gl, "build", side_effect=OSError("no connection")):

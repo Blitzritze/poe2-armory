@@ -107,7 +107,7 @@ addEventListener('paste', async e => {
   const file = pastedPicture(e);
   if (!file) return;
   e.preventDefault();
-  if (await aiReady()) readGuide({ image: await pictureData(file) }, $('#guide-shot'));
+  if (await aiReady()) pictureData(file).then(image => readGuide({ image }, $('#guide-shot')), sayWhy);
 });
 async function skillAction(data, path = '/api/skills') {
   try { await justSaved(loadSkills, api(path, data), j => { SKILLS = j; renderSkills(); }); poll(true); } catch (e) { showMessage(e.message); }

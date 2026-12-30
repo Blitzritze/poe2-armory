@@ -53,7 +53,6 @@ async function loadTree() {
       $('#tree-loading').textContent = a.data ? L('Loading passive tree …') : L('Loading the official tree data from GGG (once, about 7 MB) …');
       $('#tree-loading').hidden = false;
       const d = await loadJson('/api/tree/data');
-      if (d.error) throw new Error(LS(d.error));
       if (!a.class) { a = await api(treePath()); loaded(a); }
       TREE.version = d.version || a.version;
       prepare(d, a);
@@ -82,10 +81,15 @@ window.addEventListener('gamelanguage', () => { if (TREE.ready) loadTreeTexts().
 
 // The browser keeps a picture under its address, so the state of the file is in it
 const pictureUrl = name => '/api/tree/file?name=' + name + (TREE.info?.pictures?.[name] ? '&of=' + TREE.info.pictures[name] : '');
+// Why the browser could not show a picture of the tree. It does not say so itself
+async function brokenPicture(n, url) {
+  const r = await fetch(url).catch(noConnection);
+  throw new Error(r.ok ? L`The picture “${n}.webp” of the passive tree is damaged. Delete it in the folder _app/tree-data/assets, then the app loads it again.` : LS((await r.json().catch(() => ({}))).error) || L`Error ${r.status}`);
+}
 async function loadSprite(n) {
   const [meta, image] = await Promise.all([
     loadJson(pictureUrl(n + '.json')),
-    new Promise((ok, failed) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => failed(new Error(n + '.webp')); i.src = pictureUrl(n + '.webp') + (TOUR ? '&example=1' : ''); }),
+    new Promise((ok, failed) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => brokenPicture(n, i.src).catch(failed); i.src = pictureUrl(n + '.webp') + (TOUR ? '&example=1' : ''); }),
   ]);
   TREE.img[n] = image;
   for (const [k, v] of Object.entries(meta.frames)) TREE.fr[k] = { ...v.frame, image: n };
@@ -879,7 +883,7 @@ addEventListener('paste', e => {
   const file = pastedPicture(e);
   if (!file) return;
   e.preventDefault();
-  pictureData(file).then(image => { TREE.pasted = image; TREE.message = ''; renderTreePage(); });
+  pictureData(file).then(image => { TREE.pasted = image; TREE.message = ''; renderTreePage(); }, sayWhy);
 });
 
 // ---------- Connection to app.js ----------

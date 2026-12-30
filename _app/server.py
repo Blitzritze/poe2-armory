@@ -66,6 +66,7 @@ import next_steps
 import search_builder
 import self_test
 import translation
+import trouble
 import wanted
 import crafts
 
@@ -742,14 +743,7 @@ def read_death(d: dict) -> dict:
     with tempfile.TemporaryDirectory() as folder:
         picture = Path(folder) / "picture.png"
         take_picture(d, picture)
-        r = subprocess.run([str(image_python()), "-I", str(APP_DIR / "death_image.py"), str(picture), folder], capture_output=True, text=True, encoding="utf-8",
-                           errors="replace", timeout=60, creationflags=NO_WINDOW)
-        try:
-            result = json.loads(r.stdout)
-        except json.JSONDecodeError:
-            raise RuntimeError("Image analysis failed: " + self_test.end_of(r.stderr or r.stdout or "no output"))
-        if result.get("error"):
-            raise RuntimeError(result["error"])
+        result = read_picture("death_image.py", picture, folder, seconds=60)
         found = deaths.summary(result["bars"], deaths.read_texts(Path(folder), NO_WINDOW))
     with LOCK:
         all_ = read_json(here.deaths, {"deaths": []})
@@ -2952,7 +2946,7 @@ def take_item(item: dict, text: str) -> None:
     except Exception as e:  # noqa: BLE001 - one item must never stop the logger
         translation.report(f"ERROR while saving: {e}")
         if isinstance(e, OSError) and STATUS["last"] is before:  # the disk is full, or another program holds the file
-            set_notification("language", "Item not saved", e.strerror or str(e))
+            set_notification("language", "Item not saved", trouble.text(e))
 
 
 # --- Images (images.py downloads and remembers them) ----------------------------------------------
@@ -3091,7 +3085,8 @@ def check_patch() -> None:
         STATUS["patch_web"] = {"found": found, "live": live, "time": now()}
         STATUS.pop("patch_error", None)
     except Exception as e:  # noqa: BLE001
-        STATUS["patch_error"] = "poe2db.tw did not answer with its own page. Do you still have to sign in to the Wi-Fi?" if isinstance(e, LookupError) and not e.args else f"poe2db.tw not reachable: {e}"
+        translation.report(f"poe2db.tw not reachable: {e or type(e).__name__}")
+        STATUS["patch_error"] = game_language.no_page("poe2db.tw") if isinstance(e, LookupError) and not e.args else trouble.text(e, "poe2db.tw")
         LOADING.done("patch", failed=True)
 
 
@@ -3281,7 +3276,7 @@ def load_game_data(reason: str) -> None:
         STATUS["game_data"] = {"running": False}
         LOADING.done("game_data")
     except Exception as e:  # noqa: BLE001 - the old data stays, next attempt in the loop
-        STATUS["game_data"] = {"running": False, "error": str(e)[:300]}
+        STATUS["game_data"] = {"running": False, "error": trouble.text(e, "poe2db.tw")[:300]}
         LOADING.done("game_data", failed=True)
         translation.report(f"Game data not updated ({reason}): {e}")
         # Without a connection the settings say it. If poe2db has changed its pages, the player should know at once, but only once
@@ -3417,7 +3412,8 @@ def check_facts(*only: str) -> list[dict]:
             points = f()
             found[topic] = {"topic": topic, "source": source, "ok": not points, "points": points[:20]}
         except Exception as e:  # noqa: BLE001 - one source must not hold up the others
-            found[topic] = {"topic": topic, "source": source, "ok": None, "points": [f"could not be checked: {str(e)[:200]}"]}
+            found[topic] = {"topic": topic, "source": source, "ok": None, "points": [f"could not be checked: {trouble.text(e, 'GitHub' if source == 'GGG' else source)[:200]}"]}
+            translation.problem(e, topic)
     with gamedata.FILES:
         all_ = {**{f["topic"]: f for f in gamedata.status().get("facts") or []}, **found}
         out = [all_[topic] for topic, *_ in FACTS if topic in all_]
@@ -3845,7 +3841,9 @@ def test_ai() -> None:
             e = ai.suitability_test(SYSTEM_CHECK, check_instruction(False, False, False), STATIC / "ai-test.png", C.dir)
             ai.PROGRESS.update(running=False, text=f"Suitability test {ai.display_name()}: {e['passed']} of {e['total']} passed", percent=100)
         except Exception as e:  # noqa: BLE001 - the message goes to the interface
-            ai.PROGRESS.update(running=False, error=f"Suitability test aborted: {e}"[:300])
+            if not isinstance(e, ai.AiError):
+                translation.problem(e, "Suitability test")
+            ai.PROGRESS.update(running=False, error=f"Suitability test aborted: {trouble.text(e)}"[:300])
         finally:
             with LOCK:
                 STATUS["ai_active"] -= 1
@@ -4165,6 +4163,27 @@ def still(character: Path) -> None:
     """Reading a picture can take minutes. What it shows must not end up in another character that was chosen in the meantime. Ask with LOCK."""
     if C.dir != character:
         raise RuntimeError("You have changed the character while the picture was being read, so nothing was saved. Please try again.")
+
+
+def read_picture(program: str, *arguments, seconds: int = 180) -> dict:
+    """What tree_image.py or death_image.py finds in a picture. They run on their own, because they need numpy and Pillow."""
+    try:
+        r = subprocess.run([str(image_python()), "-I", str(APP_DIR / program), *map(str, arguments)], capture_output=True, text=True, encoding="utf-8", errors="replace",
+                           timeout=seconds, creationflags=NO_WINDOW)
+        result = json.loads(r.stdout)
+    except subprocess.TimeoutExpired:
+        translation.report(f"Image analysis failed: {program}: no answer within {seconds} seconds")
+        raise RuntimeError("Reading the picture took too long. Please choose a smaller part of the screen.") from None
+    except json.JSONDecodeError:
+        why = self_test.end_of(r.stderr or r.stdout or "no output")
+        translation.report(f"Image analysis failed: {why}")
+        raise RuntimeError("Image analysis is not set up: run Install.cmd." if "ModuleNotFoundError" in why else trouble.MISTAKE) from None
+    except OSError as e:
+        translation.report(f"Image analysis failed: {e}")
+        raise RuntimeError(trouble.text(e)) from None
+    if result.get("error"):
+        raise RuntimeError(result["error"])
+    return result
 
 
 def take_picture(d: dict, target: Path) -> str:
@@ -4852,7 +4871,8 @@ def read_pob_code(d: dict) -> dict:
                     infos.append(f"The app does not know passive points of a third weapon set. Left out: {len(t['third'])}")
                 passives = nodes and {"nodes": nodes, "attributes": attributes, "open": sum(K[k]["t"] == "attribute" and k not in attributes for k in nodes)}
             except (OSError, ValueError, KeyError) as e:
-                infos.append(f"The data of the passive tree could not be loaded: {e}")
+                translation.report(f"The data of the passive tree could not be loaded: {e}")
+                infos.append(f"The data of the passive tree could not be loaded: {trouble.text(e, 'GitHub')}")
     if "ring3" in gear and "ring3" not in poeitem.ring_slots() and not gives_ring_slot((passives or {}).get("nodes") or ()):
         left.append(f"{gear.pop('ring3')['name']} (Ring 3)")
     if left:
@@ -5297,7 +5317,8 @@ def pob_real() -> dict:
     try:
         asked = pob_asked()
     except (RuntimeError, OSError, ValueError, KeyError) as e:
-        return {**out, "problems": [str(e)]}
+        translation.report(f"Path of Building 2: {type(e).__name__}: {e}")
+        return {**out, "problems": [trouble.text(e)]}
     if not asked:  # switched off in the meantime
         return {**out, "on": False}
     known = CALCULATOR.character(asked)
@@ -6349,15 +6370,7 @@ def tree_screenshot(kind: str, picture: dict, target_key: str | None = None) -> 
         raise RuntimeError("The character’s class is unknown.")
     here, target, NODES = C.dir, C.images / "_tree.png", tree.compact()["nodes"]
     source = take_picture(picture, target)
-    r = subprocess.run([str(image_python()), "-I", str(APP_DIR / "tree_image.py"), str(tree.DIR / "compact.json"),
-                        str(target), class_["start"], *sorted({NODES[a["start"]]["a"] for a in ([asc] if asc else class_["ascendancies"])})], capture_output=True, text=True, encoding="utf-8",
-                       errors="replace", timeout=180, creationflags=NO_WINDOW)
-    try:
-        result = json.loads(r.stdout)
-    except json.JSONDecodeError:
-        raise RuntimeError("Image analysis failed: " + self_test.end_of(r.stderr or r.stdout or "no output"))
-    if result.get("error"):
-        raise RuntimeError(result["error"])
+    result = read_picture("tree_image.py", tree.DIR / "compact.json", target, class_["start"], *sorted({NODES[a["start"]]["a"] for a in ([asc] if asc else class_["ascendancies"])}))
     if not result.get("nodes"):
         raise RuntimeError("The screenshot shows no path from the class start, nothing was changed. Please capture the "
                            "tree so that the centre with the starting point is visible.")
@@ -6724,7 +6737,7 @@ def install_update() -> None:
         except Exception as e:  # noqa: BLE001 - the old version is still there and goes on running
             updates.give_up(MAIN_DIR, placed)
             translation.report(f"Update failed: {e}")
-            UPDATE.update(step=None, error=str(e) if isinstance(e, RuntimeError) else f"The update did not work: {e}")
+            UPDATE.update(step=None, error=str(e) if isinstance(e, RuntimeError) else f"The update did not work: {trouble.text(e, 'GitHub')}")
     threading.Thread(target=run, daemon=True).start()
 
 
@@ -7463,7 +7476,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(404, b"not found", "text/plain")
         except Exception as e:  # noqa: BLE001
             translation.problem(e, urlparse(self.path).path)
-            return self._json({"error": str(e)}, 500)
+            return self._json({"error": trouble.text(e)}, 500)
 
     def do_POST(self):
         if not self._host_ok() or self.headers.get("X-Token") != TOKEN:
@@ -7480,7 +7493,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"in_line": AI_LINE.add(u, d)}, 202)
         except Exception as e:  # noqa: BLE001
             translation.problem(e, urlparse(self.path).path)
-            return self._json({"error": str(e)}, 500)
+            return self._json({"error": trouble.text(e)}, 500)
         self.answer_post(u, d)
 
     def answer_post(self, u: str, d: dict):
@@ -7885,7 +7898,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(404, b"not found", "text/plain")
         except Exception as e:  # noqa: BLE001
             translation.problem(e, u)
-            return self._json({"error": str(e), **({"unsaved": e.answer} if isinstance(e, NotSaved) else {})}, 500)
+            return self._json({"error": trouble.text(e), **({"unsaved": e.answer} if isinstance(e, NotSaved) else {})}, 500)
 
 
 class _Answer:
@@ -8478,7 +8491,7 @@ def main():
 
 def tell_why(e: BaseException) -> None:
     """Without a console window nobody sees why the app does not start. A program of its own shows it, so this one can end: after an update the old version waits for that."""
-    reason = e.code if isinstance(e, SystemExit) else f"{type(e).__name__}: {e}"
+    reason = e.code if isinstance(e, SystemExit) else translation.ls(trouble.text(e)) if isinstance(e, OSError) else f"{type(e).__name__}: {e}"  # nobody can look at the self-test now
     if not isinstance(reason, str) or os.name != "nt" or Path(sys.executable).stem.lower() != "pythonw":
         return
     text = [translation.ls("PoE 2 Armory could not start."), reason]

@@ -163,7 +163,7 @@ class Copying(unittest.TestCase):
             note = server.STATUS["note"] or {}
         finally:
             server.append, server.STATUS["note"] = old
-        self.assertEqual((self.loot(), note.get("title"), note.get("text")), ([], "Item not saved", "No space left on device"))
+        self.assertEqual((self.loot(), note.get("title"), note.get("text")), ([], "Item not saved", "The disk is full. Make some room, then try it again."))
 
     def test_a_log_that_cannot_grow(self):
         """On a full disk the line for the log failed as well. The loop ended with it, and nothing was recorded until the next start."""
@@ -203,7 +203,7 @@ class Copying(unittest.TestCase):
                 server.tell_why(problem)
             return run.call_args[0][0][-1] if run.called else None
         text = shown(PermissionError(13, "Permission denied", "A/character.json"))
-        for part in ("could not start", "Permission denied", "Move the whole folder"):
+        for part in ("could not start", "“character.json”", "Move the whole folder"):
             self.assertIn(part, text)
         self.assertNotIn("Move the whole folder", shown(SystemExit("No free port found.")))
         self.assertIn("No free port found.", shown(SystemExit("No free port found.")))

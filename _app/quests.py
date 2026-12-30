@@ -11,6 +11,8 @@ from datetime import datetime, timedelta
 
 import game_language
 import gamedata
+import translation
+import trouble
 
 PAGE = "Quest"
 DAYS = 14       # a patch can add quests
@@ -133,13 +135,14 @@ def _renew(code: str, source) -> None:
         new = _get(code, source)
         error = ""
     except Exception as e:  # noqa: BLE001 - the stored list stays in use, and the page says so
-        error = f"{e}"
+        translation.problem(e, "Quests")
+        error = trouble.text(e, "poe2db.tw")
     with _LOCK:
         try:
             if new:
                 gamedata._write(f"quests-{code}.json", new)
         except OSError as e:
-            error = f"{e}"
+            error = trouble.text(e)
         _FAILED.pop(code, None)
         if error:
             _FAILED[code] = {"time": datetime.now().strftime(gamedata.TIME_FORMAT), "error": error}

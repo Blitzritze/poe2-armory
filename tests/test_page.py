@@ -46,9 +46,11 @@ class Page(unittest.TestCase):
 
     def run_page(self, file: str, names: list[str], scenario: str, *cases):
         """What the scenario prints. With cases: what it returns for each of them, as “given”. A name can be from another file: “app.js:fmt”."""
+        if "sayWhy" not in "".join(names):
+            scenario = "globalThis.sayWhy ??= async e => { await showMessage(e.message); return null; };" + scenario
         if asks := [n for n in names if n in ("api", "app.js:api", "saveOnLeaving")]:  # they say for which character they ask
             where = "" if asks == ["api"] else "app.js:"
-            names, scenario = [f"{where}sending", *([f"{where}asksAi"] if asks != ["saveOnLeaving"] else []), *names], "globalThis.TOUR ??= null; globalThis.SETUP ??= { profileStart: 'Übung 1' };" + scenario
+            names, scenario = [f"{where}sending", *([f"{where}asksAi", f"{where}noConnection"] if asks != ["saveOnLeaving"] else []), *names], "globalThis.TOUR ??= null; globalThis.SETUP ??= { profileStart: 'Übung 1' };" + scenario
         scenario = DRAWING + scenario
         r = subprocess.run(["node", "-e", RUN], input=json.dumps([str(STATIC / file), names, scenario, cases or None]), capture_output=True, text=True, encoding="utf-8", timeout=20)
         self.assertEqual(r.returncode, 0, r.stderr)
@@ -252,6 +254,29 @@ class QuestionsInLine(Page):
             const fetch = async path => { if (path.startsWith('/api/ai/line')) { round++; throw new Error('gone'); } return reply(202, { in_line: 'a' }); };
             return api('/api/ai/question', {}).catch(e => [e.message, round, running, Object.keys(LINE.waiting).length]);""", 1)[0]
         self.assertEqual(done, ["No connection to the app. Is “PoE 2 Armory” still running?", 5, 0, 0])
+
+    def test_it_ends_before_the_answer_is_fetched(self):
+        done = self.run_page("app.js", ["api", "LINE", "inLine", "askLine", "showPlace"], self.HERE + r"""
+            const fetch = async path => { if (path.startsWith('/api/ai/answer')) throw new Error('Failed to fetch'); return path.startsWith('/api/ai/line') ? reply(200, { ahead: { a: null } }) : reply(202, { in_line: 'a' }); };
+            return api('/api/ai/question', {}).catch(e => [e.message, running]);""", 1)[0]
+        self.assertEqual(done, ["No connection to the app. Is “PoE 2 Armory” still running?", 0])
+
+
+class BrokenPictures(Page):
+    def test_of_the_tree(self):
+        """Only the name of the file stood there. The browser does not say what was wrong."""
+        said = self.run_page("tree.js", ["app.js:noConnection", "brokenPicture"], """
+            const L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), LS = x => x && `translated: ${x}`;
+            const fetch = async () => { if (!given) throw new TypeError('Failed to fetch'); return { ok: given === 200, status: given, json: async () => { if (given === 502) throw new SyntaxError('x'); return { error: 'No network.' }; } }; };
+            return brokenPicture('skills', '/x').catch(e => e.message);""", 200, 500, 502, 0)
+        self.assertRegex(said[0], "“skills.webp”.*damaged")
+        self.assertEqual(said[1:], ["translated: No network.", "Error 502", "No connection to the app. Is “PoE 2 Armory” still running?"])
+
+    def test_a_screenshot(self):
+        said = self.run_page("dialog.js", ["pictureData"], """
+            const L = x => x, createImageBitmap = async () => { throw new DOMException('The source image could not be decoded.'); };
+            return pictureData({ type: 'image/png' }).catch(e => e.message);""", 1)
+        self.assertEqual(said, ["This file is not a picture the app can read."])
 
 
 class GameData(Page):

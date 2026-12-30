@@ -63,7 +63,7 @@ def summary(bars: list[dict], texts: list[str]) -> dict:
     If something lies on a bar or it is too small, only the numbers can say how long it is. Then nobody knows how much of it was mitigated."""
     taken, hidden = [b["taken"] for b in bars], [bool(b.get("covered")) for b in bars]
     if max(taken) <= 0 and not any(hidden):
-        raise ValueError("The bars of the picture are empty.")
+        raise RuntimeError("The bars of the picture are empty.")
     read = [numbers(t) for t in texts[1:6]] or [[]] * 5
     amounts = [n[0] if len(n) == 1 and n[0].is_integer() else 0.0 if not n and not t and not c else None for n, t, c in zip(read, taken, hidden)]  # two numbers are one that was read in pieces
     pairs = [(a, t) for a, t, c in zip(amounts, taken, hidden) if not c]

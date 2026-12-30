@@ -34,6 +34,7 @@ from pathlib import Path
 
 import ai_accounts
 import translation
+import trouble
 from ai_accounts import AiError
 
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
@@ -805,7 +806,7 @@ def pull_ollama(m: str) -> None:
                             sizes = _sizes(f"{finished / 1e9:.1f} of {whole / 1e9:.1f} GB")
                             PROGRESS.update(text=f"{m}: {sizes}", percent=round(100 * finished / whole))
             except urllib.error.HTTPError as e:
-                raise AiError(_error_text(e) or str(e)) from None
+                raise AiError(f"Ollama: {text}" if (text := _error_text(e)) else _explain("ollama", e.code, "")) from None
             except (http.client.HTTPException, ConnectionError, ValueError):
                 x = {}
             except _UNEXPECTED as e:
@@ -818,7 +819,7 @@ def pull_ollama(m: str) -> None:
             set_model("ollama", m)
             PROGRESS.update(running=False, text=f"{m} is ready.", percent=100)
         except Exception as e:  # noqa: BLE001 - the message goes to the interface
-            PROGRESS.update(running=False, error=f"Download failed: {e}"[:300])
+            PROGRESS.update(running=False, error=f"Download failed: {trouble.text(e)}"[:300])
     threading.Thread(target=run, daemon=True).start()
 
 

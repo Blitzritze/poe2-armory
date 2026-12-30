@@ -12,7 +12,6 @@ import base64
 import binascii
 import http.client
 import re
-import ssl
 import unicodedata
 import urllib.error
 import urllib.parse
@@ -22,6 +21,7 @@ from xml.parsers import expat
 
 import poeitem
 import translation
+import trouble
 import updates
 
 MAX_CODE, MAX_XML = 2_000_000, 16_000_000  # characters of the code, bytes of the content. Large builds have 100 000 and 1 000 000
@@ -79,12 +79,7 @@ def why_not(e: Exception, site: str) -> str:
             return "There is nothing at this link any more."
         if e.code in (401, 403, 429, 451):
             return f"{site} does not give the code to the app. Open the link in your browser, copy the code there and paste it here."
-    cause = e.reason if isinstance(e, urllib.error.URLError) else e
-    if isinstance(cause, TimeoutError) or isinstance(e, urllib.error.HTTPError) and e.code in (408, 504):
-        return f"{site} did not answer in time. Please try again in a moment."
-    if isinstance(cause, OSError) and not isinstance(cause, (urllib.error.HTTPError, ssl.SSLError)):
-        return f"The app cannot reach {site}. Is there an internet connection?"
-    return f"{site} gave an answer the app did not expect. Please try again later, or copy the code there and paste it here."
+    return trouble.no_answer(e, site) or f"{site} gave an answer the app did not expect. Please try again later, or copy the code there and paste it here."
 
 
 def unpack(text: str) -> str:

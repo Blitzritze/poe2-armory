@@ -24,6 +24,7 @@ from pathlib import Path
 import network
 import poeitem
 import translation
+import trouble
 
 DIR = Path(__file__).resolve().parent / "game-data"
 BASE_URL = "https://poe2db.tw/us/"
@@ -810,7 +811,8 @@ def _names(missing, source=None) -> dict:
             _enough({i for i, x in everything.items() if x.get("name") and GEM_ID.search(i)}, gems)
         except UNREADABLE as e:
             if not gems:
-                raise RuntimeError(f"The names of the gems could not be loaded: {e}")
+                translation.report(f"The names of the gems could not be loaded: {e}")
+                raise RuntimeError(f"The names of the gems could not be loaded: {trouble.text(e, 'GitHub')}")
             return d
         everything = {i: {**x, "name": x["name"].removesuffix(": {0}")} for i, x in everything.items() if x.get("name") and not x["name"].startswith("[DNT")}  # “Spectre: {0}”
         items = {i: x for i, x in everything.items() if re.match(r"Metadata/Items/(?:Armours|Weapons|Wands|Staves|Amulets?|Rings?|Belts?|Flasks|Charms|Quivers|Jewels)\b", i)}
@@ -1139,7 +1141,7 @@ def update(patch: str, items: list[dict], progress=lambda i, n: None, source=fet
                             raise ValueError(f"only {len(mods)} instead of {before} mods")
                 new[s] = d
             except Exception as e:  # noqa: BLE001 - one broken page must not hold up the others
-                errors[s] = str(e)[:160]
+                errors[s] = (str(e) if type(e) is ValueError else trouble.text(e, "poe2db.tw"))[:160]  # a ValueError is one of ours and says what is wrong with the page
                 if s in old:
                     new[s] = old[s]
             if len(errors) > 10:
@@ -1177,7 +1179,7 @@ def update(patch: str, items: list[dict], progress=lambda i, n: None, source=fet
         return report
     except Exception as e:  # the app keeps its data and says so, also after a restart
         with contextlib.suppress(OSError):
-            set_status(failed={"time": datetime.now().strftime(TIME_FORMAT), "error": str(e)[:300]})
+            set_status(failed={"time": datetime.now().strftime(TIME_FORMAT), "error": trouble.text(e, "poe2db.tw")[:300]})
         raise
     finally:
         _LOCK.release()

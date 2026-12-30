@@ -96,7 +96,7 @@ class Numbers(unittest.TestCase):
                 deaths.summary(hidden, texts)
 
     def test_empty_bars(self):
-        with self.assertRaises(ValueError):
+        with self.assertRaisesRegex(RuntimeError, "empty"):
             deaths.summary([{"taken": 0, "all": 0}] * 5, [])
 
     def test_many_small_or_few_big_hits(self):

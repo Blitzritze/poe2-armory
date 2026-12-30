@@ -6,7 +6,8 @@
 
 // Step 1: the code, a link or a file. Returns {code, r} with the preview of the server, 'undo' or null
 async function choosePobCode(fresh = false) {
-  const { last, sites } = await loadJson('/api/pob-code');
+  const { last, sites } = await loadJson('/api/pob-code').catch(sayWhy) || {};
+  if (!sites) return null;
   let found = null;
   const answer = await runDialog(L`<p>Read your character from Path of Building 2</p>
     <div class="quiet small ask-hint">Import your character there first: “Import/Export Build”, “Authorize with Path of Exile”, choose it, then click “Passive Tree and Jewels” and “Items and Skills”. After that “Generate” and “Copy”. No AI is needed.</div>

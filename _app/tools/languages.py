@@ -19,12 +19,12 @@ APP = Path(__file__).resolve().parent.parent
 LANGUAGES = APP / "static" / "languages"
 INTERFACE = ["static/index.html", "static/tracker.html", "static/card.html", "static/answer.html", "static/keys.js", "static/dialog.js", "static/fold.js", "static/build-file.js", "static/pob-code.js", "static/pob-calc.js", "static/pob-more.js", "static/wanted.js", "static/craft.js", "static/loot.js", "static/character.js", "static/app.js", "static/tree.js", "static/setup.js", "static/endgame.js",
              "static/campaign.js", "static/death.js", "static/search.js", "static/skills.js", "static/ai.js", "static/updates.js", "static/settings.js", "static/intro.js", "static/loading.js", "static/self-test.js", "static/theme.js", "static/overlay.js", "overlay/main.js"]
-PYTHON = ["server.py", "deaths.py", "death_image.py", "poeitem.py", "pob_code.py", "pob_calc.py", "endgame.py", "campaign.py", "quests.py", "tree.py", "loading.py", "build_file.py", "tree_image.py", "gamedata.py", "game_language.py", "updates.py", "images.py", "ai.py", "ai_accounts.py", "characters.py", "next_steps.py", "self_test.py", "search_builder.py", "item_card.py", "introduction.py"]
+PYTHON = ["server.py", "deaths.py", "death_image.py", "poeitem.py", "pob_code.py", "pob_calc.py", "endgame.py", "campaign.py", "quests.py", "tree.py", "loading.py", "build_file.py", "tree_image.py", "gamedata.py", "game_language.py", "updates.py", "trouble.py", "images.py", "ai.py", "ai_accounts.py", "characters.py", "next_steps.py", "self_test.py", "search_builder.py", "item_card.py", "introduction.py"]
 FIELDS = {"error", "tip", "why", "info", "note", "plan", "title", "reason", "problem", "addition", "affixes", "topic", "source"}  # dict keys whose values are displayed
 LISTS = {"warn", "infos", "problems", "notes"}
 CALLS = {"set_notification", "step", "point", "idea", "_fc_delta", "add_to_history", "ai_history", "word", "w", "ls", "report"}
 CONSTANTS = {"SLOT_LABEL": None, "SHORTEN_ORDER": None, "DELTA_KEYS": 1, "WAYSTONE_RULES": 2, "FACTS": 0, "RECOMMENDED": 2, "MODEL_KINDS": None, "BAR": 1, "STEPS": None,
-             "GOALS": 0, "CHECKLIST": None, "SEARCHES": 1, "QUESTION": None, "ANSWERS": 1, "KEPT": None, "BUILD": None, "WHOLE_ITEM": None, "CHANGED_GLOVES": None, "NOT_SAVED": None, "NO_MEMORY": None}  # column with the displayed text
+             "GOALS": 0, "CHECKLIST": None, "SEARCHES": 1, "QUESTION": None, "ANSWERS": 1, "KEPT": None, "BUILD": None, "WHOLE_ITEM": None, "CHANGED_GLOVES": None, "NOT_SAVED": None, "NO_MEMORY": None, "MISTAKE": None}  # column with the displayed text
 # Built from parts in the code; the language file contains the finished versions
 COMPOSED = {"{0}{1} equipped as {2}{3}{4}", "{0} kept (in the stash){1}", "Passive tree ({0}) {1}", "Waystone{0}: {1}", "{0} · {1} · Level {2}",
             "Ollama: {0}", "Profile: {0}{1}", "{0} per use", "{0} per second", "Block", "Inventory", "Notable", "Keystone", "fractured", "Unique", "saved: {0}{1}", "Check: {0}{1}", "Check kept items: {0}{1}"}
@@ -32,6 +32,7 @@ VERDICTS = ("Equip", "Buy", "Craft", "Keep", "Discard", "Run", "Reroll")  # the 
 CONTEXT = "\x04"  # separates the context in a server text, see translation.py. In the language files it is written as “|”
 INTERNAL = re.compile(r"[a-z_]+|[\w.]+\.(?:net|tw|com)|GGG")  # identifiers and sources, nothing to translate
 SKIP = {"ai_screenshot"}
+SENTENCES = {"why_not", "no_page"}  # functions that return a text for the player, as all of trouble.py
 
 
 def pattern(n: ast.AST) -> str | None:
@@ -62,6 +63,9 @@ def server_texts() -> dict[str, str]:
                     add(x)
             elif isinstance(n, ast.ListComp):
                 add(n.elt)
+            elif isinstance(n, ast.BoolOp):
+                for x in n.values:
+                    add(x)
             elif (t := pattern(n)) and re.search(r"[^\W\d_]{2}", t) and not INTERNAL.fullmatch(t) and t.strip() not in COMPOSED:
                 out.setdefault(t.strip().replace(CONTEXT, "|"), f"{file}:{n.lineno}")
 
@@ -85,6 +89,8 @@ def server_texts() -> dict[str, str]:
                 column = CONSTANTS[n.targets[0].id]
                 for x in [n.value] if column is None else [row.elts[column] for row in n.value.elts]:
                     add(x)
+            elif isinstance(n, ast.Return) and n.value and (file == "trouble.py" or fn in SENTENCES):
+                add(n.value)
             elif isinstance(n, ast.Dict):
                 for k, v in zip(n.keys, n.values):
                     if isinstance(k, ast.Constant) and k.value in FIELDS | LISTS:

@@ -696,6 +696,8 @@ server.handle_request()
             self.assertEqual((started, again), (str((folder / "characters").resolve()), str((cwd / "characters").resolve())), "again: a process that starts itself again stays in its folder")
         self.assertEqual(told["ARMORY_STARTED_IN"], str(here))
 
+    NO_FILE = "The update did not work: The app (cannot use the file “[^/]+” right now|could not read or write a file)"
+
     def click(self, download, restart=None) -> str | None:
         """“Update now” → what the window says if it does not work"""
         def load(url, target, entry, progress):
@@ -914,7 +916,7 @@ server.handle_request()
             self.write(target, "the first half")
             raise OSError(28, "No space left on device")
         incomplete = self.package(self.NEW, change=lambda m: m["files"].update({"_app/missing.py": "0" * 64}))
-        for download, reason in ((full, "No space left on device"), (incomplete, "The package is incomplete: _app/missing.py")):
+        for download, reason in ((full, "The disk is full"), (incomplete, "The package is incomplete: _app/missing.py")):
             with self.subTest(reason):
                 self.assertIn(reason, self.click(download))
             self.assertEqual([p.name for p in (self.base / updates.WORK).rglob("*") if p.is_file()], [])
@@ -925,7 +927,7 @@ server.handle_request()
         def forbidden(*a):
             raise PermissionError(13, "Access is denied")
         package = self.package(self.NEW)
-        self.assertIn("Access is denied", self.click(package, forbidden))
+        self.assertRegex(self.click(package, forbidden), self.NO_FILE)
         self.assertEqual(self.content(), self.before)
         self.assertEqual((updates.result(self.base), updates.failed(self.base)), (None, None), "it can be tried again")
         self.assertIsNone(self.click(package, mock.Mock()))
@@ -941,7 +943,7 @@ server.handle_request()
             return real(base, **kw)
         real = updates._state
         with mock.patch.object(updates, "_state", state):
-            self.assertIn("Access is denied", self.click(self.package(self.NEW)))
+            self.assertRegex(self.click(self.package(self.NEW)), self.NO_FILE)
         self.assertEqual(self.content(), self.before)
 
     def test_a_failed_download_does_not_bring_back_an_older_version(self):
@@ -1002,7 +1004,7 @@ server.handle_request()
             with self.subTest("a second try does not replace the backup"):
                 package = self.package(self.NEW)
                 held = {"server.py", "README.md"}
-                self.assertIn("Access is denied", self.click(package))
+                self.assertRegex(self.click(package), self.NO_FILE)
                 held, blocked = {"server.py"}, True
                 self.assertIn("state.json", self.click(package))
                 held, blocked = set(), False
@@ -1063,13 +1065,13 @@ server.handle_request()
         real, package = updates._put, self.package(self.NEW)
         with mock.patch.object(updates, "_put", put):
             for held in ({"server.py", "README.md"}, {"server.py"}):
-                self.assertIn("Access is denied", self.click(package))
+                self.assertRegex(self.click(package), self.NO_FILE)
                 self.assertNotEqual(self.content(), self.before)
             held = set()
             updates.repair(self.base)
             self.assertEqual(self.content(), self.before, "the next start")
             for held in ({"server.py", "README.md"}, {"README.md"}):
-                self.assertIn("Access is denied", self.click(package))
+                self.assertRegex(self.click(package), self.NO_FILE)
             held = set()
             self.assertIsNone(self.click(package, mock.Mock()))
             self.assertEqual(self.content()["README.md"], "new")

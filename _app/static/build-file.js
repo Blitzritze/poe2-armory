@@ -20,7 +20,8 @@ const levelNote = v => v ? ` <span class="quiet small">${fromLevel(v)}</span>` :
 
 // Step 1: which files. Returns [{id}] or [{name, text}], 'undo' or null
 async function chooseBuildFiles() {
-  const { files, last } = await loadJson('/api/build-files');
+  const { files, last } = await loadJson('/api/build-files').catch(sayWhy) || {};
+  if (!files) return null;
   let chosen = null, boxes = [];
   const answer = await runDialog(L`<p>Which build files do you want to read?</p>
     <div class="quiet small ask-hint">Many guides offer a file for the build planner of the game (*.build). It contains the passive tree, the gems and hints for your gear. No AI is needed.</div>

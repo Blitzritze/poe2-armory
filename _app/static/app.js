@@ -31,13 +31,14 @@ const sending = () => ({ 'Content-Type': 'application/json', 'X-Token': window.T
 let running = 0;  // questions to the AI and everything else whose answer would be lost if the page was loaded again
 // box: shows “thinking” while this question to the AI is answered. It says there that others come first
 const asksAi = (path, d) => path.startsWith('/api/ai/') || path === '/api/guide/gear' || path === '/api/skills/guide' || path === '/api/setup' && d?.action === 'build';
+const noConnection = () => Promise.reject(new Error(L('No connection to the app. Is “PoE 2 Armory” still running?')));  // the browser only says “Failed to fetch”
 async function api(path, data, box = null, retry = true) {
   if (path.startsWith('/api/ai/') && !await aiReady()) throw new Error(L('No AI is set up yet.'));
   const opt = data === undefined ? { headers: WHOSE } : {
     method: 'POST', headers: { ...sending(), ...(asksAi(path, data) ? { 'X-In-Line': '1' } : {}) }, body: JSON.stringify(data),
   };
   if (data !== undefined) running++;
-  const r = await fetch(path, opt).catch(() => { throw new Error(L('No connection to the app. Is “PoE 2 Armory” still running?')); }).then(x => x.status === 202 ? inLine(x, box) : x).finally(() => { if (data !== undefined) { running--; poll.newest = poll.asked; } });  // what poll() has asked before is out of date
+  const r = await fetch(path, opt).catch(noConnection).then(x => x.status === 202 ? inLine(x, box) : x).finally(() => { if (data !== undefined) { running--; poll.newest = poll.asked; } });  // what poll() has asked before is out of date
   if (r.status === 403 && data !== undefined && retry) {
     // The app was restarted and has a new token: get it from our own page and repeat the request once
     const html = await fetch('/', { cache: 'no-store' }).then(x => x.text()).catch(() => '');
@@ -62,7 +63,7 @@ const LINE = { waiting: {}, failed: 0 };
 async function inLine(r, box) {
   const id = (await r.json()).in_line;
   await new Promise((done, fail) => { LINE.waiting[id] = { done, fail, box }; if (Object.keys(LINE.waiting).length === 1) setTimeout(askLine, 1000); });
-  return fetch(`/api/ai/answer?id=${id}`);
+  return fetch(`/api/ai/answer?id=${id}`).catch(noConnection);
 }
 async function askLine() {
   try {
@@ -74,7 +75,7 @@ async function askLine() {
     }
   } catch {
     if (++LINE.failed > 4) {
-      for (const w of Object.values(LINE.waiting)) w.fail(new Error(L('No connection to the app. Is “PoE 2 Armory” still running?')));
+      for (const w of Object.values(LINE.waiting)) noConnection().catch(w.fail);
       LINE.waiting = {}; LINE.failed = 0;
     }
   }
@@ -133,7 +134,7 @@ function byName(shown) {
 // Words of the character panel are English like in an English game. If game and app have the same language, they are in that language
 const panelWord = t => (!window.LANGUAGE.key.endsWith('+game') ? t : L(t) !== t ? L(t) : LS(t));
 const gameWord = t => (G(t) === t ? panelWord(t) : G(t)); // any word that stands in the game as well: always as it is there
-const loadJson = p => fetch(p, { headers: WHOSE }).then(r => r.json());
+const loadJson = p => api(p);
 
 // ---------- Markdown (small, enough for the answers of the AI) ----------
 function inline(t) {
