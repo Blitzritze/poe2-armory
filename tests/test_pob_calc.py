@@ -4,6 +4,7 @@ Path of Building 2 itself is not there, a stand-in answers. With an installation
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -218,6 +219,14 @@ class Installation(unittest.TestCase):
 
 
 class Checks(unittest.TestCase):
+    @unittest.skipUnless(sys.platform in ("win32", "linux"), "the app only runs on Windows")
+    def test_free_memory(self):
+        self.assertGreater(pob_calc.free_memory(), 10)
+        for error, free, short in ((pob_calc.Gone("no answer within 10 seconds"), 100, True), (pob_calc.Gone("no answer within 10 seconds"), 5000, False), (pob_calc.Gone("x"), None, False),
+                                   (pob_calc.Refused("not enough memory"), 100, True), (pob_calc.Refused("unknown skill"), 100, False)):
+            with mock.patch.object(pob_calc, "free_memory", lambda free=free: free):
+                self.assertEqual(pob_calc.no_memory(error), short, (error, free))
+
     def test_items(self):
         self.assertEqual(pob_calc.item_problems(RING, there(RING)), [])
         self.assertEqual(pob_calc.item_problems(RING, None), ["the whole item"])
@@ -597,7 +606,8 @@ class Exchange(unittest.TestCase):
 class Calculating(unittest.TestCase):
     def setUp(self):
         self.process = type("P", (Pretended,), {"asked": [], "started": 0})
-        for p in (mock.patch.object(pob_calc, "Process", self.process), mock.patch.object(pob_calc, "version", lambda f: "0.27.0"), mock.patch.object(pob_calc, "IDLE_S", .2)):
+        for p in (mock.patch.object(pob_calc, "Process", self.process), mock.patch.object(pob_calc, "version", lambda f: "0.27.0"), mock.patch.object(pob_calc, "IDLE_S", .2),
+                  mock.patch.object(pob_calc, "free_memory", lambda: 8000)):
             p.start()
             self.addCleanup(p.stop)
         self.reports = []
@@ -890,6 +900,75 @@ class Calculating(unittest.TestCase):
             self.assertEqual((len(self.reports), self.c.jobs), (1, {}), "one attempt, not one for each item")
         time.sleep(.3)
         self.assertEqual(self.until(lambda: self.c.character(a))["problems"], [], "it tries again by itself")
+
+    def test_too_little_memory(self):
+        """The log said “Gone: no answer within 10 seconds”, and every number was missing until the next start."""
+        a = self.asked()
+        self.until(lambda: self.c.character(a))
+        with mock.patch.object(self.process, "problem", {"item": pob_calc.Gone("no answer within 10 seconds")}), mock.patch.object(pob_calc, "free_memory", lambda: 120), \
+                mock.patch.object(pob_calc, "TRY_AGAIN_S", .3):
+            self.c.item(a, "ring2", RING), self.c.item(a, "ring1", RING)
+            known = self.until(lambda: (k := self.c.character(a)) and (k["problems"] and k or None))
+            self.assertEqual((known["problems"], self.reports, self.c.jobs), ([pob_calc.NO_MEMORY], [pob_calc.NO_MEMORY], {}))
+        time.sleep(.3)
+        self.assertEqual(self.until(lambda: self.c.character(a))["problems"], [])
+        self.assertIn("skills", self.until(lambda: self.c.item(a, "ring2", RING)), "it tries again by itself")
+
+    def crafted(self, mods, refuse=""):
+        """(answers for a ring with each of these modifiers, how often the damage of the skills was calculated for it, how many questions there were)"""
+        a, full = self.asked(), []
+
+        def ask(p, command, *arguments):
+            r = Pretended.ask(p, command, *arguments)
+            if command != "item":
+                return r
+            _, _, text, only, bare = (*arguments, *("all", "")[len(arguments) - 3:])
+            if refuse and refuse in text:
+                raise pob_calc.Refused("no")
+            speed = 1.5 + sum(int(x) for x in re.findall(r"(\d+)% increased Cast Speed", text)) / 100
+            full.append(only == "all")
+            return {"item": r["item"], "stats": None if bare else {**STATS, "Life": 900 + sum(int(x) for x in re.findall(r"(\d+) to maximum Life", text))},
+                    "skills": [{**r["skills"][0], "Speed": speed} if only == "all" else False]}
+        base = RING.split("\n--------\n{")[0]
+        texts = [base, *(server.wanted.with_modifier(base, {"kind": "prefix", "name": "X", "text": m}) for m in mods)]
+        with mock.patch.object(self.process, "ask", ask):
+            self.until(lambda: self.c.character(a))
+            for t in texts:
+                self.c.more(a, "like", ("ring1", t), base=base)
+            return [self.until(lambda t=t: self.c.more(a, "like", ("ring1", t), base=base)) for t in texts], sum(full), len(full)
+
+    def test_a_modifier_without_a_say_in_the_damage(self):
+        """After a new item everything was calculated for every tier of every modifier: ten minutes, and most of them only change Life or a resistance."""
+        mods = [f"+{n} to maximum Life" for n in (90, 60, 30, 10)] + [f"+{n}% to {x} Resistance" for x in ("Fire", "Cold", "Lightning", "Chaos") for n in (40, 30, 20, 10)] + ["20% increased Cast Speed", "10% increased Cast Speed"]
+        found, full, _ = self.crafted(mods)
+        self.assertEqual([r["sets"][1][0]["Speed"] for r in found], [1.5] * 21 + [1.7, 1.6])
+        self.assertEqual([r["stats"]["Life"] for r in found][:6], [900, 990, 960, 930, 910, 900], "Life and defences are still calculated for each")
+        self.assertLessEqual(full, 14, "of 23")
+
+    def test_a_modifier_that_is_refused_takes_no_other_along(self):
+        found, *_ = self.crafted(["+90 to maximum Life", "+40% to Fire Resistance", "Odd thing", "20% increased Cast Speed"], refuse="Odd")
+        self.assertEqual([r["sets"][1][0]["Speed"] if "sets" in r else r["problems"] for r in found], [1.5, 1.5, 1.5, ["Path of Building 2 could not calculate this."], 1.7])
+
+    def test_a_modifier_with_higher_values_is_tried_again(self):
+        """Something may only begin to matter with more of it."""
+        a = pob_calc.added("Ring", "Ring\n--------\n{ Prefix Modifier \"X\" }\nAdds 3 to 7 Fire damage")
+        self.assertEqual((a[1], pob_calc.added("Ring", "Other"), pob_calc.added("", "Ring")), ((3, 7), None, None))
+        found, *_ = self.crafted(["+10 to maximum Life", "+90 to maximum Life"])
+        self.assertEqual([r["stats"]["Life"] for r in found], [900, 910, 990])
+
+    def test_an_item_is_gone(self):
+        """Its numbers were calculated to the end, and those of the new item had to wait for it."""
+        a = self.asked()
+        self.until(lambda: self.c.character(a))
+        real = self.process.ask
+        with mock.patch.object(self.process, "ask", lambda p, c, *x: time.sleep(.05) or real(p, c, *x)), mock.patch.object(pob_calc, "ON_SCREEN_S", .2):
+            for k in range(20):
+                self.c.more(a, "like", ("ring1", f"{RING}\nold {k}"))
+            time.sleep(.3)
+            self.c.more(a, "like", ("ring1", f"{RING}\nnew"))
+            self.assertEqual(self.c._next()[2][1][-3:], "new", "what a page is waiting for comes first")
+            self.c.not_now()
+            self.assertEqual([k[2][1][-3:] for k in self.c.jobs], ["new"], "nobody waits for the others any more")
 
     def test_updated_while_it_runs(self):
         """The process has the old program in its memory. It would go on calculating with it as long as somebody asks."""
@@ -1612,6 +1691,36 @@ class Real(unittest.TestCase):
                     parts = [sum(x.get("AverageDamage") or 0 for x in p.ask("parts", n)["parts"] if x["name"] == "Lightning Arrow") for n in (1, 2)]
                     self.assertEqual([x > 0 for x in parts], [False, True])
             finally:
+                p.stop()
+
+    def test_with_only_what_is_needed_the_numbers_are_the_same(self):
+        """Half of the time went into the largest hits next to the damage of every skill, into weapon sets nobody compares, and into modifiers without a say in the damage."""
+        bow = "Item Class: Bows\nRarity: Normal\nCrude Bow\n--------\nItem Level: 5"
+        skills = [{"name": n, "level": 9, "quality": 0, "supports": []} for n in ("Entangle", "Lightning Arrow")]
+        base = RING.split("\n--------\n{")[0]
+        items = [base, *(server.wanted.with_modifier(base, {"kind": "prefix", "name": "X", "text": m}) for m in
+                         ("+(60-69) to maximum Life", "+(20-25)% to Fire Resistance", "(20-24)% increased Cast Speed", "Adds (5-7) to (9-11) Fire damage to Attacks", "(9-12)% increased Rarity of Items found", "+(10-19) to maximum Life"))]
+        a = pob_calc.Asked(pob_calc.find(), {**CHARACTER, "sync": {"time": "", "penalty": -20}, "tree": {**CHARACTER["tree"], "nodes": {}}, "skills": skills}, {"weapon": WAND, "offhand": MANA, "weapon2": bow, "ring1": RING}, "None")
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(pob_calc, "COPIES", Path(d)):
+            c = pob_calc.Calculator()
+            p = pob_calc.Process(a.folder)
+            try:
+                p.ask("load", pob_calc.build(a.character, a.gear, a.enemy))
+                whole = [{n: p.ask("item", n, "Ring 1", t) for n in (1, 2)} for t in items]
+                while (known := c.character(a)) is None:
+                    c.wait(.1)
+                self.assertEqual(known["problems"], [])
+                self.assertEqual([[s["off"] for s in x] for x in known["sets"].values()], [[False, True], [False, False]])
+                for t in items:
+                    c.more(a, "like", ("ring1", t), base=base)
+                for t, w in zip(items, whole):
+                    while (r := c.more(a, "like", ("ring1", t), base=base)) is None:
+                        c.wait(.1)
+                    self.assertEqual((r["stats"], r["sets"][1][0], r["sets"][2][1]), (w[1]["stats"], w[1]["skills"][0], w[2]["skills"][1]), t)
+                some = p.ask("item", 2, "Ring 1", items[1], "2", "bare")
+                self.assertEqual((some["skills"], "stats" in some), ([False, whole[1][2]["skills"][1]], False))
+            finally:
+                c.stop()
                 p.stop()
 
     def test_what_the_program_does_not_know(self):

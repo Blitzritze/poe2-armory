@@ -655,7 +655,7 @@ class App(WithApp):
         slot = next(s for s in ("gloves", "boots", "helmet", "belt") if equip.get(s))
         found = [crafts._step(do, sort, [{"name": "Orb", "amount": 1, "least": 0}], mods=[mod()], loses=loses) for do, sort, loses in (("exalt", "open", []), ("chaos", "loses", [0]))]
         known = {"problems": [], "stats": {}, "sets": {}, "stats_of": {}}
-        answers = lambda asked, kind, what: {"unknown": ["odd line"], "with": "Hale" in what[1]}  # noqa: E731
+        answers = lambda asked, kind, what, base="": {"unknown": ["odd line"], "with": "Hale" in what[1]}  # noqa: E731
         worth = lambda before, after, n=None: {"skills": [], "defence": [], "other": [], "is": 9 if after["with"] else -5}  # noqa: E731
         with mock.patch.object(crafts, "steps", lambda item, has, what_comes=True: found), mock.patch.object(server, "pob_more", lambda: ("asked", known, {"pob": {}, "pending": 0})), \
                 mock.patch.object(server.CALCULATOR, "more", answers), mock.patch.object(server, "pob_effect", worth), mock.patch.object(server.wanted, "value", lambda e, c="": e["is"]), \
@@ -672,7 +672,7 @@ class App(WithApp):
         item = text("Rare", "life", sockets="S S", rune="+22% to Cold Resistance") + '\n{ Suffix Modifier "of Horror" (Tier: 1) }\n60% increased effect of Socketed Augment Items'
         found = [crafts._step("chaos", "loses", [{"name": "Chaos Orb", "amount": 1, "least": 0}], loses=[0, 1]), crafts._step("rune", "sure", [], mods=[{"kind": "rune", "groups": [], "level": 0, "name": "Glacial Rune", "amount": 1, "text": "+12% to Cold Resistance"}])]
         known, asked = {"problems": [], "stats": {}, "sets": {}, "stats_of": {}}, []
-        with mock.patch.object(server, "pob_more", lambda: ("asked", known, {"pob": {"ok": True}, "pending": 0})), mock.patch.object(server.CALCULATOR, "more", lambda asked_, kind, what: asked.append(poeitem.parse(what[1]))), \
+        with mock.patch.object(server, "pob_more", lambda: ("asked", known, {"pob": {"ok": True}, "pending": 0})), mock.patch.object(server.CALCULATOR, "more", lambda asked_, kind, what, base="": asked.append(poeitem.parse(what[1]))), \
                 mock.patch.object(crafts, "steps", lambda *_: found):
             r = server.craft_steps(poeitem.parse(item), item, "gloves", "worn")
         self.assertEqual([(len([m for m in i["mods"] if m["kind"] in ("prefix", "suffix")]), i["runes"]) for i in asked],
@@ -684,7 +684,7 @@ class App(WithApp):
         focus = "Item Class: Foci\nRarity: Rare\nMurky Eye\nTwig Focus\n--------\nItem Level: 40\n--------\n{ Prefix Modifier \"Hale\" (Tier: 9) — Life }\n+15(10-19) to maximum Life\n"
         known, asked = {"problems": [], "stats": {}, "sets": {1: []}, "stats_of": {}}, []
         found = lambda *_: [crafts._step("exalt", "open", [{"name": "Exalted Orb", "amount": 5, "least": 0}], mods=[{"kind": "suffix", "name": "x", "groups": ["x"], "text": "+(5-9) to Intelligence", "level": 1}])]  # noqa: E731
-        with mock.patch.object(server, "pob_more", lambda: ("asked", known, {"pob": {"ok": True}, "pending": 0})), mock.patch.object(server.CALCULATOR, "more", lambda *what: asked.append(what)), \
+        with mock.patch.object(server, "pob_more", lambda: ("asked", known, {"pob": {"ok": True}, "pending": 0})), mock.patch.object(server.CALCULATOR, "more", lambda *what, base="": asked.append(what)), \
                 mock.patch.object(crafts, "steps", found):
             for slot, numbers in (("offhand2", False), ("offhand3", False), ("offhand", True)):
                 asked.clear()

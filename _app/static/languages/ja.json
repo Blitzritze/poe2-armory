@@ -2455,7 +2455,8 @@
     "An answer of the AI could not be saved: {0}": "AIの回答を保存できませんでした: {0}",
     "The answer of the AI could not be saved. The disk may be full, or another program has a file open. Copy the answer if you still need it.": "AIの回答を保存できませんでした。ディスクがいっぱいか、別のプログラムがファイルを開いている可能性があります。まだ必要なら回答をコピーしてください。",
     "Block chance": "ブロック率",
-    "Reload time": "リロード時間"
+    "Reload time": "リロード時間",
+    "Your PC has too little free memory for Path of Building 2. Close a few programs. The app tries again by itself.": "Path of Building 2に使えるPCの空きメモリが足りません。いくつかのプログラムを閉じてください。アプリが自動で再試行します。"
   },
   "_same_as_game": {
     "texts": {

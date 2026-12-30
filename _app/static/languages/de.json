@@ -2456,7 +2456,8 @@
     "An answer of the AI could not be saved: {0}": "Eine Antwort der KI konnte nicht gespeichert werden: {0}",
     "The answer of the AI could not be saved. The disk may be full, or another program has a file open. Copy the answer if you still need it.": "Die Antwort der KI konnte nicht gespeichert werden. Vielleicht ist die Festplatte voll, oder ein anderes Programm hat eine Datei geöffnet. Kopiere die Antwort, wenn du sie noch brauchst.",
     "Block chance": "Blockchance",
-    "Reload time": "Nachladezeit"
+    "Reload time": "Nachladezeit",
+    "Your PC has too little free memory for Path of Building 2. Close a few programs. The app tries again by itself.": "Dein PC hat zu wenig freien Arbeitsspeicher für Path of Building 2. Schließe ein paar Programme. Die App versucht es von selbst wieder."
   },
   "_same_as_game": {
     "texts": {

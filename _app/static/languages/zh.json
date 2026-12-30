@@ -2455,7 +2455,8 @@
     "An answer of the AI could not be saved: {0}": "無法儲存 AI 的回答：{0}",
     "The answer of the AI could not be saved. The disk may be full, or another program has a file open. Copy the answer if you still need it.": "無法儲存 AI 的回答。磁碟可能已滿，或其他程式正開啟某個檔案。如果還需要，請複製這個回答。",
     "Block chance": "格擋率",
-    "Reload time": "重新裝填時間"
+    "Reload time": "重新裝填時間",
+    "Your PC has too little free memory for Path of Building 2. Close a few programs. The app tries again by itself.": "你的電腦可用記憶體不足，無法執行 Path of Building 2。請關閉一些程式。應用程式會自動重試。"
   },
   "_same_as_game": {
     "texts": {

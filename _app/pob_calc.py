@@ -47,6 +47,10 @@ KNOWN_RESULTS = 8000  # a character with a full stash has about 1500
 KEPT_CHARACTERS = 4  # in the file: as it is now and as it was before the last changes, or other profiles
 SAVE_S, SAVE_BUSY_S = 5, 30  # after the last result, and while it goes on calculating
 MORE = ("nodes", "supports", "like")  # questions of the tree, the skills tab and what to look for, items come first
+ON_SCREEN_S = 10  # a page asks for what it is waiting for about every second
+TOGETHER = 30  # so many modifiers are checked at once whether they have a say in the damage
+SHORT_MB = 400  # with less free memory the PC only moves it to and from the disk
+NO_MEMORY = "Your PC has too little free memory for Path of Building 2. Close a few programs. The app tries again by itself."
 ENEMY_MATTERS = 2  # percentage points between the change in the skill window and the one against the enemy
 ENEMIES = ("None", "Boss", "Pinnacle")  # as on its configuration page. The level of normal monsters and bosses is the one of the character
 SLOTS = {ours: theirs for theirs, ours in pob_code.SLOTS.items()}
@@ -514,6 +518,32 @@ def _as_it_was(d: dict) -> dict:
     return {k: {int(n): x for n, x in v.items()} if k in ("sets", "stats_of", "parts") else v for k, v in d.items()}
 
 
+def free_memory() -> int | None:
+    """In MB, None if the system does not say."""
+    try:
+        if sys.platform == "win32":
+            class Memory(ctypes.Structure):
+                _fields_ = [("length", ctypes.c_ulong), ("load", ctypes.c_ulong), *((n, ctypes.c_ulonglong) for n in ("total", "free", "page_total", "page_free", "virtual_total", "virtual_free", "extended"))]
+            m = Memory(length=ctypes.sizeof(Memory))
+            return min(m.free, m.page_free) >> 20 if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m)) else None
+        return int(re.search(r"MemAvailable:\s+(\d+)", Path("/proc/meminfo").read_text(encoding="ascii"))[1]) >> 10
+    except (OSError, AttributeError, TypeError, ValueError):
+        return None
+
+
+def no_memory(e: Exception) -> bool:
+    """Whether this went wrong because the memory is short: the answer takes too long, or the program gets no more."""
+    return (isinstance(e, Gone) or "not enough memory" in str(e)) and (free := free_memory()) is not None and free < SHORT_MB
+
+
+def added(base: str, text: str) -> tuple[str, tuple[float, ...], str] | None:
+    """What an item has more than this one, if it is only a modifier below it: (its lines without numbers, the numbers, the piece of text)"""
+    if not base or len(text) <= len(base) or not text.startswith(base):
+        return None
+    lines = " / ".join(z.strip() for z in text[len(base):].split("\n") if z.strip() and not z.startswith(("{", "---")))
+    return gamedata._template(lines), gamedata._numbers(lines), text[len(base):]
+
+
 def _question(x):
     """The same for the part of a key that says what was asked: JSON makes lists of it."""
     return tuple(map(_question, x)) if isinstance(x, list) else x
@@ -535,6 +565,9 @@ class Calculator:
         self.installed, self.loaded, self.thread, self.start_again = None, None, None, False
         self.file: Path | None = None
         self.used: dict[str, None] = {}  # characters, the one that was asked for last is at the end
+        self.seen: dict[tuple, float] = {}  # when a page has asked for a job the last time
+        self.no_say: dict[tuple, dict[str, tuple[float, ...]]] = {}  # {(character, slot, item): {modifier without its numbers: the highest ones that change no damage}}
+        self.guess: dict[tuple[str, str], bool] = {}  # {(character, modifier): whether it has changed damage the last time}, only decides what is tried first
         self.read, self.unsaved, self.saved, self.forgotten = False, False, 0.0, 0
 
     # Questions of the app: they never wait ----------------------------------------------------------
@@ -560,9 +593,9 @@ class Calculator:
                 self._want((a.key, slot, text), (a, (slot, text), new_gear))
         return known
 
-    def more(self, a: Asked, kind: str, what: tuple, urgent: bool = False) -> dict | None:
+    def more(self, a: Asked, kind: str, what: tuple, urgent: bool = False, base: str = "") -> dict | None:
         """like: (slot, text) of an item with the same base as the worn one. nodes: passives that are allocated together, “1:2” for one that only counts in weapon set 2, or “-1” for one that is taken away, answers {"stats", "sets": {weapon set: skills}}. supports: (place of the skill, candidates), see bridge.lua.
-        urgent: the player is looking at it right now."""
+        urgent: the player is looking at it right now. base: for “like”, the same item without the modifier it is about. It saves most of the work, the answer is the same."""
         k = (a.key, kind, what)
         with self.lock:
             self._use(a)
@@ -571,9 +604,8 @@ class Calculator:
             known = self.results.get(k)
             if not known:
                 for old in [x for x in self.jobs if x[1] in MORE and x[0] != a.key]:  # for a character that has changed in the meantime
-                    del self.jobs[old]
-                    self.later.discard(old)
-                self._want(k, (a, (kind, what), None))
+                    self._forget(old)
+                self._want(k, (a, (kind, what), None, base))
                 if urgent:
                     self.jobs = {k: self.jobs.pop(k), **self.jobs}
         return known
@@ -588,11 +620,27 @@ class Calculator:
             self.here.ahead = False
 
     def not_now(self) -> None:
-        """Forgets what is only wanted for later and has not been calculated yet."""
+        """Forgets what is only wanted for later and has not been calculated yet, and what no page is waiting for any more: its item can be gone."""
         with self.lock:
-            for k in self.later:
-                self.jobs.pop(k, None)
-            self.later.clear()
+            for k in [k for k in self.jobs if k in self.later or not self._on_screen(k)]:
+                self._forget(k)
+
+    def _forget(self, k: tuple) -> None:
+        self.jobs.pop(k, None)
+        self.later.discard(k)
+        self.seen.pop(k, None)
+
+    def _on_screen(self, k: tuple) -> bool:
+        """The tabs ask again and again until it is there. The loot only does so when something is new, so its items always count."""
+        return k[1] not in MORE or time.monotonic() - self.seen.get(k, 0) < ON_SCREEN_S
+
+    def _next(self) -> tuple:
+        shown = next(reversed(self.used), None)  # nobody looks at the numbers of the others, but somebody can still wait for them
+        return min(self.jobs, key=lambda x: (x[0] != shown, self._rank(x)))
+
+    def _rank(self, k: tuple) -> int:
+        """What comes first: the character, items, the rest, what no page is waiting for any more, and then the same for later."""
+        return 0 if k[1] is None else (4 if k in self.later else 1) + (k[1] in MORE) + (k not in self.later and not self._on_screen(k))
 
     def full(self, a: Asked) -> bool:
         """Whether more results of this character would push out its first ones."""
@@ -615,6 +663,7 @@ class Calculator:
                 self.later.add(k)
         else:
             self.later.discard(k)
+            self.seen[k] = time.monotonic()
         self.jobs.setdefault(k, job)
         if not self.thread or not self.thread.is_alive():
             self.thread = threading.Thread(target=self._work, daemon=True)
@@ -636,8 +685,8 @@ class Calculator:
                     self.file.unlink(missing_ok=True)
             self.unsaved, self.forgotten = False, self.forgotten + 1
             self.used.clear()
-            self.jobs.clear()
-            self.later.clear()
+            for x in (self.jobs, self.later, self.seen, self.no_say, self.guess):
+                x.clear()
             self.results.clear()
             self.characters.clear()
             self.start_again = True
@@ -708,8 +757,7 @@ class Calculator:
                     return
                 if not self.jobs:
                     continue
-                shown = next(reversed(self.used), None)  # nobody looks at the numbers of the others, but somebody can still wait for them
-                k = min(self.jobs, key=lambda x: (x[0] != shown, x[1] is not None and 1 + (x[1] in MORE) + 2 * (x in self.later)))  # the character, items, the rest, and then the same for later
+                k = self._next()
                 job, again, self.start_again, forgotten = self.jobs[k], self.start_again, False, self.forgotten
             if again and self.process:
                 self.process.stop()
@@ -720,17 +768,24 @@ class Calculator:
                 self.loaded = None
                 if forgotten != self.forgotten:  # stop() has ended it. The same question can be there again, it gets a new process
                     continue
-                self.report(f"Path of Building 2: {type(e).__name__}: {e}")
+                short = no_memory(e)
+                self.report(NO_MEMORY if short else f"Path of Building 2: {type(e).__name__}: {e}")
                 result = {"problems": ["Path of Building 2 could not calculate this."], "detail": str(e)[:200]}
-                if k[0] not in self.characters:  # not even the character: it could not be started
+                if short:  # nothing else would work either
+                    result = {"problems": [NO_MEMORY], "again": time.monotonic() + TRY_AGAIN_S}
+                    if self.process:
+                        self.process.stop()
+                elif k[0] not in self.characters:  # not even the character: it could not be started
                     result = {"problems": ["Path of Building 2 does not start here. Open it once and check whether it works. The app tries again by itself."], "detail": str(e)[:200],
                               "again": time.monotonic() + TRY_AGAIN_S}
             with self.lock:
                 self.later.discard(k)
+                self.seen.pop(k, None)
                 if self.jobs.pop(k, None) is not None:  # otherwise it was switched off in the meantime
                     if result and "again" in result:  # everything else for this character would fail as well
                         self.jobs = {x: other for x, other in self.jobs.items() if x[0] != k[0]}
                         self.later &= self.jobs.keys()
+                        self.seen = {x: t for x, t in self.seen.items() if x in self.jobs}
                         self.characters[k[0]] = result
                     elif k[1] is None:
                         self.characters[k[0]] = result
@@ -740,7 +795,7 @@ class Calculator:
                         self.unsaved, self.saved = True, time.monotonic()
                     self._make_room(k[0])
                 self.lock.notify_all()
-            if k[1] not in MORE:
+            if k[1] not in MORE or result and "again" in result:
                 self.on_change()
 
     def _make_room(self, key: str) -> None:
@@ -751,6 +806,8 @@ class Calculator:
                 self.results = {k: r for k, r in self.results.items() if k[0] != old}
             else:
                 self.results.pop(next(iter(self.results)))
+        self.no_say = {k: x for k, x in self.no_say.items() if k[0] == key}
+        self.guess = {k: x for k, x in self.guess.items() if k[0] == key}
         while len(self.characters) > KNOWN_RESULTS:
             self.characters.pop(next(iter(self.characters)))
 
@@ -770,7 +827,7 @@ class Calculator:
         self.loaded = (xml, answer)
         return answer
 
-    def _calculate(self, asked: Asked, what: tuple | None, new_gear: dict | None) -> dict | None:
+    def _calculate(self, asked: Asked, what: tuple | None, new_gear: dict | None, base: str = "") -> dict | None:
         folder, c, gear, enemy = asked.folder, asked.character, asked.gear, asked.enemy
         known = self.characters.get(asked.key)
         if not known:
@@ -781,7 +838,7 @@ class Calculator:
             return known if what is None else {"refused": True}
         if what[0] in MORE:
             self._load(folder, build(c, gear, enemy))
-            return {"nodes": lambda x: self._nodes(asked, known, x), "supports": lambda x: self._supports(known, *x), "like": lambda x: self._like(known, *x)}[what[0]](what[1])
+            return {"nodes": lambda x: self._nodes(asked, known, x), "supports": lambda x: self._supports(known, *x), "like": lambda x: self._like(asked.key, known, *x, base)}[what[0]](what[1])
         slot, text = what
         sets, number, against = known["sets"], next((n for n, pair in poeitem.WEAPON_SETS.items() if slot in pair), None), None
         if number:  # another weapon can also change the offhand and the set, so it is loaded like a character of its own
@@ -798,7 +855,7 @@ class Calculator:
             skills = skill_changes(before, after, number)
         else:
             worn = self._load(folder, build(c, gear, enemy))["items"].get(SLOTS[slot]) or {}
-            answers = {n: self.process.ask("item", n, SLOTS[slot], text) for n in sets}
+            answers = self._with_item(known, slot, text)
             item, after = next(iter(answers.values()))["item"], next(iter(answers.values()))["stats"]
             if item.get("grants") or worn.get("grants"):  # a skill comes or goes with it
                 after, first = self._load(folder, build(c, {**gear, slot: text}, enemy))["stats"], next(iter(sets))
@@ -823,13 +880,98 @@ class Calculator:
                 each = {n: self.process.ask("nodes", n, "")["stats"] for n in known["sets"]}
         return {"stats": stats, "stats_of": each, "sets": {n: a["skills"] for n, a in answers.items()}}
 
-    def _like(self, known: dict, slot: str, text: str) -> dict:
+    def _with_item(self, known: dict, slot: str, text: str, damage: bool = True, stats: bool = True) -> dict[int, dict]:
+        """{weapon set: {"stats", "skills", "item"}} with another item in this slot, as far as anybody compares it: a new weapon in its own set, everything else for every skill
+        in the first set it works in, see skill_changes(), and Life and defences in the first one. The rest is as it was. damage, stats: False if that is known already."""
+        sets, number = known["sets"], next((n for n, pair in poeitem.WEAPON_SETS.items() if slot in pair), None)
+        if number in sets:
+            parts = {number: list(range(len(sets[number])))}
+        elif number:  # nothing is worn in this set yet
+            parts = {n: list(range(len(x))) for n, x in sets.items() if number == 1}
+        else:
+            parts = {n: [] for n in sets}
+            for i in range(len(next(iter(sets.values()), []))):
+                parts[next((n for n in sets if not sets[n][i]["off"]), next(iter(sets)))].append(i)
+            parts = {n: x for n, x in parts.items() if x and damage or n == next(iter(sets))}
+        out = {}
+        for n, which in parts.items():
+            which = which if damage else []
+            some = "all" if len(which) == len(sets[n]) else ",".join(str(i + 1) for i in which)
+            a = self.process.ask("item", n, SLOTS[slot], text, *(() if stats and some == "all" else (some,) if stats else (some, "bare")))
+            out[n] = {**a, "skills": [s if i in which else was for i, (s, was) in enumerate(zip(a["skills"], sets[n]))]}
+            if any(s["off"] != was["off"] for s, was in zip(out[n]["skills"], sets[n])) and len(sets) > 1 and not number:  # the item decides whether a skill works, so another set can be the first one now
+                return {k: self.process.ask("item", k, SLOTS[slot], text) for k in sets}
+        return out
+
+    def _like(self, key: str, known: dict, slot: str, text: str, base: str = "") -> dict:
         """The character with an item of the same base in this slot, so nothing else is taken off. {"stats", "stats_of", "sets", "unknown": lines that are not understood}"""
-        number = next((n for n, pair in poeitem.WEAPON_SETS.items() if slot in pair), None)
-        answers = {n: self.process.ask("item", n, SLOTS[slot], text) for n in known["sets"] if number in (None, 1, n)}
+        plain = self._no_say(key, known, slot, text, base)
+        if there := self.results.get((key, "like", (slot, text))):  # it was the one that was tried
+            return there
+        answers = self._with_item(known, slot, text, damage=plain is None)
         first = next(iter(answers.values()))
-        return {"stats": first["stats"], "stats_of": {n: a["stats"] for n, a in answers.items()}, "sets": {**known["sets"], **{n: a["skills"] for n, a in answers.items()}},
-                "unknown": item_problems(text, first["item"]) or lost_runes(text, first["item"])}
+        out = {"stats": first["stats"], "stats_of": {**(known.get("stats_of") or {}), **{n: a["stats"] for n, a in answers.items()}}, "sets": plain or {**known["sets"], **{n: a["skills"] for n, a in answers.items()}},
+               "unknown": item_problems(text, first["item"]) or lost_runes(text, first["item"])}
+        if plain is None and (new := added(base, text)):
+            self._learn(key, slot, base, [new], out["sets"] == self._known_like(key, known, slot, base)["sets"])
+        return out
+
+    def _known_like(self, key: str, known: dict, slot: str, text: str) -> dict:
+        """The answer for this item, calculated if nobody has asked for it yet."""
+        k = (key, "like", (slot, text))
+        if not self.results.get(k):
+            answer = self._like(key, known, slot, text)
+            with self.lock:
+                self.results[k] = answer
+        return self.results[k]
+
+    def _learn(self, key: str, slot: str, base: str, new: list[tuple], same: bool) -> None:
+        for lines, numbers, _ in new:
+            self.guess[key, lines] = not same
+            if same:
+                self.no_say.setdefault((key, slot, base), {})[lines] = numbers
+
+    def _no_say(self, key: str, known: dict, slot: str, text: str, base: str) -> dict[int, list[dict]] | None:
+        """The skills of the item without this modifier, if it has no say in their damage: Life or a resistance mostly do not. None if it has, or if nobody knows.
+
+        That is not guessed: a modifier belongs here if the damage stays exactly the same with its highest values, so lower ones change nothing either.
+        Many of them are tried at once. Only if the damage is another one with all of them together, they are divided until it is known which one it is."""
+        if not (new := added(base, text)):
+            return None
+        quiet = self.no_say.setdefault((key, slot, base), {})
+        fits = lambda: (most := quiet.get(new[0])) is not None and len(most) == len(new[1]) and all(a <= b for a, b in zip(new[1], most))  # noqa: E731
+        if not fits() and new[0] not in quiet and self.guess.get((key, new[0])) is not True:
+            highest: dict[str, tuple] = {}
+            with self.lock:
+                others = [k[2][1] for k, job in self.jobs.items() if k[0] == key and k[1] == "like" and k[2][0] == slot and job[-1] == base]
+            for x in filter(None, (added(base, t) for t in (text, *others))):
+                if x[0] not in quiet and self.guess.get((key, x[0])) is not True and (x[0] not in highest or x[1] > highest[x[0]][1]):
+                    highest[x[0]] = x
+            all_ = list(highest.values())
+            for at in range(0, len(all_), TOGETHER):
+                self._try(key, known, slot, base, all_[at:at + TOGETHER])
+        return self._known_like(key, known, slot, base)["sets"] if fits() else None
+
+    def _try(self, key: str, known: dict, slot: str, base: str, new: list[tuple]) -> None:
+        before = self._known_like(key, known, slot, base)["sets"]
+        with self.lock:
+            if self.jobs and self._next()[1] != "like":  # the player is looking at something else in the meantime, that comes first
+                return
+        try:
+            if len(new) == 1:  # somebody is waiting for exactly this item
+                self._learn(key, slot, base, new, self._known_like(key, known, slot, base + new[0][2])["sets"] == before)
+                return
+            answers = self._with_item(known, slot, base + "".join(x[2] for x in new), stats=False)
+            same = all(a["skills"] == before[n] for n, a in answers.items())
+        except Refused:  # one of them, and the others have to get their numbers all the same
+            if len(new) == 1:
+                return
+            same = False
+        if same:
+            self._learn(key, slot, base, new, True)
+        else:
+            for part in (new[:len(new) // 2], new[len(new) // 2:]):
+                self._try(key, known, slot, base, part)
 
     def _supports(self, known: dict, place: int, names: tuple[str, ...]) -> dict:
         n = next((k for k, skills in known["sets"].items() if place <= len(skills) and not skills[place - 1]["off"]), next(iter(known["sets"])))

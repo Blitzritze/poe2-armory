@@ -5004,7 +5004,7 @@ def pob_wanted() -> dict:
             continue
         base = wanted.bare(raw[slot])
         base = crafts.with_effect(base, raw[slot]) or base
-        before, *after = (CALCULATOR.more(asked, "like", (slot, t)) for t in (base, *(wanted.with_modifier(base, m) for m in mods)))
+        before, *after = (CALCULATOR.more(asked, "like", (slot, t), base=base) for t in (base, *(wanted.with_modifier(base, m) for m in mods)))
         own = pob_effect(before, now, n)
         missing = sum(x is None for x in (before, *after))
         out["pending"] += missing
@@ -5027,7 +5027,7 @@ def pob_added(slot: str, row: dict, asked, known: dict | None) -> dict | None:
     """What a modifier of pob_wanted() changes on top of everything that is worn now. None as long as it is not calculated, {} if that is not possible. asked, known: from pob_more()"""
     if not known or known["problems"] or not asked.gear.get(slot):  # another character by now
         return {}
-    after = CALCULATOR.more(asked, "like", (slot, wanted.with_modifier(asked.gear[slot], row)))
+    after = CALCULATOR.more(asked, "like", (slot, wanted.with_modifier(asked.gear[slot], row)), base=asked.gear[slot])
     return after and (pob_effect(known, after, next((n for n, pair in poeitem.WEAPON_SETS.items() if slot in pair), None)) or {})
 
 
@@ -5088,11 +5088,11 @@ def craft_steps(item: dict, text: str, slot: str | None, where: str) -> dict:
         before = CALCULATOR.more(asked, "like", (slot, base))
         out["pending"] += before is None
 
-        def effect(changed: str) -> tuple[dict | None, bool]:
-            """(what it changes, whether the item is then better than the one that is worn)"""
+        def effect(changed: str, without: str = "") -> tuple[dict | None, bool]:
+            """(what it changes, whether the item is then better than the one that is worn). without: the item without what is new, if that is a modifier"""
             if not (changed := crafts.with_effect(changed, base)):
                 return None, False
-            after = CALCULATOR.more(asked, "like", (slot, changed))
+            after = CALCULATOR.more(asked, "like", (slot, changed), base=without)
             out["pending"] += after is None
             if not before or not after or set(after.get("unknown") or []) - set(before.get("unknown") or []):  # a line that it does not understand has no number
                 return None, False
@@ -5103,8 +5103,9 @@ def craft_steps(item: dict, text: str, slot: str | None, where: str) -> dict:
         lost = {k: wanted.value(e) for k, e in removed.items() if e}
         for s in found:
             for m in (t for x in s["mods"] for t in x.get("tiers") or [x]):
-                changed = crafts.with_enchantment(base, m["old"], m["text"]) if m["kind"] == "enchant" else crafts.with_rune(base, m["text"]) if m["kind"] == "rune" else crafts.with_quality(base, m["word"], m["percent"]) if m["kind"] == "quality" else wanted.with_modifier(crafts.without(base, m["n"]) if "n" in m else base, m)
-                m["effect"], better = effect(changed)
+                rest = crafts.without(base, m["n"]) if "n" in m else base
+                changed = crafts.with_enchantment(base, m["old"], m["text"]) if m["kind"] == "enchant" else crafts.with_rune(base, m["text"]) if m["kind"] == "rune" else crafts.with_quality(base, m["word"], m["percent"]) if m["kind"] == "quality" else wanted.with_modifier(rest, m)
+                m["effect"], better = effect(changed, rest)
                 m["better"] = better and s["sort"] in ("sure", "open")  # the numbers are with everything the item has now, and here something of it goes
                 m["value"] = round(wanted.value(m["effect"]), 1) if m["effect"] else None
             for m in s["mods"]:
@@ -5490,7 +5491,7 @@ def preload() -> bool:
         LOADING.done("calculations", failed=s["retry"] or s["unfinished"], note=NO_NUMBERS if s["problems"] else "" if everything else CRAFTING_LATER)
     finally:
         nothing_loaded()
-    return everything
+    return everything and not s["retry"]
 
 
 def nothing_loaded() -> None:
@@ -5504,9 +5505,10 @@ def preload_calculations() -> bool:
     LOADING.step("calculations", text=own)
     while pob_status()["checking"]:
         CALCULATOR.wait(.5)
-    asked = pob_ready()
+    asked, key = pob_ready(), preload_key()
     if not asked or not pob_status()["ok"]:
         return True
+    CALCULATOR.not_now()  # from the last time: an item can be gone since then
     items = lambda: sum(bool((va.get("pob") or {}).get("pending")) for d in (*drops_with_comparison(), *kept_with_comparison()) for va in (d["comparison"] or {}).get("variants", []))  # noqa: E731
     jobs = [(loot, items), (passives, lambda: pob_tree()["pending"]), (skills, lambda: pob_supports()["pending"]), (look_for, lambda: pob_wanted()["pending"])]
     crafting = [(craft, lambda where=where, id_=id_: craft_pending(where, id_)) for where, ids in
@@ -5520,7 +5522,7 @@ def preload_calculations() -> bool:
     for (text, job), before in zip(jobs, left):
         moved = time.monotonic()
         while before and (now_ := job()) and time.monotonic() - moved < STUCK_S:
-            if text == craft and playing():
+            if text == craft and (playing() or preload_key() != key):  # it begins again as soon as nothing changes any more
                 CALCULATOR.not_now()
                 return False
             if now_ != before:

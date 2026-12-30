@@ -134,9 +134,9 @@ local function withoutRandomElement(env)
 end
 
 -- Calculates with something else than what the build has, for example another item. set: the weapon set that is active meanwhile, every skill
--- belongs to it. gem, part: for this part of a skill (“Fissures” or “Vines”). shown: the numbers of the skill window of the game instead, without an
+-- belongs to it. defence: with the largest hits, they take a while and the damage of a skill does not need them. gem, part: for this part of a skill (“Fissures” or “Vines”). shown: the numbers of the skill window of the game instead, without an
 -- enemy. Nothing of the build stays changed
-local function calculate(set, what, gem, part, shown)
+local function calculate(set, what, defence, gem, part, shown)
 	if not ready then
 		error("no character is loaded", 0)
 	end
@@ -153,7 +153,7 @@ local function calculate(set, what, gem, part, shown)
 		if shown then
 			withoutRandomElement(env)
 		end
-		calcs.perform(env)
+		calcs.perform(env, not defence)
 		return env
 	end)
 	active.weaponSet, input.misc_buffMode = setBefore, modeBefore
@@ -170,7 +170,7 @@ end
 local function stats(set, what)
 	local with = { weaponSet = set }
 	for k, v in pairs(what or {}) do with[k] = v end
-	return numbers(calculate(set, with).player.output, STATS)
+	return numbers(calculate(set, with, true).player.output, STATS)
 end
 
 -- The skills in the order of the app: {place in the list of the sources, group}. What a passive or an item grants is no gem for them, so ours stays unknown,
@@ -208,18 +208,18 @@ local function damage(set, i, group, what)
 	local env = calculate(set, with)
 	local skill = env.player.mainSkill
 	local flags = skill and skill.activeEffect and skill.activeEffect.statSet and skill.activeEffect.statSet.skillFlags or {}
-	local shown = calculate(set, with, gem, 1, true).player.output
+	local shown = calculate(set, with, false, gem, 1, true).player.output
 	local d = numbers(shown.Minion or shown, DAMAGE)
 	d.EnemyDamage = numbers(env.player.output.Minion or env.player.output, DAMAGE).AverageDamage
 	d.name, d.minion, d.off = gem.nameSpec or "", shown.Minion ~= nil, flags.disable and true or false
 	return d
 end
 
--- The damage of every skill the app has handed over, with this weapon set.
-local function skills(set, what)
+-- The damage of every skill the app has handed over, with this weapon set. only: “1,3” for some of them, the others are false, “all” or nothing for all
+local function skills(set, what, only)
 	local out = {}
 	for n, x in ipairs(own) do
-		out[n] = damage(set, x[1], x[2], what)
+		out[n] = (not only or only == "all" or ("," .. only .. ","):find("," .. n .. ",", 1, true) ~= nil) and damage(set, x[1], x[2], what)
 	end
 	return out
 end
@@ -233,7 +233,7 @@ local function parts(set)
 		if effect then
 			for n, part in ipairs(effect.statSets or {}) do
 				local with = { mainSocketGroup = i, weaponSet = set }
-				local output, enemy = calculate(set, with, gem, n, true).player.output, calculate(set, with, gem, n).player.output
+				local output, enemy = calculate(set, with, false, gem, n, true).player.output, calculate(set, with, false, gem, n).player.output
 				local d = numbers(output.Minion or output, DAMAGE)
 				d.EnemyDamage = numbers(enemy.Minion or enemy, DAMAGE).AverageDamage
 				d.name, d.part, d.minion = gem.nameSpec or "", #effect.statSets > 1 and tostring(part.label or n) or "", output.Minion ~= nil
@@ -361,8 +361,8 @@ function commands.skills(set) return { skills = skills(tonumber(set)) } end
 function commands.parts(set) return { parts = parts(tonumber(set)) } end
 
 -- What the numbers are with another item. slot: as in the sources, for example “Ring 1”. grants, here and for passives: something in it brings a skill,
--- for example a herald. The sources only add such a skill, or take it away, when they load a character
-function commands.item(set, slot, text)
+-- for example a herald. The sources only add such a skill, or take it away, when they load a character. only: for these skills. bare: without Life and defences
+function commands.item(set, slot, text, only, bare)
 	if not build.itemsTab.slots[slot] then
 		error("unknown slot " .. tostring(slot), 0)
 	end
@@ -370,8 +370,8 @@ function commands.item(set, slot, text)
 	if not item.base then
 		error("this item is not known to Path of Building 2", 0)
 	end
-	return { stats = stats(tonumber(set), { repSlotName = slot, repItem = item }),
-		skills = skills(tonumber(set), { repSlotName = slot, repItem = item }), item = describe(item) }
+	return { stats = not bare and stats(tonumber(set), { repSlotName = slot, repItem = item }) or nil,
+		skills = skills(tonumber(set), { repSlotName = slot, repItem = item }, only), item = describe(item) }
 end
 
 -- What other passives change. ids: “1,2,3” for more, “-1” for one that is taken away, “1:2” for one that only counts in weapon set 2, all of them together

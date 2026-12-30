@@ -170,7 +170,7 @@ class Answer(WithApp):
             asked = []
             with mock.patch.object(server, "pob_more", lambda: ("asked", known, {"pob": {}, "pending": 0})), mock.patch.object(server, "pob_choices", lambda *_: []), \
                     mock.patch.object(server, "read_gear", lambda: ({"gloves": poeitem.parse(text)}, {"gloves": text})), mock.patch.object(wanted, "possible", lambda item, level: [mod]), \
-                    mock.patch.object(gamedata, "data", lambda: {"pages": {"Gloves": {}}}), mock.patch.object(poeitem, "allocated", lambda: passives), mock.patch.object(server.CALCULATOR, "more", lambda *a: asked.append(a)):
+                    mock.patch.object(gamedata, "data", lambda: {"pages": {"Gloves": {}}}), mock.patch.object(poeitem, "allocated", lambda: passives), mock.patch.object(server.CALCULATOR, "more", lambda *a, base="": asked.append(a)):
                 r = server.pob_wanted()
             self.assertEqual((bool(asked), r.get("left_out")), (asks, left_out))
 
@@ -182,7 +182,7 @@ class Answer(WithApp):
         mod = {"kind": "prefix", "name": "Teal", "groups": ["Mana"], "text": "+(20-29) to maximum Mana", "level": 1}
         with mock.patch.object(server, "pob_more", lambda: ("asked", known, {"pob": {}, "pending": 0})), mock.patch.object(server, "pob_choices", lambda *_: []), mock.patch.object(gamedata, "data", lambda: {"pages": {"x": {}}}), \
                 mock.patch.object(server, "read_gear", lambda: ({"boots": poeitem.parse(text)}, {"boots": text})), mock.patch.object(wanted, "possible", lambda item, level: [mod]), \
-                mock.patch.object(server.CALCULATOR, "more", lambda asked_, kind, what: asked.append(poeitem.parse(what[1]))):
+                mock.patch.object(server.CALCULATOR, "more", lambda asked_, kind, what, base="": asked.append(poeitem.parse(what[1]))):
             server.pob_wanted()
         self.assertEqual([([z for m in i["mods"] for z in m["lines"]], i["runes"]) for i in asked], [([], ["+14% to Cold Resistance"]), (["+24 to maximum Mana"], ["+14% to Cold Resistance"])])
 
