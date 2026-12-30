@@ -230,20 +230,20 @@ Keep this table up to date and push it with every group. State: open, done, gone
 | 30. A rune in the crafting list | done | `cf99e12` | Numbers like “per 10 maximum Runic Ward” do not grow, now also in the calculation |
 | 31. Quest rewards | done | `75d1371` | The Goddess of Justice, three Boons and every choice are compared. Points, ascensions, the charm slot and the Reforging Bench are not in the list, the settings say so |
 | **C** | | | |
-| 32. Path of Building 2 replaced during a calculation | open | | |
-| 33. Runeseeker's Call and Mahuxotl's Machination | open | | |
-| 34. Names of parts of a skill | open | | |
-| 35. An entry without a value | open | | |
-| 36. Gems in other languages | open | | |
-| 37. Skills from an export code | open | | |
-| 38. A corrupted gem in another language | open | | |
-| 39. Gems recorded by an earlier version | open | | |
-| 40. The free first passive of an ascendancy | open | | |
-| 41. The rows on the right of the tree | open | | |
-| 42. The question to the AI | open | | |
-| 43. “The game log has no passive points of this character.” | open | | |
-| 44. Damaged files of the tree and no network | open | | |
-| 45. The pictures of the tree | open | | |
+| 32. Path of Building 2 replaced during a calculation | done | `56c90e7` | All numbers of the character are calculated again. Not tried with the real updater |
+| 33. Runeseeker's Call and Mahuxotl's Machination | done | `2fef916` | “At least” only stands there if a unique has more sockets than a rare item or counts as another type |
+| 34. Names of parts of a skill | done | `09218ae` | Only with the page of the skill, it is loaded for every skill you have |
+| 35. An entry without a value | done | `850e5de` | For every value of `character.json`, not only the last reading |
+| 36. Gems in other languages | done | `f0b397c` | Checked with 8 skills, not with all. Pages already loaded are read once more |
+| 37. Skills from an export code | done | `a95f51c` | From the page of the skill, loaded once more for this |
+| 38. A corrupted gem in another language | done | `e953e46` | The word in the line decides, then your gear. Otherwise the app counts it for the corruption and says so. Wanted: the text of a corrupted gem with a single +1 in another language |
+| 39. Gems recorded by an earlier version | done | `2eb39ab` | At the start and when you change the character |
+| 40. The free first passive of an ascendancy | done | `2483b80` | Nothing is written into the tree. Path of Building 2 gets the passive as well |
+| 41. The rows on the right of the tree | done | `66856ea` | Up to three lines in the row. Also the next point of the Campaign tab and the message after a level-up |
+| 42. The question to the AI | done | `e0e9d6f` | Also for the attributes |
+| 43. “The game log has no passive points of this character.” | done | `01376c3` |  |
+| 44. Damaged files of the tree and no network | done | `16499a6` |  |
+| 45. The pictures of the tree | done | `62b568c` |  |
 | **D** | | | |
 | 46. Five digits | open | | |
 | 47. “Lesser Charging Rune” | open | | |
