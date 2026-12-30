@@ -2462,7 +2462,9 @@
     "Block chance": "Blockchance",
     "Reload time": "Nachladezeit",
     "Your PC has too little free memory for Path of Building 2. Close a few programs. The app tries again by itself.": "Dein PC hat zu wenig freien Arbeitsspeicher für Path of Building 2. Schließe ein paar Programme. Die App versucht es von selbst wieder.",
-    "The app was restarted in the meantime. Please ask again.": "Die App wurde inzwischen neu gestartet. Bitte frag noch einmal."
+    "The app was restarted in the meantime. Please ask again.": "Die App wurde inzwischen neu gestartet. Bitte frag noch einmal.",
+    "Delirium Drop": "Delirium-Beute",
+    "Grants a Passive Skill Point": "Gibt einen Passivpunkt"
   },
   "_same_as_game": {
     "texts": {

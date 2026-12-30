@@ -110,7 +110,8 @@ function renderQuests() {
 renderQuests.open = new Map();
 renderQuests.all = new Set(); // the acts whose whole list is open, also after a restart
 try { renderQuests.all = new Set(JSON.parse(localStorage.getItem('armory-quests-open') || '[]')); } catch { /* closed */ }
-const rewardText = r => LS(G(r || ''));
+// a quest can give several, and some have no text in the game
+const rewardText = r => G(r || '').split(', ').map(LS).join(', ');
 let ALL_QUESTS = null; // loaded with the tab
 async function loadAllQuests(again) {
   if (loadAllQuests.waits && !again) return;  // the first time it comes from the internet, that can take a while

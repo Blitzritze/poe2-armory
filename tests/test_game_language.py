@@ -797,6 +797,16 @@ class Copying(unittest.TestCase):
         server._GAME.update(code=None, areas={})
         shutil.rmtree(self.dir, ignore_errors=True)
 
+    def test_the_message_about_a_reward(self):
+        """Entering an area says what there is to get. “Delirium Drop” has no text in the game, so the app has its own."""
+        char = {**server.read_char(), "act": 4, "quests": [{"id": "captain-hartlin", "act": 4, "name": "Captain Hartlin (Journey's End)", "area": "Journey's End", "done": False,
+                                                            "reward": "Skill Gem(Lv 13), Delirium Drop"}]}
+        with mock.patch.object(server, "read_char", lambda: char), mock.patch.dict(server.STATUS, {"note": None}):
+            for code, text in (("en", "Captain Hartlin: Skill Gem(Lv 13), Delirium Drop"), ("de", "Captain Hartlin: Skill Gem(Lv 13), Delirium-Beute")):
+                translation.activate(code)
+                server.area_entered("Journey's End", True)
+                self.assertEqual(server.STATUS["note"]["text"], text)
+
     def test_a_base_with_quality_keeps_its_name(self):
         """As the game writes it, also if its form cannot be told from the base."""
         d = gl._CACHE["de"]

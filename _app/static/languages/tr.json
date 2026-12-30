@@ -2462,6 +2462,8 @@
     "Block chance": "Blok şansı",
     "Reload time": "Doldurma süresi",
     "Your PC has too little free memory for Path of Building 2. Close a few programs. The app tries again by itself.": "Bilgisayarında Path of Building 2 için yeterli boş bellek yok. Birkaç programı kapat. Uygulama kendiliğinden yeniden dener.",
-    "The app was restarted in the meantime. Please ask again.": "Uygulama bu arada yeniden başlatıldı. Lütfen tekrar sor."
+    "The app was restarted in the meantime. Please ask again.": "Uygulama bu arada yeniden başlatıldı. Lütfen tekrar sor.",
+    "Delirium Drop": "Delirium ganimeti",
+    "Grants a Passive Skill Point": "Bir pasif puan verir"
   }
 }

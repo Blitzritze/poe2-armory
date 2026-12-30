@@ -441,7 +441,7 @@ def area_entered(area: str, live: bool) -> None:
         return
     here = [q for q in quests if q.get("area") == area and not q.get("done") and q.get("act") == act_old]
     if here:
-        set_notification("area", area, " · ".join(f"{q['name']}: {q['reward']}" for q in map(quest_in_game, here)))
+        set_notification("area", area, " · ".join(f"{translation.ls(q['name'])}: {', '.join(map(translation.ls, q['reward'].split(', ')))}" for q in map(quest_in_game, here)))
 
 
 def resi_warning() -> str:

@@ -2462,7 +2462,9 @@
     "Block chance": "Chance de bloqueio",
     "Reload time": "Tempo de recarga",
     "Your PC has too little free memory for Path of Building 2. Close a few programs. The app tries again by itself.": "Seu PC tem pouca memória livre para o Path of Building 2. Feche alguns programas. O aplicativo tenta de novo sozinho.",
-    "The app was restarted in the meantime. Please ask again.": "O app foi reiniciado nesse meio-tempo. Pergunte de novo."
+    "The app was restarted in the meantime. Please ask again.": "O app foi reiniciado nesse meio-tempo. Pergunte de novo.",
+    "Delirium Drop": "Item de Delirium",
+    "Grants a Passive Skill Point": "Concede um ponto de passiva"
   },
   "_same_as_game": {
     "texts": {
@@ -2679,7 +2681,8 @@
       "{0} charm slots are empty": "{0} espaços de patuá estão vazios",
       "A newer flask recovers much more.": "Um frasco mais novo recupera muito mais.",
       "Every charm protects you against something by itself.": "Cada patuá protege você sozinho contra alguma coisa.",
-      "A flask or charm is switched on in Path of Building 2, so they are higher than in the game. Switch it off there, then generate and copy the code again.": "Há um frasco ou patuá ativado no Path of Building 2, por isso eles são maiores do que no jogo. Desative-o lá e depois gere e copie o código de novo."
+      "A flask or charm is switched on in Path of Building 2, so they are higher than in the game. Switch it off there, then generate and copy the code again.": "Há um frasco ou patuá ativado no Path of Building 2, por isso eles são maiores do que no jogo. Desative-o lá e depois gere e copie o código de novo.",
+      "Delirium Drop": "Item de Delírio"
     }
   }
 }

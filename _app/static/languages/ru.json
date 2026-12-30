@@ -2462,7 +2462,9 @@
     "Block chance": "Шанс блока",
     "Reload time": "Время перезарядки",
     "Your PC has too little free memory for Path of Building 2. Close a few programs. The app tries again by itself.": "На твоём ПК слишком мало свободной памяти для Path of Building 2. Закрой несколько программ. Приложение само попробует ещё раз.",
-    "The app was restarted in the meantime. Please ask again.": "Приложение за это время перезапустилось. Задай вопрос ещё раз."
+    "The app was restarted in the meantime. Please ask again.": "Приложение за это время перезапустилось. Задай вопрос ещё раз.",
+    "Delirium Drop": "Добыча из Delirium",
+    "Grants a Passive Skill Point": "Даёт очко пассивных умений"
   },
   "_same_as_game": {
     "texts": {
@@ -2668,7 +2670,8 @@
       "{0} charm slots are empty": "Пустых ячеек для оберегов: {0}",
       "Every charm protects you against something by itself.": "Каждый оберег сам защищает от чего-то.",
       "A flask or charm is switched on in Path of Building 2, so they are higher than in the game. Switch it off there, then generate and copy the code again.": "В Path of Building 2 включён флакон или оберег, поэтому они выше, чем в игре. Выключи это там, затем создай и скопируй код заново.",
-      "A newer flask recovers much more.": "Новый флакон восстанавливает намного больше."
+      "A newer flask recovers much more.": "Новый флакон восстанавливает намного больше.",
+      "Delirium Drop": "Добыча из Делириума"
     }
   }
 }

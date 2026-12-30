@@ -2461,7 +2461,9 @@
     "Block chance": "โอกาสบล็อก",
     "Reload time": "เวลาบรรจุกระสุน",
     "Your PC has too little free memory for Path of Building 2. Close a few programs. The app tries again by itself.": "พีซีของคุณมีหน่วยความจำว่างไม่พอสำหรับ Path of Building 2 ปิดโปรแกรมบางตัว แอปจะลองใหม่เอง",
-    "The app was restarted in the meantime. Please ask again.": "แอปเริ่มใหม่ไปแล้วระหว่างนั้น กรุณาถามอีกครั้ง"
+    "The app was restarted in the meantime. Please ask again.": "แอปเริ่มใหม่ไปแล้วระหว่างนั้น กรุณาถามอีกครั้ง",
+    "Delirium Drop": "ของดรอปจาก Delirium",
+    "Grants a Passive Skill Point": "ให้แต้มพาสซีฟ 1 แต้ม"
   },
   "_same_as_game": {
     "texts": {
@@ -2682,7 +2684,8 @@
       "{0} charm slots are empty": "ช่องของขลังว่างอยู่ {0} ช่อง",
       "Every charm protects you against something by itself.": "ของขลังแต่ละอันช่วยป้องกันบางอย่างให้เอง",
       "A flask or charm is switched on in Path of Building 2, so they are higher than in the game. Switch it off there, then generate and copy the code again.": "มีขวดยาหรือของขลังเปิดอยู่ใน Path of Building 2 ค่าจึงสูงกว่าในเกม ปิดในโปรแกรมนั้น แล้วสร้างและคัดลอกโค้ดอีกครั้ง",
-      "This build is empty: no items, no gems and no passives. Import your character in Path of Building 2 first (“Passive Tree and Jewels” and “Items and Skills”), then generate and copy the code again.": "บิลด์นี้ว่างเปล่า ไม่มีไอเทม ไม่มีหินสกิล และไม่มีพาสซีฟ นำเข้าตัวละครใน Path of Building 2 ก่อน (“Passive Tree and Jewels” และ “Items and Skills”) แล้วสร้างและคัดลอกโค้ดอีกครั้ง"
+      "This build is empty: no items, no gems and no passives. Import your character in Path of Building 2 first (“Passive Tree and Jewels” and “Items and Skills”), then generate and copy the code again.": "บิลด์นี้ว่างเปล่า ไม่มีไอเทม ไม่มีหินสกิล และไม่มีพาสซีฟ นำเข้าตัวละครใน Path of Building 2 ก่อน (“Passive Tree and Jewels” และ “Items and Skills”) แล้วสร้างและคัดลอกโค้ดอีกครั้ง",
+      "Delirium Drop": "ของดรอปจากเดลิเรียม"
     }
   }
 }

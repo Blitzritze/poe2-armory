@@ -2461,7 +2461,9 @@
     "Block chance": "막기 확률",
     "Reload time": "재장전 시간",
     "Your PC has too little free memory for Path of Building 2. Close a few programs. The app tries again by itself.": "Path of Building 2를 실행하기에는 PC의 여유 메모리가 부족합니다. 프로그램을 몇 개 닫아 주세요. 앱이 자동으로 다시 시도합니다.",
-    "The app was restarted in the meantime. Please ask again.": "그사이 앱이 다시 시작되었어요. 다시 질문해 주세요."
+    "The app was restarted in the meantime. Please ask again.": "그사이 앱이 다시 시작되었어요. 다시 질문해 주세요.",
+    "Delirium Drop": "Delirium 전리품",
+    "Grants a Passive Skill Point": "패시브 포인트 1개를 줌"
   },
   "_same_as_game": {
     "texts": {
@@ -2634,7 +2636,8 @@
       "A charm slot is empty": "호신부 슬롯 하나가 비어 있음",
       "{0} charm slots are empty": "호신부 슬롯 {0}개가 비어 있음",
       "Every charm protects you against something by itself.": "호신부는 저마다 무언가로부터 저절로 지켜 줍니다.",
-      "A flask or charm is switched on in Path of Building 2, so they are higher than in the game. Switch it off there, then generate and copy the code again.": "Path of Building 2에서 플라스크나 호신부가 켜져 있어 게임보다 높습니다. 그곳에서 끈 다음 코드를 다시 생성해 복사하세요."
+      "A flask or charm is switched on in Path of Building 2, so they are higher than in the game. Switch it off there, then generate and copy the code again.": "Path of Building 2에서 플라스크나 호신부가 켜져 있어 게임보다 높습니다. 그곳에서 끈 다음 코드를 다시 생성해 복사하세요.",
+      "Delirium Drop": "환영 전리품"
     }
   }
 }

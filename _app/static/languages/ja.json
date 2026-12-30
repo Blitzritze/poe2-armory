@@ -2461,7 +2461,9 @@
     "Block chance": "ブロック率",
     "Reload time": "リロード時間",
     "Your PC has too little free memory for Path of Building 2. Close a few programs. The app tries again by itself.": "Path of Building 2に使えるPCの空きメモリが足りません。いくつかのプログラムを閉じてください。アプリが自動で再試行します。",
-    "The app was restarted in the meantime. Please ask again.": "その間にアプリが再起動されました。もう一度質問してください。"
+    "The app was restarted in the meantime. Please ask again.": "その間にアプリが再起動されました。もう一度質問してください。",
+    "Delirium Drop": "Deliriumの戦利品",
+    "Grants a Passive Skill Point": "パッシブポイント+1"
   },
   "_same_as_game": {
     "texts": {
@@ -2629,7 +2631,8 @@
       "A charm slot is empty": "チャームスロットが1つ空いています",
       "{0} charm slots are empty": "チャームスロットが{0}つ空いています",
       "Every charm protects you against something by itself.": "チャームはそれぞれ、何かから自動で守ってくれます。",
-      "A flask or charm is switched on in Path of Building 2, so they are higher than in the game. Switch it off there, then generate and copy the code again.": "Path of Building 2でフラスコまたはチャームが有効になっているため、ゲームより高くなっています。そこで無効にしてから、コードをもう一度生成してコピーしてください。"
+      "A flask or charm is switched on in Path of Building 2, so they are higher than in the game. Switch it off there, then generate and copy the code again.": "Path of Building 2でフラスコまたはチャームが有効になっているため、ゲームより高くなっています。そこで無効にしてから、コードをもう一度生成してコピーしてください。",
+      "Delirium Drop": "デリリウムの戦利品"
     }
   }
 }

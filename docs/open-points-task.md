@@ -215,7 +215,7 @@ Keep this table up to date and push it with every group. State: open, done, gone
 | **D** | | | Tests, numbers, push: |
 | 16. Attributes in build files | done | | Russian in every case, the words of the game for Japanese, Korean and Chinese; Thai has the English ones. Acts in the five languages also as “3막”, “第3章”, “3. Perde”. The words for campaign and endgame were missing for them too, added |
 | 26. White item with quality | done | | A copied item keeps the name the game gave it. For items of earlier versions the word is put on by the rule of the game, in French with the form that fits the base. “Exceptional” had the same mistake; in German and Russian its form cannot be told from the base, so such an old item shows only the base there |
-| 54. English rewards | open | | |
+| 54. English rewards | done | | Also in the quest window on top of the game and in the message for an area. “Two Weapon Set Passive Skill Points” is in the texts of the game, the app loads it with the names of the places |
 | 58. Names of maps after a restart | open | | |
 | 60. Chinese waystone modifier | open | | |
 | 63. Names in the Archive | open | | |

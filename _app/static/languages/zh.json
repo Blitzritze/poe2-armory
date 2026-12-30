@@ -2461,7 +2461,9 @@
     "Block chance": "格擋率",
     "Reload time": "重新裝填時間",
     "Your PC has too little free memory for Path of Building 2. Close a few programs. The app tries again by itself.": "你的電腦可用記憶體不足，無法執行 Path of Building 2。請關閉一些程式。應用程式會自動重試。",
-    "The app was restarted in the meantime. Please ask again.": "程式在此期間已重新啟動。請再問一次。"
+    "The app was restarted in the meantime. Please ask again.": "程式在此期間已重新啟動。請再問一次。",
+    "Delirium Drop": "Delirium 戰利品",
+    "Grants a Passive Skill Point": "獲得 1 點天賦點"
   },
   "_same_as_game": {
     "texts": {
@@ -2616,7 +2618,8 @@
       "A charm slot is empty": "有一個護符欄位是空的",
       "{0} charm slots are empty": "有 {0} 個護符欄位是空的",
       "Every charm protects you against something by itself.": "每個護符都會自動替你抵擋某種傷害。",
-      "A flask or charm is switched on in Path of Building 2, so they are higher than in the game. Switch it off there, then generate and copy the code again.": "Path of Building 2 中有藥劑或護符處於開啟狀態，因此數值比遊戲中高。請在那裡關閉，再重新產生並複製代碼。"
+      "A flask or charm is switched on in Path of Building 2, so they are higher than in the game. Switch it off there, then generate and copy the code again.": "Path of Building 2 中有藥劑或護符處於開啟狀態，因此數值比遊戲中高。請在那裡關閉，再重新產生並複製代碼。",
+      "Delirium Drop": "譫妄戰利品"
     }
   }
 }

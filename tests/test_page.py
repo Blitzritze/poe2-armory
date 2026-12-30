@@ -1680,6 +1680,32 @@ class Acts(Page):
 
 
 class Quests(Page):
+    def test_every_reward_in_every_language(self):
+        """“Delirium Drop” and “Grants a Passive Skill Point” were English everywhere, no page of the game has them. The rest of a reward comes from the game."""
+        template = json.loads((STATIC.parent / "templates" / "quests.json").read_text(encoding="utf-8"))
+        self.assertTrue({"Grants a Passive Skill Point", "Two Weapon Set Passive Skill Points, Skill Gem(Lv 13), Delirium Drop"} <= {q["reward"] for q in template})
+        codes = sorted(p.stem for p in (STATIC / "languages").glob("*.json"))
+        shown = self.run_page("campaign.js", ["rewardText"], f"""
+            const Language = require({json.dumps(str(STATIC / "language.js"))}), fs = require('fs'), LS = Language.LS, G = x => (x || '').replace('Skill Gem(Lv 13)', 'GEM');
+            const file = l => JSON.parse(fs.readFileSync({json.dumps(str(STATIC / "languages"))} + '/' + l + '.json', 'utf8'));
+            Language.activate(given, given === 'en' ? null : file(given), file('de'));
+            return ['Two Weapon Set Passive Skill Points, Skill Gem(Lv 13), Delirium Drop', 'Grants a Passive Skill Point', '+10% Cold, 2 ascendancy points', null].map(rewardText);""", "en", *codes)
+        self.assertEqual(shown[0], ["Two Weapon Set Passive Skill Points, GEM, Delirium Drop", "Grants a Passive Skill Point", "+10% Cold, 2 ascendancy points", ""])
+        self.assertEqual(shown[1 + codes.index("de")], ["Two Weapon Set Passive Skill Points, GEM, Delirium-Beute", "Gibt einen Passivpunkt", "+10 % Kälte, 2 Aszendenz-Punkte", ""])
+        for code, (several, point, two, _) in zip(codes, shown[1:]):
+            with self.subTest(code):
+                self.assertTrue(several.startswith("Two Weapon Set Passive Skill Points, GEM, ") and not several.endswith("Delirium Drop"), several)
+                self.assertNotIn("Passive Skill Point", point)
+                self.assertNotIn("ascendancy points", two)
+        for option in (False, True):
+            row = self.run_page("tracker.html", ["rewardText"], f"""
+                const Language = require({json.dumps(str(STATIC / "language.js"))}), fs = require('fs'), {{ L, LS }} = Language, esc = String;
+                const file = l => JSON.parse(fs.readFileSync({json.dumps(str(STATIC / "languages"))} + '/' + l + '.json', 'utf8'));
+                Language.activate('de', file('de'), file('de'));
+                const row = eval(`(${{code.match(/^const row = ([^]*?);$/m)[1]}})`);
+                return row({{ id: 'x', name: 'X', reward: given ? '' : 'GEM, Delirium Drop', options: given ? ['GEM, Delirium Drop', '+10% Cold'] : null }}, true).match(/reward">(.*?)</)[1];""", option)
+            self.assertEqual(row, ["GEM, Delirium-Beute" + (" / +10 % Kälte" if option else "")])
+
     def test_a_reward_can_be_named_later(self):
         """A quest you had only ticked off stood there without its reward. To name it you had to take the tick away and set it again."""
         shown = self.run_page("campaign.js", ["renderQuests"], """
