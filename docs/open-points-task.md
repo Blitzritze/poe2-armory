@@ -219,16 +219,16 @@ Keep this table up to date and push it with every group. State: open, done, gone
 | 58. Names of maps after a restart | done | 770bd2f | Only while the app runs: what it reads at its start can be from a time when the game ran in another language. The names also help the list of deaths and the small window |
 | 60. Chinese waystone modifier | done | 7a178d4 | The page of the waystones has tables, which were only read in English: now both lists are known. All 126 rows of the page read and marked in nine languages. “1 Grasping Vine”, as the game writes it for one, had lost its mark in every language, English too |
 | 63. Names in the Archive | done | 6e88245 | Whole items in the archive as well, apart from the lines above the modifiers. Entries of earlier versions in German are still read like English ones; those in the other eight languages stay as they were written, only the names in them cannot be found |
-| **E** | | | Tests, numbers, push: |
-| 12. Setup with the keyboard, narrow windows | done | | Tried with the keyboard at 380, 480, 640, 900 and 1600 px. Below 640 px the steps are symbols in one row above the content, the name is the title below. Esc does not close it, because typed texts would be lost |
-| 18. “Setup 8/9” | done | | Skip leaves out one step, Let’s go at the end leaves out all that are still open, Continue later leaves the button. The required step cannot be left out. In the setup a left-out step is still shown as open |
-| 39. Hint without skills | done | | |
-| 44. Tree without a network | done | | Tried offline with a Witch whose picture was missing, and without any data of the tree. The class of a finished character is then taken from its own file |
-| 49. Hint in the search field | done | | Measured in all eleven languages and both designs from 380 to 1600 px. In very narrow windows “Undo” is only its symbol |
-| 51. Amounts from 100 on | done | | Measured with amounts up to 99,999 in every tab of the stash from 380 to 1600 px. The number gets smaller with the slot, and in small slots 12,345 is “12k” |
-| 68. Only with the mouse | done | | Each of these areas is one stop for Tab, the arrow keys, Home and End move in it. Tried with the keyboard only at 380, 900 and 1300 px. The tree itself is still for the mouse, its lists name the points |
-| 69. Keys for the overlay | done | | On Windows with the game: set the hotkey to Space in the Settings of the overlay, it has to be refused. Whoever has such a key already is told once when the overlay opens, and below the key |
-| 70. Browser that stores nothing | done | | Tried with a browser whose storage is switched off: design, introduction, setup and the window with an answer work. What is chosen there lasts until the tab is closed |
+| **E** | done | | 1,574 tests with and without a network, 9,134 values the same as before |
+| 12. Setup with the keyboard, narrow windows | done | 20cce68 | Tried with the keyboard at 380, 480, 640, 900 and 1600 px. Below 640 px the steps are symbols in one row above the content, the name is the title below. Esc does not close it, because typed texts would be lost |
+| 18. “Setup 8/9” | done | fafc650 | Skip leaves out one step, Let’s go at the end leaves out all that are still open, Continue later leaves the button. The required step cannot be left out. In the setup a left-out step is still shown as open |
+| 39. Hint without skills | done | 13819be | |
+| 44. Tree without a network | done | 63cef75 | Tried offline with a Witch whose picture was missing, and without any data of the tree. The class of a finished character is then taken from its own file |
+| 49. Hint in the search field | done | eda6a0e | Measured in all eleven languages and both designs from 380 to 1600 px. In very narrow windows “Undo” is only its symbol |
+| 51. Amounts from 100 on | done | 5db661d | Measured with amounts up to 99,999 in every tab of the stash from 380 to 1600 px. The number gets smaller with the slot, and in small slots 12,345 is “12k” |
+| 68. Only with the mouse | done | ef25d34 | Each of these areas is one stop for Tab, the arrow keys, Home and End move in it. Tried with the keyboard only at 380, 900 and 1300 px. The tree itself is still for the mouse, its lists name the points |
+| 69. Keys for the overlay | done | 443b667 | On Windows with the game: set the hotkey to Space in the Settings of the overlay, it has to be refused. Whoever has such a key already is told once when the overlay opens, and below the key |
+| 70. Browser that stores nothing | done | 3c7a65f | Tried with a browser whose storage is switched off: design, introduction, setup and the window with an answer work. What is chosen there lasts until the tab is closed |
 | **F** | | | Tests, numbers, push: |
 | 17. Damaged settings | open | | |
 | 59. Quitting inside a map | open | | |
