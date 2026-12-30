@@ -5,6 +5,48 @@ What has changed for players, newest version first. The app shows this text befo
 <!-- For every version: ## 1.2.3 (2026-12-31), a short text if there is something to say, then any of
 ### Important, ### New, ### Changed, ### Fixed, ### Known issues with a list. Other headings are not shown. -->
 
+## 1.19.0 (2026-12-30)
+
+### Important
+
+- After this update the app loads the game data once more and calculates the numbers of Path of Building 2 again. The bar at the bottom right shows how far it is
+
+### New
+
+- **Keyboard:** gear, stash and the lists of the passive tree work without a mouse. `Tab` leads there, the arrow keys move, `Enter` and `Space` click
+- **Runic Ward:** wherever the app shows what an item, a passive or a craft changes, it also says how your Runic Ward changes
+
+### Changed
+
+- **The damage numbers** are there about twice as fast after a new item. If your PC has too little free memory for them, the app says so and tries again by itself
+- **Questions to the AI:** three are answered at a time, further ones wait in line. The rest of the page keeps working, and closing it loses no answer
+- **The AI knows more:** your goals, your Spirit, which supports exclude each other, what the next points of your passive tree do, and the words of your game for everything you ask about
+- **The list of models** is asked for once a day at most, and when you click **Load models**
+- **What next?** in the Passive Tree tab names passives of your ascendancy only as long as you have points for them
+- **Setup:** a step you skip counts as finished, so the button in the header goes away. The Settings tab opens the setup again
+- **Things without a slot:** the Stash tab shows everything you own that has no slot in the tabs of the game below them, with its amount
+- **Hotkey of the overlay:** `Space`, `Enter`, `Tab` and other keys that the game needs are only accepted together with `Ctrl`, `Alt` or `Shift`. If you already use one, it stays, and the app tells you
+
+### Fixed
+
+- **Weapon sets:** if set 2 uses the same weapon or shield as set 1, it keeps it when you equip something else in set 1. A weapon for an empty first set is compared with your second set
+- **Overwrite gear** finds the right ring, also after you have crafted on it
+- **Loot:** an item goes to the character you had when you copied it. Shields are compared by their block chance and crossbows by their reload time. Clicks no longer get lost while the app is calculating
+- **Way of the Stonefist:** this passive changes the text of your gloves, so gloves cannot be compared while you have it. The app says so instead of showing wrong numbers
+- **Damage numbers** no longer disappear because of a single line of a rune. The app names the line that is not counted
+- **Skills:** the Skills tab lists the skills of all your items, passives count in the level of a skill, and copying another tier of a support replaces the old one
+- **Crafting:** the app knows the modifiers that runes and special bases add to the possible ones. Ranges of chances are narrower
+- **Passive tree from the game log:** if you confirm or cancel several times with the tree open, the log does not always settle your points. The app now says so and names them instead of guessing
+- **Editing the passive tree:** what the game refuses is refused here as well, and the tooltip says why
+- **Quests:** a quest from your guide is listed only once, and the tab no longer waits for poe2db.tw
+- **Map tracker:** the time stops when you quit the game inside a map
+- **Waystones:** the search string leaves out what your build cannot take, and dangerous modifiers are marked in every language of the game
+- **Languages:** the texts of the game load again in Spanish and Portuguese. History, archive, maps and items with quality have the names of your game. **Create with AI** understands wishes in Korean, Japanese, Chinese and Thai
+- **Export codes and build files:** the higher level stays if the one in the code is lower. Names such as “50+ Million DPS” are no longer read as a level
+- **Start:** if another program uses the usual address, a second start opens the app that is already running. Damaged settings are repaired from a backup. Options such as `--game-log` work with `Start Armory.cmd`
+- **Updates:** if Windows refuses the new Python after an update, the app starts with the one from before
+- **Patches:** the login page of a Wi-Fi no longer counts as “Up to date”
+
 ## 1.18.0 (2026-12-30)
 
 ### New
