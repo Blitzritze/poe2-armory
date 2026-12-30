@@ -114,6 +114,12 @@ class Summary(unittest.TestCase):
         for line in ("10% increased Damage taken", "20% reduced Rarity of Items found", "12% increased Mana Cost of Skills", "Blood Magic", "You have no Mana Regeneration", "10% increased effect of Curses on you"):
             self.assertEqual(ring("15% increased Rarity of Items found", line), "mostly_better", line)
 
+    def test_the_requirements_stand_there_once(self):
+        """“Requires” has the lower number already. What it does for other things you wear is something else."""
+        more = lambda *mods: [x["label"] for x in compared(item("Boots", *mods))["variants"][0]["more"]]  # noqa: E731
+        self.assertEqual((more("20% reduced Attribute Requirements"), more("Has no Attribute Requirements")), ([], []))
+        self.assertEqual(more("Equipment and Skill Gems have 10% reduced Attribute Requirements"), ["Equipment and Skill Gems have x% increased Attribute Requirements"])
+
     def test_only_a_value_is_left_open(self):
         """“… against Enemies further than xm” said nothing, and with two such items the metres were added up as well."""
         lines = {"Projectiles deal 25% increased Damage with Hits against Enemies further than 6m": ("Projectiles deal x% increased Damage with Hits against Enemies further than 6m", [25]),

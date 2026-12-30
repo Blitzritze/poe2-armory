@@ -462,6 +462,8 @@ def more_stats(item: dict | None) -> dict[str, list[float]]:
         t, v = mod_template(line)
         if local_def and _LOCAL_ARMOUR.fullmatch(t) or type_ == "offhand" and _LOCAL_SHIELD.fullmatch(t):
             continue  # already part of the base value of the armour
+        if t in ("#% increased Attribute Requirements", "Has no Attribute Requirements"):
+            continue  # “Requires” has it already
         if type_ == "weapon" and (_LOCAL_WEAPON.fullmatch(t) or cl == "Sceptres" and t == "#% increased Spirit"):  # a rune in a bow changes the Spirit of the character
             t += " (local to the weapon)"
         old = out.get(t)
