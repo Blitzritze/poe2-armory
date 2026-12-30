@@ -409,9 +409,9 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
 </main>
 <div id="tooltip" class="tooltip"></div>
 <!-- Setup: overview and steps for a new character (filled by setup.js) -->
-<div id="setup" class="setup" hidden>
+<div id="setup" class="setup" role="dialog" aria-modal="true" aria-labelledby="setup-title" hidden>
   <div class="setup-window">
-    <nav class="setup-nav" id="setup-nav"></nav>
+    <nav class="setup-nav" id="setup-nav" aria-labelledby="setup-title"></nav>
     <div class="setup-main">
       <div class="setup-content" id="setup-content"></div>
       <div class="setup-footer" id="setup-footer"></div>

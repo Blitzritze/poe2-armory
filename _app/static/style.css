@@ -638,9 +638,19 @@ kbd { display: inline-block; min-width: 18px; padding: 0 5px; border: 1px solid 
 .setup-details { margin: 8px 0; max-width: 900px; }
 .setup-details summary { cursor: pointer; color: var(--gold); }
 .setup-details .md { margin-top: 8px; padding: 8px 12px; border: 1px solid #2e261b; background: rgba(0, 0, 0, .2); font-size: 14px; }
-.setup-quests { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 4px 24px; margin: 8px 0 14px; }
+.setup-quests { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 4px 24px; margin: 8px 0 14px; }
 .setup-quest { display: flex; gap: 8px; align-items: baseline; padding: 2px 0; cursor: pointer; }
 @media (max-width: 1000px) { .setup-two { grid-template-columns: 1fr; } .setup-window { grid-template-columns: 196px 1fr; } .setup-required { display: none; } }
+.setup-content :is(h1, h2):focus { outline: none; }  /* only so that a screen reader reads it out */
+@media (max-width: 640px) {  /* the steps stand above the content, only with their symbols: the name is the title below */
+  .setup-window { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .setup-nav { display: grid; grid-template-columns: repeat(12, 1fr); padding: 8px 10px; border-right: none; border-bottom: 1px solid #2e261b; overflow: visible; }
+  .setup-nav > :not(.setup-nav-p) { grid-column: 1 / -1; padding: 2px 4px; }
+  .setup-nav-p { grid-template-columns: 1fr; justify-items: center; min-width: 0; padding: 4px 0; }
+  .setup-nav-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .setup-content { padding: 16px; }
+  .setup-footer { flex-wrap: wrap; justify-content: flex-end; padding: 10px 16px; } .setup-gap { margin-left: -8px; }
+}
 @media (max-height: 790px) { .setup-nav { padding-block: 12px; } .setup-nav-header { padding-bottom: 8px; } .setup-nav-p { padding-block: 4px; } }  /* all steps and the notice below fit into a small overlay */
 @media (max-height: 700px) { .setup-nav-p .setup-advice { display: none; } }  /* it is in the overview and in the step as well */
 @media (max-height: 670px) { .setup-nav-p { padding-block: 2px; } }

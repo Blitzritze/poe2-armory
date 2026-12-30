@@ -108,13 +108,17 @@ async function loadSetup() {
   SETUP.st = j;
   if (j.classes?.length) SETUP.classes = j.classes;
 }
+// While it is open, nothing behind it can be reached. The windows it opens itself are not behind it, and neither is the tooltip
+const setupBehind = closed => { for (const x of document.querySelectorAll('body > header, body > main, #banner, #loading')) x.inert = closed; };
 async function openSetup(step = 0, fresh = false) {
+  if ($('#setup').hidden) SETUP.from = document.activeElement;
   SETUP.new = fresh; SETUP.pob = null; SETUP.only = false;
   document.body.classList.add('setup-open');  // at once, so that no introduction of a feature opens in the meantime
   try { await loadSetup(); } catch (e) { document.body.classList.remove('setup-open'); showMessage(e.message); return; }
   if (SETUP.st.new) SETUP.new = false; // empty profile (first use): fill in this one
   $('#setup').hidden = false;
-  setupGo(step);
+  setupBehind(true);
+  return setupGo(step);
 }
 // Everything about the character itself, also long after the setup: you only get the ascendancy in act 2. Saving closes it again
 document.addEventListener('click', e => { if (e.target.closest('[data-own-character]')) openSetup(SETUP_STEPS.indexOf('character')).then(() => { SETUP.only = !$('#setup').hidden; }); });
@@ -123,9 +127,16 @@ async function closeSetup(later) {
   if (later && !SETUP.new) await api('/api/setup', { action: 'later', value: true }).catch(() => {});
   aiSettingsTo(null);
   $('#setup').hidden = true;
+  setupBehind(false);
   document.body.classList.remove('setup-open');
   SETUP.new = false;
+  setupFocusBack();
   poll(true);
+}
+// Where the focus was before. That button can be gone by now, or it is one of the setup
+function setupFocusBack() {
+  const x = SETUP.from;
+  (x?.isConnected && x !== document.body && x.getClientRects().length ? x : $('#tabs button.active'))?.focus({ preventScroll: true });
 }
 async function setupGo(i) {
   const before = SETUP_STEPS[SETUP.step];
@@ -136,7 +147,7 @@ async function setupGo(i) {
   if (wanted !== !!SETUP.st?.mode && (wanted || before === 'gear')) {
     try { SETUP.st = { ...SETUP.st, ...(await api('/api/setup', { action: 'mode', on: wanted })) }; } catch (e) { /* go on */ }
   }
-  renderSetup();
+  renderSetup(true);
   $('#setup-content').scrollTop = 0;
 }
 
@@ -147,15 +158,16 @@ function aiSettingsTo(place) {
 }
 const showAiStep = () => { const i = SETUP_STEPS.indexOf('ai'); $('#setup').hidden ? openSetup(i) : setupGo(i); };
 
-function renderSetup() {
-  const id = SETUP_STEPS[SETUP.step];
+// moved: to another step. Then the focus goes to its title, so that a screen reader says where you are and Tab leads through the step. Otherwise it stays where it was
+function renderSetup(moved) {
+  const id = SETUP_STEPS[SETUP.step], active = document.activeElement, part = !moved && active?.closest('#setup-nav, #setup-content, #setup-footer'), place = part && placeIn(part, active);
   aiSettingsTo(null); // before the page is drawn again, otherwise they would be gone
-  $('#setup-nav').innerHTML = `<div class="setup-nav-header">${SETUP.new ? L('New character') : L('Setup')}</div>` +
+  $('#setup-nav').innerHTML = `<div class="setup-nav-header" id="setup-title">${SETUP.new ? L('New character') : L('Setup')}</div>` +
     SETUP_STEPS.map((s, i) => {
       const locked = SETUP.new && i > SETUP_STEPS.indexOf('character');
       const pf = setupStep(s)?.required;
-      return `<button class="setup-nav-p ${i === SETUP.step ? 'active' : ''}" data-setup="go" data-i="${i}" ${locked ? 'disabled' : ''}>` +
-        `${s === 'welcome' || s === 'finished' ? '<span class="setup-m">◆</span>' : setupMark(s)}<span>${SETUP_TITLES[s]}${setupAdvice(s)}</span>` +
+      return `<button class="setup-nav-p ${i === SETUP.step ? 'active' : ''}" data-setup="go" data-i="${i}" title="${SETUP_TITLES[s]}" ${i === SETUP.step ? 'aria-current="step"' : ''} ${locked ? 'disabled' : ''}>` +
+        `${s === 'welcome' || s === 'finished' ? '<span class="setup-m">◆</span>' : setupMark(s)}<span class="setup-nav-name">${SETUP_TITLES[s]}${setupAdvice(s)}</span>` +
         `${pf ? L('<span class="setup-required">Required</span>') : ''}</button>`;
     }).join('') + L`<div class="setup-nav-legend quiet small">● required · ✓ done · ○ optional</div>` + `<div class="legal" translate="no">${esc($('#legal').textContent)}</div>`;
   $('#setup-content').innerHTML = SETUP_PAGES[id]();
@@ -167,6 +179,11 @@ function renderSetup() {
         `${id === 'welcome' ? L('Let’s go') : id === 'pob' ? L('Skip') : setupStep(id) && !setupStep(id).done ? L('Skip') : L('Next')}</button>`);
   if (id === 'character') setupClassChoice();
   if (id === 'ai') aiSettingsTo($('#setup-ai'));
+  if (place) atPlace(part, place)?.focus({ preventScroll: true });
+  if ($('#setup').contains(document.activeElement)) return;
+  const title = $('#setup-content').querySelector('h1, h2');
+  title.tabIndex = -1;
+  title.focus({ preventScroll: true });
 }
 
 // ---------- Pages ----------
@@ -448,7 +465,7 @@ $('#setup').addEventListener('click', async e => {
     if (a === 'back') return setupGo(SETUP.step - 1);
     if (a === 'later') return closeSetup(true);
     if (a === 'end') return closeSetup(SETUP.st.steps.some(x => x.required && !x.done));
-    if (a === 'to-tab') { await closeSetup(false); showTab(b.dataset.tab); return; }
+    if (a === 'to-tab') { await closeSetup(false); showTab(b.dataset.tab); $('#tabs button.active').focus({ preventScroll: true }); return; }
     if (a === 'character') {
       const d = { action: 'character', new: SETUP.new, name: $('#setup-name').value.trim(), class: $('#setup-class').value,
         ascendancy: $('#setup-asc').value, level: +$('#setup-level').value || 1, act: +$('#setup-act').value || 1,

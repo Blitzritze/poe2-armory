@@ -229,10 +229,21 @@ class PobVersion(Page):
 
 
 class Setup(Page):
+    def test_the_setup_is_a_dialog(self):
+        """The focus stayed on the page behind it. Behind it nothing can be reached now, and afterwards the focus is back on the button it came from, if that one is still there."""
+        self.assertIn('id="setup" class="setup" role="dialog" aria-modal="true" aria-labelledby="setup-title"', (STATIC / "index.html").read_text(encoding="utf-8"))
+        shown = self.run_page("setup.js", ["setupBehind", "setupFocusBack"], """
+            const parts = [{}, {}], out = [], body = {}, document = { body, querySelectorAll: () => parts }, $ = s => ({ focus: () => out.push(s) });
+            const SETUP = { from: given.body ? body : { isConnected: given.there, getClientRects: () => (given.visible ? [1] : []), focus: () => out.push('before') } };
+            setupBehind(true); out.push(parts.every(x => x.inert)); setupBehind(false); out.push(parts.some(x => x.inert));
+            setupFocusBack();
+            return out;""", {"there": True, "visible": True}, {"there": False}, {"there": True}, {"body": True})
+        self.assertEqual(shown, [[True, False, x] for x in ("before", *["#tabs button.active"] * 3)])
+
     def test_nothing_opens_while_the_setup_is_loading(self):
         """The page looks for new features right after it has started the setup. Their introduction came first, and then the window with the tour did not open."""
         shown = self.run_page("setup.js", ["openSetup"], """
-            const open = new Set(), out = [], SETUP = { st: {} }, showMessage = () => {}, setupGo = () => {}, $ = () => ({});
+            const open = new Set(), out = [], SETUP = { st: {} }, showMessage = () => {}, setupGo = () => {}, setupBehind = () => {}, $ = () => ({});
             const document = { body: { classList: { add: c => open.add(c), remove: c => open.delete(c) } } };
             const loadSetup = async () => { if (given) throw new Error('no answer'); };
             const done = openSetup(4);

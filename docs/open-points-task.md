@@ -220,7 +220,7 @@ Keep this table up to date and push it with every group. State: open, done, gone
 | 60. Chinese waystone modifier | done | 7a178d4 | The page of the waystones has tables, which were only read in English: now both lists are known. All 126 rows of the page read and marked in nine languages. “1 Grasping Vine”, as the game writes it for one, had lost its mark in every language, English too |
 | 63. Names in the Archive | done | 6e88245 | Whole items in the archive as well, apart from the lines above the modifiers. Entries of earlier versions in German are still read like English ones; those in the other eight languages stay as they were written, only the names in them cannot be found |
 | **E** | | | Tests, numbers, push: |
-| 12. Setup with the keyboard, narrow windows | open | | |
+| 12. Setup with the keyboard, narrow windows | done | | Tried with the keyboard at 380, 480, 640, 900 and 1600 px. Below 640 px the steps are symbols in one row above the content, the name is the title below. Esc does not close it, because typed texts would be lost |
 | 18. “Setup 8/9” | open | | |
 | 39. Hint without skills | open | | |
 | 44. Tree without a network | open | | |
