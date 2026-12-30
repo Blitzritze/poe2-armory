@@ -26,7 +26,7 @@ function renderCharacter(force) {
   if (!S) return;
   const c = S.char, sy = c.sync || {}, w = charValues(), className = (c.class || '').replace(/\s*\(.*\)\s*$/, '');
   $('#char-status').textContent = sy.time ? L`Synced on ${shortTime(sy.time)}` + (sy.source ? ` · ${sy.source}` : '') : L('Not synced yet');
-  $('#char-head').innerHTML = `<div class="char-avatar">${esc((c.name || '?').slice(0, 1).toUpperCase())}${(S.portrait || []).length ? `<img src="${iconUrl(S.portrait)}" alt="" onload="imageThere(this)" onerror="this.remove()">` : ''}</div>` +
+  $('#char-head').innerHTML = `<div class="char-avatar">${esc((c.name || '?').slice(0, 1).toUpperCase())}${(S.portrait || []).length ? `<img src="${iconUrl(S.portrait)}" alt="" onload="imageThere(this)" onerror="imageMissing(this, '')">` : ''}</div>` +
     `<div><div class="char-name">${esc(c.name || L('Character'))}</div><div class="quiet">${[`${esc(gameWord('Level'))} ${esc(w.level)}`, esc(className.split(' / ').map(G).join(' / ')), esc(G(w.place))].filter(Boolean).join(' · ')}</div></div>`;
   renderStandsOut();
   if (charEditing && !force) return;  // do not overwrite what is being typed

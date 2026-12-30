@@ -170,6 +170,18 @@ class Files(unittest.TestCase):
 
 
 class Pictures(unittest.TestCase):
+    def setUp(self):
+        for p in (mock.patch.object(server.images, "RETRY_S", ()), mock.patch.dict(server.images._FAILED, clear=True), mock.patch.dict(server.images._JOBS, clear=True)):
+            p.start()
+            self.addCleanup(p.stop)
+        self.addCleanup(self.quiet)
+
+    def quiet(self):
+        """Until nothing of this test is tried any more."""
+        end = time.monotonic() + 5
+        while server.images._looking and time.monotonic() < end:
+            time.sleep(.005)
+
     def test_they_leave_connections_for_the_rest(self):
         """A browser opens only six connections to the app. Pictures took all of them while a website did not answer, and the page stood still."""
         go_on, answers = threading.Event(), []
@@ -249,6 +261,66 @@ class Pictures(unittest.TestCase):
             time.sleep(.3)
             self.assertIsNone(self.ask("Orb"))
             self.assertEqual(fetch.call_count, 2)
+
+    def test_the_source_answers_again(self):
+        """One that could not be loaded stayed a symbol until its tab was drawn again. Now the page learns that it is worth asking once more, and only then."""
+        there, down, asked, images = set(), True, [], server.images
+
+        def fetch(n):
+            asked.append(n)
+            if down or n == "Broken":
+                raise OSError("timed out")
+            there.add(n)
+            return Path(n)
+
+        def until(what):
+            end = time.monotonic() + 5
+            while not what() and time.monotonic() < end:
+                time.sleep(.005)
+            return what()
+        with mock.patch.multiple(images, existing=lambda n: Path(n) if n in there else None, _does_not_exist=lambda n: False, fetch=fetch, RETRY_S=(.2, *[.01] * 5)), mock.patch.object(server.translation, "report"):
+            before = images.again()
+            self.assertEqual([self.ask(n) for n in ("Orb", "Broken", "Rune")], [None] * 3)
+            self.assertTrue(until(lambda: not images._looking), "it tries one of them now and then")
+            self.assertEqual((len(asked), sorted(set(asked[3:])), images.again()), (9, ["Broken", "Orb", "Rune"], before), "every time another one, and it stops")
+            down = False
+            self.assertEqual(self.ask("Broken"), None, "just asked, the answer is still the same")
+            self.assertEqual(self.ask("Coin"), "Coin")
+            self.assertEqual(images.again(), before + 1)
+            self.assertEqual([self.ask(n) for n in ("Orb", "Rune")], ["Orb", "Rune"], "at once, although they were asked for a moment ago")
+            n = images.again()
+            self.assertIsNone(self.ask("Broken"))
+            self.assertTrue(until(lambda: not images._looking))
+            self.assertEqual((images.again(), list(images._FAILED)), (n, [("Broken",)]), "one that never works does not make the page ask again and again")
+
+    def test_it_comes_back_by_itself(self):
+        there, tries, images = set(), [], server.images
+
+        def fetch(n):
+            tries.append(n)
+            if len(tries) < 3:
+                raise OSError("timed out")
+            there.add(n)
+            return Path(n)
+        with mock.patch.multiple(images, existing=lambda n: Path(n) if n in there else None, _does_not_exist=lambda n: False, fetch=fetch, RETRY_S=(.02,) * 5), mock.patch.object(server.translation, "report"), a_server(self) as get:
+            before = json.loads(get("/api/state").content)["images"]["again"]
+            self.assertEqual(get("/api/icon?name=Orb").status, 404)
+            end = time.monotonic() + 5
+            while images.again() == before and time.monotonic() < end:
+                time.sleep(.01)
+            self.assertEqual((json.loads(get("/api/state").content)["images"]["again"], tries), (before + 1, ["Orb"] * 3))
+
+    def test_nothing_is_tried_without_a_network_on_purpose(self):
+        with mock.patch.multiple(server.images, existing=lambda n: None, _does_not_exist=lambda n: False, OFFLINE=True, RETRY_S=(.01,)):
+            self.assertIsNone(self.ask("Orb"))
+            self.assertEqual((server.images._FAILED, server.images._looking), ({}, False))
+
+    def test_only_what_a_page_shows_is_loaded(self):
+        """Every skill also had the picture of its gem from the wiki, and so did those of the guide. The tab shows the one of the skill, the other one only if there is none."""
+        with mock.patch.object(server, "C", server.Paths(ROOT / "tests/demo/Briarwen")):
+            names, skills = server.images_own(), [g["name"] for g in server.read_skills()["skills"]]
+            self.assertTrue(skills)
+            self.assertEqual(([n for n in skills if n in names], [n for n in skills if n + "|skill" not in names]), ([], []))
 
     def test_the_reason_cannot_be_written_down(self):
         """The thread ended, but still counted as working. After four of them no image was loaded any more until the next start."""

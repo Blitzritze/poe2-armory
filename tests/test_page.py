@@ -1402,17 +1402,33 @@ class Card(Page):
 class Pictures(Page):
     """Only two images at a time wait for a website, otherwise they would take every connection the browser opens to the app."""
     def test_it_asks_again(self):
-        r = self.run_page("app.js", ["imageThere"], r"""
+        r = self.run_page("app.js", ["askAgain", "imageThere"], r"""
             const later = [], setTimeout = (f, ms) => later.push(f), el = { naturalWidth: given[0], src: given[1], isConnected: given[2] !== 'gone', dataset: given[2] === 'missing' ? { src: 'x' } : {}, classList: { remove: c => el.removed = c } };
             imageThere(el); later.forEach(f => f());
             return [el.removed || null, el.src.replace(/\d{9,}$/, 'now')];""",
                           [48, "/api/icon?name=Orb", ""], [1, "/api/icon?name=Orb", ""], [1, "/api/icon?name=Orb&new=1766720000000", ""], [1, "/api/icon?name=Orb", "gone"], [48, "data:image/svg+xml", "missing"])
         self.assertEqual(r, [["loading", "/api/icon?name=Orb"], [None, "/api/icon?name=Orb&new=now"], [None, "/api/icon?name=Orb&new=now"], [None, "/api/icon?name=Orb"], [None, "data:image/svg+xml"]])
 
+    def test_one_that_was_missing_is_asked_for_again(self):
+        """In its place, as soon as the app says that the source answers again. The symbol of a skill of a weapon and the letter behind the portrait stayed until the tab was drawn again."""
+        r = self.run_page("app.js", ["askAgain", "imageMissing", "retryImages", "missingImages"], r"""
+            const IMAGE_MISSING = 'symbol', all = [], document = { querySelectorAll: () => all.filter(x => x.classes.has('missing')) }, asked = [];
+            const image = (src, ...with_) => { const el = { src, dataset: {}, hidden: false, classes: new Set(['loading']) }; el.classList = { add: c => el.classes.add(c), remove: c => el.classes.delete(c) }; all.push(el); imageMissing(el, ...with_); return el; };
+            const a = image('/api/icon?name=Orb&new=1766720000000'), weapon = image('/api/icon?name=Punch', 'weapon.svg'), portrait = image('/api/icon?name=Witch', ''), show = () => all.map(x => [x.src.replace(/\d{9,}$/, 'now'), x.hidden, [...x.classes].join()]);
+            const out = [show()];
+            for (const s of given) { missingImages(s); out.push(show()); all.forEach(x => { if (x.classes.has('loading') && s.fails) imageMissing(x, x === weapon ? 'weapon.svg' : x === portrait ? '' : undefined); }); }
+            return out;""", [{"running": True, "again": 0}, {"running": False, "again": 0}], [{"running": False, "again": 3}, {"running": False, "again": 3}, {"running": False, "again": 4, "fails": True}, {"running": False, "again": 4}])
+        symbols = [["symbol", False, "missing"], ["weapon.svg", False, "missing"], ["/api/icon?name=Witch", True, "missing"]]
+        asked = [[f"/api/icon?name={n}&new=now", False, "loading"] for n in ("Orb", "Punch", "Witch")]
+        portrait = ["/api/icon?name=Witch&new=now", True, "missing"]
+        self.assertEqual(r, [[symbols, symbols, asked], [symbols, symbols, symbols, asked, [*symbols[:2], portrait]]], "once when the first images are there, and once each time the source answers again")
+
     def test_every_picture_does(self):
         images = [(p.name, m) for p in sorted(STATIC.glob("*.js")) for m in re.findall(r"""<img (?:(?!<|"/api/).)*?src="\$\{iconUrl\(.*?(?:\$|onerror=)""", p.read_text(encoding="utf-8"), re.S)]
         self.assertGreater(len(images), 2)
         self.assertEqual([x for x in images if 'onload="imageThere(this)"' not in x[1]], [])
+        for name in ("character.js", "skills.js"):
+            self.assertRegex((STATIC / name).read_text(encoding="utf-8"), r"""onerror="imageMissing\(this, '""")
 
     def test_a_gem_without_a_picture(self):
         """It was an empty circle. Every other picture that is missing gets the same symbol, and the app tries it again later."""

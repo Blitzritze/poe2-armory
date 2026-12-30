@@ -229,21 +229,28 @@ function imageThere(el) {
   if (el.dataset.src) return;
   if (el.naturalWidth > 1) { el.classList.remove('loading'); return; }
   const n = el.dataset.asked = (+el.dataset.asked || 0) + 1;
-  setTimeout(() => { if (el.isConnected) el.src = el.src.replace(/&new=\d+$|$/, '&new=' + Date.now()); }, Math.min(1000, 300 * n));
+  setTimeout(() => { if (el.isConnected) askAgain(el, el.src); }, Math.min(1000, 300 * n));
 }
-function imageMissing(el) {
+const askAgain = (el, src) => { el.src = src.replace(/&new=\d+$|$/, '&new=' + Date.now()); };
+// instead: another symbol, or '' if something else is behind it
+function imageMissing(el, instead = IMAGE_MISSING) {
   if (el.dataset.src) return;
-  el.dataset.src = el.src; el.classList.remove('loading'); el.classList.add('missing'); el.src = IMAGE_MISSING;
+  el.dataset.src = el.src; el.classList.remove('loading'); el.classList.add('missing');
+  if (instead) el.src = instead; else el.hidden = true;
 }
 function retryImages() {
   document.querySelectorAll('img.missing').forEach(el => {
     const s = el.dataset.src; delete el.dataset.src;
-    el.classList.remove('missing'); el.classList.add('loading'); el.src = s + '&new=' + Date.now();
+    el.classList.remove('missing'); el.classList.add('loading'); el.hidden = false; askAgain(el, s);
   });
+}
+// After the first download, and when the source answers again. As long as nothing has changed, nobody asks for them
+function missingImages(now) {
+  const last = missingImages.last; missingImages.last = now;
+  if (last && (last.running && !now.running || last.again !== now.again)) retryImages();
 }
 const iconImg = (names, cls = '') => `<img class="image loading ${cls}" loading="lazy" src="${iconUrl(names)}" alt="" onload="imageThere(this)" onerror="imageMissing(this)">`;
 
-let imagesLoading = false;
 const range = t => String(t).replace(/(\d)--(\d)/g, '$1 – -$2').replace(/(\d)-(\d)/g, '$1–$2');  // (-25--15)
 // Classification of a mod: T1 is the best tier, the item level limits what is possible at all
 function tierSentence(it, i) {
@@ -335,8 +342,7 @@ function renderHeader() {
   $('#gear-mode').checked = !!st.gear_mode;
   $('#gear-switch').hidden = !st.gear_mode || !!st._gear_setup;  // only there while it is on: a forgotten one would overwrite your gear with loot
   renderGearMode(st);
-  if (imagesLoading && !S.images?.running) retryImages();
-  imagesLoading = !!S.images?.running;
+  if (S.images) missingImages(S.images);
   aiState(S.ai);
   $('#loot-count').textContent = S.drops_count || '';
   instanceStart = instanceStart || S.instance;

@@ -2972,15 +2972,11 @@ def images_own() -> list[str]:
     for it in [it for _, it in own_items()] + [poeitem.parse(d["text"]) for d in read_drops()]:
         out += it["icon_names"][:1] if it else []
     equip, sk = read_gear()[0], read_skills()
-    for g in sk["skills"]:
-        out += [g["name"] + "|skill", g["name"]]
+    out += [g["name"] + "|skill" for g in sk["skills"]]
     for g in gem_groups(sk):
         out += [(poeitem.parse(s.get("text") or "") or {}).get("name") or "" for s in g.get("supports", [])]
     out += [n + "|skill" for n in item_skills(equip)]
     out += [n for n, v in read_stash()["items"].items() if v.get("amount")]
-    for act in read_guide_gem_file().get("acts", {}).values():
-        for s in act.get("skills", []):
-            out += [s.get("skill") or "", *s.get("supports", [])]
     for e in gamedata.supports().values():
         out += [n for _, names in e["tiers"] for n in names]
     return [n for n in out if n]
@@ -7304,7 +7300,7 @@ class Handler(BaseHTTPRequestHandler):
                     "goals": read_goals()["goals"], "patch": patch_status(), "instance": INSTANCE,
                     "profile": C.dir.name, "profiles": characters.profiles(BASE) if not is_example() else [{"folder": C.dir.name, "active": True, **{k: z["char"].get(k) for k in ("name", "class", "level")}}],
                     "found": [] if is_example() else characters.found(BASE), "setup": setup_short(),
-                    "game_data": game_data_short(), "pob_update": pob_news(), "images": STATUS.get("images") or {"running": False}, "loading": LOADING.running(),
+                    "game_data": game_data_short(), "pob_update": pob_news(), "images": {**(STATUS.get("images") or {"running": False}), "again": images.again()}, "loading": LOADING.running(),
                     "portrait": portrait_names(), "quest_images": campaign.quest_images(z["char"].get("quests", [])), "quest_choices": campaign.CHOICES, "log_quests": follows("log_quests"), "log_tree": follows("log_tree"),
                     "ai": {"name": ai.display_name(), "provider": ai.PROVIDERS[ai.provider()]["name"], "missing": ai.not_ready(), "local": ai.is_local(ai.provider()), "local_note": ai.local_note(ai.provider()),
                            "tested": ai.tested(), "language_tested": ai.language_tested(), "progress": dict(ai.PROGRESS), "declined": ai.declined(), "off": ai.off(),

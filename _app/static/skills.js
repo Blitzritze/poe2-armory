@@ -14,8 +14,7 @@ async function loadSkills() {
 window.loadSkills = loadSkills;
 
 // Weapon skill: symbol from the skill panel of the game (crossed weapons), the square one is the skill image (wiki/poe2db)
-const WEAPON_IMAGE = '<img src="/static/frames/weapon.svg" alt="">';
-const weaponSymbol = name => `<img src="${iconUrl([name + '|skill'])}" alt="" loading="lazy" onload="imageThere(this)" onerror="this.outerHTML='${WEAPON_IMAGE.replace(/"/g, '&quot;')}'">`;
+const weaponSymbol = name => `<img src="${iconUrl([name + '|skill'])}" alt="" loading="lazy" onload="imageThere(this)" onerror="imageMissing(this, '/static/frames/weapon.svg')">`;
 
 const levelFrom = info => [L`${info.gem_level} from the gem`, info.bonus > info.from_passives && L`+${info.bonus - info.from_passives} from gear`, info.from_passives > 0 && L`+${info.from_passives} from passives`].filter(Boolean).join(', ');
 function gemTip(info, name, kind) {

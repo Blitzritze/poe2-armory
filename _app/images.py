@@ -303,10 +303,54 @@ def fetch(name: str) -> Path | None:
 
 WAIT_S = 5    # so long a question waits at most
 FORGET_S = 8  # what nobody has asked for again after this time is not on the page any more. What has failed is tried again
+RETRY_S = (30, 60, 120, 300, 900, 1800, 3600)  # after a failure one of the images is tried again after these times, to see whether the source answers again
 _WAITING = threading.BoundedSemaphore(2)
 _JOBS: dict[tuple, "_Job"] = {}
 _JOBS_LOCK = threading.Lock()
 _workers = 0
+_FAILED: dict[tuple, None] = {}
+_again, _looking = 0, False
+
+
+def again() -> int:
+    """Changes when an image could be loaded after others had failed: then it is worth asking for those once more."""
+    return _again
+
+
+def _noted(names: tuple, failed: bool) -> None:
+    global _again, _looking
+    with _JOBS_LOCK:
+        if failed:
+            _FAILED.pop(names, None)
+            _FAILED[names] = None  # at the end: the next time it is the turn of another one
+            if _looking:
+                return
+            _looking = True
+        elif not _FAILED:
+            return
+        else:
+            _FAILED.pop(names, None)
+            for n in [n for n, j in _JOBS.items() if j.state == "finished" and not j.path]:  # otherwise the page would still get the old answer
+                del _JOBS[n]
+            _again += 1
+            return
+    threading.Thread(target=_look_again, daemon=True).start()
+
+
+def _look_again() -> None:
+    """Not without an end: if nothing works after the last time, the next page that needs an image begins anew."""
+    global _looking
+    before = _again
+    for wait in RETRY_S:
+        time.sleep(wait)
+        with _JOBS_LOCK:
+            names = next(iter(_FAILED), None) if before == _again else None
+        if not names:
+            break
+        with suppress(Exception):
+            _first(names)
+    with _JOBS_LOCK:
+        _looking = False
 
 
 class Later(Exception):
@@ -329,11 +373,13 @@ def _first(names: tuple) -> Path | None:
             p = fetch(n)
         except Exception as e:  # noqa: BLE001 - offline, overloaded, an answer nobody expects …: again later
             if not OFFLINE:
+                _noted(names, True)
                 translation.report(f"Image for {n} not loaded: {e}")
             return None
         if p:
-            return p
-    return None
+            break
+    _noted(names, False)
+    return p
 
 
 def _work() -> None:
@@ -346,12 +392,14 @@ def _work() -> None:
             if not names:
                 _workers -= 1
                 return
-            job = _JOBS[names]
+            job, before = _JOBS[names], _again
             job.state = "running"
         with suppress(Exception):  # it could not even be reported. If this thread ended here, it would still count as one of the four
             job.path = _first(names)
         with _JOBS_LOCK:
             job.state, job.since = "finished", time.monotonic()
+            if not job.path and before != _again:  # it failed while another one was already there again: no answer to keep
+                _JOBS.pop(names, None)
         job.done.set()
 
 
