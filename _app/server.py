@@ -2417,6 +2417,14 @@ def texts_ready() -> str:
     return language_of_game() + ("+items" if dictionary() else "") + ("+tree" if tree_texts() else "")
 
 
+def old_texts_stay(code: str, e: Exception) -> None:
+    translation.report(f"Texts of the game ({game_language.LANGUAGES[code]['name']}) not loaded: {e}")
+    set_notification("game_data", "Game data not up to date", "The texts of your game could not be read. The app uses the last loaded data.")
+
+
+game_language.old_ones_stay = old_texts_stay
+
+
 def prepare_language(pause: float = 0.5) -> None:
     """Loads the dictionary, so that it is there before the first item is copied. Then, one after the other, the texts of the types of items
     you wear and of your recorded gems: you copy these most often, and gems recorded in another language are shown in the current one."""

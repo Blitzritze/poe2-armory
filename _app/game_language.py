@@ -387,8 +387,9 @@ def build(code: str, source=_fetch) -> dict:
                                                       ours + "stats.ndjson", theirs + "stats.ndjson"])
     d.update(words=read_words(a), words_en=read_words(b), names=read_names(names), stats=read_stats(stats, stats_en),
              tags={}, lines=[], mods=[], pages=[], skills={}, gems={}, magic={})
-    if len(d["names"]) < 2000 or len(d["stats"]) < 2000:
-        raise ValueError(f"incomplete: {len(d['names'])} names, {len(d['stats'])} modifiers")
+    d["sizes"] = [len(_json_lines(x)) for x in (names, stats, stats_en)]  # an empty English list would go unnoticed, the pairs are then made of the other language alone
+    if min(len(d["names"]), len(d["stats"]), *d["sizes"]) < 2000 or d["sizes"][2] < .8 * d["sizes"][1]:
+        raise ValueError(f"incomplete: {len(d['names'])} names, {d['sizes'][1]} modifiers, {d['sizes'][2]} in English")
     a, b = map(read_links, _both(d, "Items", source))
     d["classes"] = {a[k]: b[k] for k in b if k in a and k == b[k].replace(" ", "_")}
     if len(d["classes"]) < 20:
@@ -412,18 +413,29 @@ def stored(code: str | None) -> "Dictionary | None":
     return _CACHE[code]
 
 
+old_ones_stay = lambda code, e: None  # noqa: E731 - set by server.py: tells the player, once
+
+
 def load(code: str, wanted: bool = False, source=_fetch) -> "Dictionary":
     """The dictionary of a language. It is loaded when it is missing or old (wanted: a line was unknown, so an older one is renewed
-    earlier). Without a connection the stored one stays in use."""
+    earlier). Without a connection the stored one stays in use, and also if the new lists are empty or much shorter."""
     with _LOCK:
         entry = stored(code)
-        hours = (datetime.now() - datetime.strptime(entry.data["loaded"], gamedata.TIME_FORMAT)).total_seconds() / 3600 if entry else None
-        if hours is None or hours >= (RETRY_HOURS if wanted else RELOAD_DAYS * 24):
+        since = lambda k: (datetime.now() - datetime.strptime(entry.data[k], gamedata.TIME_FORMAT)).total_seconds() / 3600  # noqa: E731
+        if not entry or since("loaded") >= (RETRY_HOURS if wanted else RELOAD_DAYS * 24) and (not entry.data.get("failed") or since("failed") >= RETRY_HOURS):
             try:
                 fresh = build(code, source)
+                for k in ("names", "stats"):
+                    if entry and entry.data[k]:  # build() has a lowest number of its own
+                        gamedata._enough(fresh[k], entry.data[k])
             except (OSError, ValueError, KeyError) as e:
                 if not entry:
                     raise RuntimeError(f"Texts of the game ({LANGUAGES[code]['name']}) not loaded: {e}") from e
+                if not isinstance(e, OSError):  # there was an answer, but it is of no use. Asked again tomorrow
+                    first, entry.data["failed"] = not entry.data.get("failed"), datetime.now().strftime(gamedata.TIME_FORMAT)
+                    gamedata._write(_file(code), entry.data)
+                    if first:
+                        old_ones_stay(code, e)
                 return entry
             old = gamedata._read(_file(code), {})
             fresh["magic"] = old.get("magic") or {}

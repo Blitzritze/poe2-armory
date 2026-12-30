@@ -680,6 +680,65 @@ class PassiveTree(unittest.TestCase):
             gamedata.DIR = old
 
 
+class NewLists(unittest.TestCase):
+    """The names and modifiers of a language are loaded again after a week."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.told = []
+        for x in (mock.patch.object(gamedata, "DIR", Path(folder.name)), mock.patch.dict(gl._CACHE, clear=True), mock.patch.object(gl, "read_words", lambda script: DATA["dictionary"]["words"]),
+                  mock.patch.object(gl, "read_names", lambda raw: [[f"Ding {z}", f"Thing {z}", "ITEM", ""] for z in raw.splitlines()]), mock.patch.object(gl, "read_links", lambda page: {f"C_{i}": f"C {i}" for i in range(30)}),
+                  mock.patch.object(gl, "old_ones_stay", lambda code, e: self.told.append(str(e)))):
+            x.start()
+            self.addCleanup(x.stop)
+
+    def source(self, names: int = 3000, local: int = 3000, english: int = 3000):
+        lists = {"de/items": [str(i) for i in range(names)], "de/stats": [json.dumps({"ref": f"#% to Thing {i}", "matchers": [{"string": f"#% zu Ding {i}"}]}) for i in range(local)],
+                 "en/stats": [json.dumps({"ref": f"#% to Thing {i}", "matchers": [{"string": f"#% to Thing {i}"}]}) for i in range(english)]}
+        self.asked = 0
+
+        def load(url: str) -> str:
+            self.asked += 1
+            return next(("\n".join('{"a": 1}' if k == "de/items" else z for z in x) for k, x in lists.items() if k in url), "")
+        return load
+
+    def later(self, **age) -> None:
+        d = gl._CACHE["de"].data
+        for k, hours in age.items():
+            d[k] = (datetime.now() - timedelta(hours=hours)).strftime(gamedata.TIME_FORMAT)
+
+    def test_an_empty_or_a_short_list_is_a_failed_download(self):
+        """The list of modifiers from GitHub was empty in English. The app made its pairs of the other language alone, saved them and said nothing."""
+        for size in ({"names": 0}, {"local": 0}, {"english": 0}, {"english": 1000}, {"english": 2100}, {"local": 2100, "english": 2100}, {"names": 2100}):
+            with self.subTest(size):
+                first = gl.load("de", source=self.source())
+                self.assertEqual((len(first.data["names"]), len(first.data["stats"])), (3000, 3000))
+                self.told.clear()
+                self.later(loaded=8 * 24)
+                self.assertIs(gl.load("de", source=self.source(**size)), first)
+                self.assertEqual((len(self.told), "incomplete" in self.told[0]), (1, True))
+                self.assertEqual(len(gamedata._read("language-de.json", {})["stats"]), 3000)
+                gl.load("de", True, self.source(**size))
+                self.assertEqual(self.asked, 0, "not with every item")
+                self.later(failed=25)
+                gl.load("de", True, self.source(**size))
+                self.assertEqual((self.asked > 0, len(self.told)), (True, 1), "the player knows it already")
+                self.later(failed=25)
+                self.assertIsNot(gl.load("de", source=self.source(names=2900)), first)
+                self.assertNotIn("failed", gl._CACHE["de"].data)
+                gl._CACHE.clear()
+                (gamedata.DIR / "language-de.json").unlink()
+
+    def test_the_first_time_and_without_a_connection(self):
+        self.assertRaisesRegex(RuntimeError, "0 in English", gl.load, "de", False, self.source(english=0))
+        first = gl.load("de", source=self.source())
+        self.later(loaded=8 * 24)
+        with mock.patch.object(gl, "build", side_effect=OSError("no connection")):
+            self.assertIs(gl.load("de"), first)
+        self.assertEqual((self.told, "failed" in first.data), ([], False), "the settings say that there is no connection")
+
+
 class Places(unittest.TestCase):
     """Areas, quests and bosses. The same thing has the same address in every language."""
 
