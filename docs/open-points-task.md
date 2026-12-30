@@ -202,7 +202,7 @@ Keep this table up to date and push it with every group. State: open, done, gone
 | **C** | | | Tests, numbers, push: |
 | 15. What the AI is not sure about | done | | The page shows five of them, the rest opens with a click. Four other texts of the AI that were cut in a word end at one now |
 | 24. Words of the game | done | | Of modifiers with the same words only one goes along, so a question of 73,000 characters gets 5,000 more. With little room the list ends earlier, the 32 usual values always come. Tried with a real answer in point 67 |
-| 30. Effects in crafting | open | | |
+| 30. Effects in crafting | done | | The words, units and weights stand in one table in pob_calc.py. A test runs the function of the page and the one for the question with 400 made-up effects and compares them. The page names Energy Shield and Runic Ward now too, if nothing bigger changes |
 | 38. Spirit and supports | open | | |
 | 45. Next points of the tree | open | | |
 | 55. “Create with AI” in Asian languages | open | | |

@@ -482,10 +482,15 @@ def other_changes(before: dict, after: dict) -> list[dict]:
     return out
 
 
-# How much something else counts next to one percent of damage or of the largest hits, when points are compared. A lower cost is better
+# Everything that can change apart from damage and the largest hits: the words for the AI, the unit, and how much one of it counts next to one percent of damage or of the
+# largest hits, when points are compared. A lower cost is better. Every question takes its words from here, and a test compares it with what the page shows (static/wanted.js)
 OF_LIFE = 4  # one percent of the Life for each second
-WORTH_CHARACTER = {"mana_regen": .25, "mana": .15, "move": 1, "stun": .05, "spirit": .5, "evade": .7, "deflect": .7, "block": .7}
-WORTH_SKILL = {"cost": -.25, "duration": .15, "area": .2, "cooldown": -.5, "projectiles": 10, "life_cost": -1}
+FACTS_SKILL = {"projectiles": ("projectiles", "", 10), "area": ("area", "%", .2), "duration": ("duration", "%", .15), "cooldown": ("cooldown", "%", -.5),
+               "cost": ("mana cost", "%", -.25), "life_cost": ("life cost", "", -1)}
+FACTS_CHARACTER = {"es": ("Energy Shield", "%", 0), "ward": ("Runic Ward", "%", 0), "mana": ("Mana", "%", .15), "spirit": ("Spirit", "%", .5), "life_regen": ("Life regeneration", "%", 0),
+                   "mana_regen": ("Mana regeneration", "%", .25), "move": ("movement speed", "%", 1), "evade": ("chance to evade", " points", .7), "deflect": ("chance to deflect", " points", .7),
+                   "block": ("chance to block", " points", .7), "stun": ("Stun Threshold", "%", .05)}
+WORTH_SKILL, WORTH_CHARACTER = ({k: x[2] for k, x in facts.items()} for facts in (FACTS_SKILL, FACTS_CHARACTER))
 
 
 def worth(effect: dict, skill: str = "") -> float:

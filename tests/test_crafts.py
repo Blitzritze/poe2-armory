@@ -714,6 +714,19 @@ class ForTheAI(WithApp):
             "- Vaal Orb (2x) [can ruin the item]",
             "- A random loss takes one of these, each equally likely: +50 to maximum Mana (Mana +10%)"])
 
+    def test_every_effect_has_words(self):
+        """That a modifier changes evading, blocking, projectiles or the cost of a skill was only on the page. The two biggest effects, and what gets worse by it."""
+        skill = lambda name, **more: {"name": name, "hit": 0, "speed": 0, "over_time": None, "minion": False, "set": 1, **more}  # noqa: E731
+        effect = lambda *skills, other=(), hits=0: {"skills": list(skills), "defence": [{"key": "fire", "before": 1, "after": 2, "percent": hits * 5}], "other": [{"key": k, u: x} for k, u, x in other]}  # noqa: E731
+        for e, words in ((None, ""), (effect(skill("A")), ""), (effect(skill("A", projectiles=1, hit=4)), "projectiles +1, damage +4%"), (effect(skill("A", hit=5), skill("B", hit=20)), "damage +5 to +20%"),
+                         (effect(other=[("evade", "points", 3), ("block", "points", 2), ("stun", "percent", 40)], hits=1), "chance to evade +3 points, chance to block +2 points"),
+                         (effect(skill("A", hit=30, cost=20, life_cost=2)), "damage +30%, mana cost +20%"), (effect(skill("A", cost=-20, area=10)), "mana cost -20%, area +10%"),
+                         (effect(other=[("deflect", "points", -4), ("spirit", "percent", -10)], hits=-8), "largest hits survived -8%, chance to deflect -4 points"),
+                         (effect(other=[("stun", "percent", 9)]), "Stun Threshold +9%"), (effect(other=[("es", "percent", 12), ("ward", "percent", 3)], hits=2), "largest hits survived +2%, Energy Shield +12%")):
+            self.assertEqual(server.effect_words(e), words)
+        text = server.pob_text({"variants": [{"slot_label": "Weapon", "pob": {"skills": [skill("A", hit=2, projectiles=1, life_cost=-3)], "defence": [], "not_counted": []}}]})
+        self.assertIn("A: damage per hit +2%, projectiles +1, life cost -3", text)
+
     def test_without_numbers(self):
         """While they are missing nothing is guessed: the most likely modifiers and no effect."""
         for more, why in (({"pending": 3}, "is not known yet"), ({"pob": None}, "is not known"), ({"other_weapon": True}, "is not known")):

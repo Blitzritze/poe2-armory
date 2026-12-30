@@ -30,7 +30,7 @@ function wantedNumber(p, low = p.low, high = p.high) {
 // What is chosen always comes first, because the list is sorted by it
 function wantedParts(e, choice, sign = 1) {
   const all = e.skills.filter(s => !s.minion && 'hit' in s), one = all.filter(s => s.name === choice), skills = one.length ? one : all, totals = skills.map(s => pobTotal(s) * sign), parts = [];
-  const fine = x => Math.round(x * 10) / 10, first = choice && (choice === 'survive' ? 'hits' : 'damage'), names = { mana: L('Mana'), spirit: L('Spirit'), mana_regen: L('Mana regeneration'), life_regen: L('Life regeneration'),
+  const fine = x => Math.round(x * 10) / 10, first = choice && (choice === 'survive' ? 'hits' : 'damage'), names = { es: LS('Energy Shield'), ward: LS('Runic Ward'), mana: L('Mana'), spirit: L('Spirit'), mana_regen: L('Mana regeneration'), life_regen: L('Life regeneration'),
     move: L('Movement Speed'), evade: L('Chance to evade'), deflect: L('Chance to deflect'), block: L('Chance to block'), stun: L('Stun Threshold') };
   let sum = 0;  // what it is worth on the whole, as wanted.value(): the average of the skills, with everything that gets worse
   const mean = each => each.reduce((n, x) => n + x, 0) / (each.length || 1);
@@ -40,7 +40,7 @@ function wantedParts(e, choice, sign = 1) {
   add('hits', pobSurvive(e) * sign, x => L`Largest hits ${x}`, hits);
   for (const o of e.other) {
     const x = (o.percent ?? o.points ?? 0) * sign;
-    if (names[o.key]) add(o.key, 'of_life' in o ? o.of_life * 4 * sign : x * ('points' in o ? .7 : { move: 1, stun: .05, mana: .15, spirit: .1 }[o.key] || .25), y => `${names[o.key]} ${y}`, x);  // as in wanted.value()
+    if (names[o.key]) add(o.key, 'of_life' in o ? o.of_life * 4 * sign : x * ('points' in o ? .7 : { move: 1, stun: .05, mana: .15, spirit: .1, mana_regen: .25 }[o.key] || 0), y => `${names[o.key]} ${y}`, x);  // as in wanted.value()
   }
   for (const [key, worth, say, unit] of [['projectiles', 10, x => L`Projectiles ${x}`, ''], ['area', .2, x => L`Area ${x}`], ['duration', .15, x => L`Duration ${x}`],
     ['cooldown', -.5, x => L`Cooldown ${x}`], ['cost', -.25, x => L`Mana cost ${x}`], ['life_cost', -1, x => L`Life cost ${x}`, '']]) {  // as in pob_calc.WORTH_SKILL

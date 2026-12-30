@@ -1,14 +1,21 @@
 """Parts of the page, run with Node.js without a browser. Run: python -m unittest discover tests"""
 import itertools
 import json
+import random
 import re
 import shutil
 import subprocess
+import sys
 import unicodedata
 import unittest
 from pathlib import Path
 
 STATIC = Path(__file__).resolve().parent.parent / "_app" / "static"
+sys.path.insert(0, str(STATIC.parent))
+sys.dont_write_bytecode = True
+import pob_calc  # noqa: E402
+import wanted  # noqa: E402
+
 # Takes these functions, or constants of one line and objects, out of a script of the page and runs a scenario with them
 RUN = r"""
 const fs = require('fs'), path = require('path'), [file, names, scenario, cases] = process.argv.slice(1);
@@ -1882,7 +1889,7 @@ class PathOfBuilding(Page):
 
 
     WORDS = ["wantedShort", "wantedNumber", "wantedParts", "app.js:fmt", "pob-calc.js:signSpan", "pob-more.js:pobTotal", "pob-more.js:pobSurvive"]
-    HERE = "const L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), Language = { locale: 'en' };"
+    HERE = "const L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), LS = x => x, Language = { locale: 'en' };"
     EFFECTS = HERE + """
             const stun = { key: 'stun', percent: 9 };
             const effect = (skill, other = [], hits = 0) => ({ skills: [{ name: 'A', hit: 0, speed: 0, minion: false, ...skill }], defence: [{ percent: hits * 5 }], other });
@@ -1895,6 +1902,22 @@ class PathOfBuilding(Page):
               effect({ cost: 20 }), effect({}, [{ key: 'evade', points: -2 }])];
             console.log(JSON.stringify(effects.map(e => wantedShort(e, ''))));""")
         self.assertEqual([re.sub("<[^>]+>", "", x) for x in shown], ["Chance to evade +2%", "Chance to deflect +1%", "Chance to block +3% · Largest hits +1%", "Projectiles +1", "Projectiles +1 · Damage +5%", "Mana cost -20%", "Area +10%", "", ""])
+
+    def test_the_ai_gets_the_same_facts(self):
+        """The question only knew damage, the largest hits and a few values. That a modifier changes evading, projectiles or the cost of a skill stood on the page alone."""
+        pick, keys = random.Random(30), list(pob_calc.FACTS_CHARACTER)
+        number = lambda *numbers: pick.choice((0, *numbers, -pick.choice(numbers)))  # noqa: E731
+
+        def effect():
+            skills = [{"name": n, "hit": number(.3, 4.5, 20), "speed": number(5), "over_time": None, "minion": pick.random() < .1, **{k: number(.4, 1, 12.5) for k in pob_calc.FACTS_SKILL if pick.random() < .3}} for n in "AB"[:pick.randint(0, 2)]]
+            other = [{"key": k, "points" if pob_calc.FACTS_CHARACTER[k][1] == " points" else "percent": number(.4, 2, 30), **({"of_life": number(.1, 2)} if k == "life_regen" else {})} for k in pick.sample(keys, pick.randint(0, 3))]
+            return {"skills": skills, "defence": [{"percent": number(.5, 3, 30)} for _ in range(5)], "other": other}
+        effects = [effect() for _ in range(400)]
+        shown = self.run_page("wanted.js", self.WORDS, self.HERE + f"""
+            const short = parts => parts.map(p => [p.key, p.low + 0, p.high + 0]);
+            console.log(JSON.stringify({json.dumps(effects)}.map(e => [short(wantedParts(e, '')), short(wantedParts(e, '', -1))])));""")
+        for e, there in zip(effects, shown):
+            self.assertEqual([[[p["key"], p["low"], p["high"]] for p in wanted.changes(e, sign)] for sign in (1, -1)], there, e)
 
     def test_the_number_the_list_is_sorted_by(self):
         """With “Largest hits you survive” or one skill chosen, more evasion and another projectile could push it out: the list looked like it had no order."""

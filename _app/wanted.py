@@ -5,6 +5,7 @@ Every modifier that can drop at the level of the character is put on the item th
 So all of them are compared under the same conditions, including those the item already has. What is missing most is calculated again on top of everything that is worn. How likely a modifier is, is not known and not said."""
 from __future__ import annotations
 
+import math
 import re
 
 import gamedata
@@ -81,6 +82,35 @@ def value(effect: dict, choice: str = "") -> float:
     if choice == "survive":
         return sum(d["percent"] or 0 for d in effect["defence"]) / len(pob_calc.HITS)
     return pob_calc.total(next((s for s in effect["skills"] if s["name"] == choice and "hit" in s), None))
+
+
+def changes(effect: dict, sign: int = 1) -> list[dict]:
+    """Everything that gets better, the most useful first, or with -1 everything that gets worse: [{"key", "low", "high"}], from the skill that has the least of it to the one with the
+    most. The numbers are above 0 and rounded as on the page: this is wantedParts() of static/wanted.js for “Everything”, so the AI gets the same as the player."""
+    whole, fine = (lambda x: math.floor(x + .5)), (lambda x: math.floor(x * 10 + .5) / 10)
+    skills, parts, worth = [s for s in effect["skills"] if "hit" in s and not s["minion"]], [], 0.0
+
+    def add(key: str, order: float, high: float, low: float | None = None, mean: float | None = None) -> None:
+        nonlocal worth
+        worth += order if mean is None else mean
+        if high > 0:
+            parts.append((key, order, high if low is None else low, high))
+    if skills:
+        totals = [pob_calc.total(s) * sign for s in skills]
+        add("damage", max(totals), max(totals), min(totals), sum(totals) / len(totals))
+    add("hits", value(effect, "survive") * sign, fine(value(effect, "survive")) * sign)
+    for o in effect["other"]:
+        if o["key"] in pob_calc.FACTS_CHARACTER:
+            x = (o.get("percent") or o.get("points") or 0) * sign
+            add(o["key"], o["of_life"] * pob_calc.OF_LIFE * sign if "of_life" in o else x * (SPIRIT if o["key"] == "spirit" else pob_calc.WORTH_CHARACTER[o["key"]]), x)
+    for key, (_, _, w) in pob_calc.FACTS_SKILL.items() if skills else ():
+        each = [(s.get(key) or 0) * sign * (1 if w > 0 else -1) for s in skills]
+        add(key, max(each) * abs(w), max(each), None, sum(each) / len(each) * abs(w))
+    parts.sort(key=lambda p: -p[1])
+    unit = lambda key: {**pob_calc.FACTS_SKILL, **pob_calc.FACTS_CHARACTER}.get(key, ("", "%"))[1]  # noqa: E731
+    big = [p for p in parts if p[0] != "stun" and (whole(p[3]) or not unit(p[0]))] or [p for p in parts if fine(worth) >= LEAST or p[0] == "stun"][:1]
+    rounded = [{"key": k, **{n: (whole if unit(k) and whole(high) else fine)(x) for n, x in (("low", low), ("high", high))}} for k, _, low, high in big]
+    return [p for p in rounded if p["high"] > 0]
 
 
 def best_together(rows: list[dict], choice: str = "") -> float:

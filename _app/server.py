@@ -4969,6 +4969,11 @@ def pob_wait(items: list[tuple[dict | None, str, dict]], equip: dict, until: flo
         CALCULATOR.wait(.3)
 
 
+def side_words(s: dict) -> list[str]:
+    """For the AI: what changes about a skill apart from its damage."""
+    return [f"{label} {s[k]:+g}{unit}" for k, (label, unit, _) in pob_calc.FACTS_SKILL.items() if s.get(k)]
+
+
 def pob_text(comparison: dict) -> str:
     """What Path of Building 2 has calculated, for the AI. Empty if there is nothing."""
     lines, percent = [], lambda x: f"{x:+g}%"  # noqa: E731
@@ -4981,7 +4986,7 @@ def pob_text(comparison: dict) -> str:
             name = s["name"] + (" (minions)" if s["minion"] else "")
             if "works" in s:
                 parts.append(f"{name}: {'works' if s['works'] else 'does NOT work'} with this weapon")
-            elif what := [f"{label} {percent(s[k])}" for k, label in (("hit", "damage per hit"), ("over_time", "damage over time"), ("speed", "speed"), ("cost", "mana cost"), ("area", "area"), ("duration", "duration"), ("cooldown", "cooldown")) if s.get(k)]:
+            elif what := [f"{label} {percent(s[k])}" for k, label in (("hit", "damage per hit"), ("over_time", "damage over time"), ("speed", "speed")) if s.get(k)] + side_words(s):
                 parts.append(f"{name}: {', '.join(what)}" + (f" (against the enemy {percent(s['enemy'])} per hit)" if s.get("enemy") is not None else ""))
         if p["skills"] and not parts:
             parts.append("damage of the skills unchanged")
@@ -5190,16 +5195,19 @@ def craft_steps(item: dict, text: str, slot: str | None, where: str) -> dict:
     return {**out, "steps": found, "way": crafts.way(item, stash), "places": crafts.places(item)}
 
 
-OTHER_WORDS = {"es": "Energy Shield", "ward": "Runic Ward", "mana": "Mana", "spirit": "Spirit", "life_regen": "Life regeneration", "mana_regen": "Mana regeneration", "move": "movement speed"}
-
 
 def effect_words(e: dict | None) -> str:
-    """For the AI: the biggest changes of a modifier in a few words. Empty if there is no number."""
+    """For the AI: the two biggest effects of a modifier in a few words, as the page shows them, and what gets worse by it. Empty if there is no number."""
     if not e:
         return ""
-    damage = sorted(pob_calc.total(s) for s in e["skills"] if "hit" in s)
-    parts = [("damage", max(damage, key=abs) if damage else 0), ("largest hits survived", wanted.value(e, "survive")), *((OTHER_WORDS[o["key"]], o.get("percent") or 0) for o in e["other"] if o["key"] in OTHER_WORDS)]
-    return ", ".join(f"{name} {x:+.0f}%" for name, x in sorted(parts, key=lambda p: -abs(p[1]))[:2] if abs(x) >= crafts.NOTICEABLE)
+    facts, out = {"damage": ("damage", "%", 1), "hits": ("largest hits survived", "%", 1), **pob_calc.FACTS_CHARACTER, **pob_calc.FACTS_SKILL}, []
+    better, worse = wanted.changes(e), wanted.changes(e, -1)
+    worse.sort(key=lambda p: p["key"] not in ("damage", "hits"))  # as craftLoss() of the page
+    for p, sign in [(p, 1) for p in better[:2]] + [(p, -1) for p in worse[:1 if better else 2]]:
+        name, unit, worth = facts[p["key"]]
+        low, high = (x * (sign if worth >= 0 else -sign) for x in (p["low"], p["high"]))
+        out.append(f"{name} " + (f"{low:+g} to " if low != high else "") + f"{high:+g}{unit}")
+    return ", ".join(out)
 
 
 def chance_words(c: list | tuple | None) -> str:
@@ -5321,8 +5329,7 @@ def set_number(kind: str | None) -> int | None:
 
 def pob_cost(e: dict | None) -> str:
     """For the AI: what a passive or a support costs."""
-    parts = [f"{label} {e[k]:+g}{unit}" for k, label, unit in (("cost", "mana cost", "%"), ("life_cost", "life cost", ""), ("area", "area", "%"), ("duration", "duration", "%"),
-                                                              ("cooldown", "cooldown", "%"), ("projectiles", "projectiles", "")) if (e or {}).get(k)]
+    parts = side_words(e or {})
     return f" ({', '.join(parts)})" if parts else ""
 
 
