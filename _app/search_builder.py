@@ -81,6 +81,8 @@ def _everything(stamp: str) -> dict[str, dict]:
         ends = [_ends(v) for v in main]
         out[text] = {"classes": sorted({c for c, _ in entries}), "from": min((a for a, _ in ends), default=None), "to": max((b for _, b in ends), default=None),
                      "whole": all(float(x).is_integer() for e in ends for x in e)}
+        if main and "# to #" in text and len(rolled) > 1:
+            out[text]["first"] = max(b for _, b in map(_ends, rolled[0]))
     for t, m in list(out.items()):  # “(30--50)% reduced”: an item says “30% reduced” or “50% increased”, so these are two lines to look for
         word = next((x for x in OPPOSITE if f"#% {x} " in t), None)
         if word and m["from"] < 0 < m["to"]:
@@ -190,6 +192,28 @@ class Words:
     def labels(self) -> str:
         """A line for everything else a click can stand for: every class, every rarity and the item level."""
         return "\n".join(x.lower() for x in (*map(self.item_class, classes()), *map(self.rarity, RARITIES), f"{self.level_label}10"))
+
+    @functools.cached_property
+    def names_of_items(self) -> list[tuple[frozenset, str]]:
+        """(classes, text) of what stands in the name of an item or as its skill: base types, in English the words of magic items, in other languages the unique items."""
+        kinds = frozenset(classes())
+        out = [(frozenset([class_of(p)]), self.d.shown(b[0]) if self.d else b[0]) for p, rows in (gamedata.data().get("bases") or {}).items() for b in rows]
+        if self.d:
+            out += [(kinds, x[0]) for x in getattr(self.d, "every_name", ()) if x[2] == "UNIQUE"]
+        else:
+            out += [(frozenset([class_of(p)]), m[0]) for p, d in (gamedata.data().get("pages") or {}).items() for m in d.get("normal", [])]
+        out += [(kinds, x.replace("@", n).replace("#", "10")) for n in dict.fromkeys(n for n, _ in self.gems) for x in self.skill_lines]
+        return [(c, x.lower()) for c, x in dict.fromkeys(out)]
+
+    @functools.lru_cache(maxsize=4000)  # noqa: B019
+    def shown_as(self, t: str) -> list[list[list[str]]]:
+        """For each value a modifier can have, every way the game can write it: with and without the range behind the value, and in each of its wordings. A way is a list of lines."""
+        texts, two = [x.split("\n") for x in self.texts(t)], "# to #" in t
+        info = everything().get(t) or {}
+        top, most = max(1, int(info.get("to") or 1)) if any("#" in z for x in texts for z in x) else 1, int(info.get("first") or 1)
+        put = lambda z, n, behind: re.sub("#", lambda m: (n.pop(0) if n else "1") + behind, z)  # noqa: E731
+        return [[[put(z, [first, f"{v}"] if two and z.count("#") == 2 else [f"{v}"], behind) for z in x] for x in texts for behind in ("", "(0-0)")]
+                for v in range(1, top + 1) for first in (dict.fromkeys(("1", f"{min(most, v // 2) or 1}", f"{min(most, v)}")) if two else ("1",))]
 
     @functools.lru_cache(maxsize=400)  # noqa: B019
     def skill(self, t: str) -> list[tuple[str, str]]:
@@ -541,17 +565,22 @@ def build(choice: dict, words: Words) -> dict:
         terms.append(_escape(label[-k:]) + (f"({number})" if "|" in number else number))
     out = [f'"{t}"' for t in terms if t]
     for row in choice.get("rows") or []:
-        mods = [m for m in row.get("mods") or [] if m.get("text") in everything()]
-        unknown += [m["text"] for m in mods if not words.known(m["text"])]
-        mods = [m for m in mods if words.known(m["text"])]
-        same = frozenset(z for m in mods for z in words.wordings(m["text"])) if len({m.get("min") or 0 for m in mods}) == 1 else frozenset()
-        found = [(m["text"], modifier(words, m["text"], m.get("min"), same, wanted)) for m in mods]
-        parts, unclear = [p for _, p in found if p], unclear + [t for t, p in found if not p]
-        if parts:
-            text = join(parts)
+        text, *more = _row(row, words, wanted)
+        unknown, unclear = unknown + more[0], unclear + more[1]
+        if text:
             out.append(f'"{text}"' if not row.get("not") else f'"!({text})"' if not _complete(text) else f'"!{text}"')
     string = " ".join(out + [str(t) for t in choice.get("rest") or []])
     return {"string": string, "length": len(string), "limit": LIMIT, "unknown": list(dict.fromkeys(unknown)), "unclear": list(dict.fromkeys(unclear))}
+
+
+def _row(row: dict, words: Words, wanted: tuple[str, ...]) -> tuple[str, list[str], list[str]]:
+    """(expression, modifiers without words in this language, modifiers that cannot be told apart from another one)"""
+    mods = [m for m in row.get("mods") or [] if m.get("text") in everything()]
+    unknown = [m["text"] for m in mods if not words.known(m["text"])]
+    mods = [m for m in mods if words.known(m["text"])]
+    same = frozenset(z for m in mods for z in words.wordings(m["text"])) if len({m.get("min") or 0 for m in mods}) == 1 else frozenset()
+    found = [(m["text"], modifier(words, m["text"], m.get("min"), same, wanted)) for m in mods]
+    return join([p for _, p in found if p]), unknown, [t for t, p in found if not p]
 
 
 # --- Going on with a search that is already there -----------------------------------------------------------
@@ -679,13 +708,14 @@ class Limited:
 
 
 def read(string: str, words: Words) -> dict:
-    """The other way round: what does this search find? → choice as for build(). What cannot be shown by clicking stays as it is in “rest”."""
+    """The other way round: what does this search find? → choice as for build(). What cannot be shown by clicking stays as it is in “rest”, also if the string of the click would
+    find other items than the term."""
     choice: dict = {"classes": [], "rarities": [], "level": 0, "rows": [], "rest": []}
     level = [f"{words.level_label}{n}".lower() for n in range(1, 100)]
     kinds, rarities, bases = {c: words.item_class(c).lower() for c in classes()}, {x: words.rarity(x).lower() for x in RARITIES}, [x.lower() for x in words.bases]
     properties = [x.lower().replace("#", "50") for x in words.properties]
     texts = sorted({*level[-1:], *properties, *kinds.values(), *rarities.values(), *(few.rpartition("\n")[2] for _, few in words.values.values())}, key=len)
-    end = time.thread_time() + ALL_TERMS
+    end, read_from = time.thread_time() + ALL_TERMS, {}  # what each click was read from
     for quoted, bare in re.findall(r'"([^"]*)"|(\S+)', string or ""):
         term, whole = quoted or bare, f'"{quoted}"' if quoted else bare
         no = term.startswith("!")
@@ -708,20 +738,62 @@ def read(string: str, words: Words) -> dict:
             choice["rest"].append(whole)
             continue
         if in_rarities and not in_classes and not no and not choice["rarities"] and len(in_rarities) < len(RARITIES) and only([rarities[x] for x in in_rarities], found_mods):
-            choice["rarities"] = in_rarities
+            choice["rarities"], read_from["rarities"] = in_rarities, (whole, rx)
         elif in_classes and not no and not choice["classes"] and len(in_classes) < len(classes()) and len(mods) <= 2 * MOST and only([kinds[c] for c in in_classes], found_mods):
-            choice["classes"] = in_classes
+            choice["classes"], read_from["classes"] = in_classes, (whole, rx)
         elif levels and levels == list(range(levels[0], 100)) and not no and not mods and not choice["level"] and only(level):
-            choice["level"] = levels[0]
+            choice["level"], read_from["level"] = levels[0], (whole, rx)
         elif 0 < len(mods) <= MOST and not other and not (in_classes or in_rarities or levels) and only([_searched(words.modifier(m["text"])).lower() for m in mods]):  # “rarity” is on every item, and !rare means no rare items at all
+            read_from[len(choice["rows"])] = whole, rx
             choice["rows"].append({"mods": mods, "not": no})
         else:
             choice["rest"].append(whole)
-    if choice["classes"]:  # a modifier that these items cannot have was not meant
-        there = modifiers(choice["classes"])
-        for row in choice["rows"]:
-            row["mods"] = [m for m in row["mods"] if m["text"] in there] or row["mods"]
+    left = ALL_TERMS
+    def certain(what: str | int, pattern: str, wanted: tuple[str, ...] = ()) -> bool:  # noqa: E306
+        nonlocal left
+        whole, rx = read_from[what]
+        rx.end = (start := time.thread_time()) + min(SECONDS, left)
+        try:
+            if pattern and _the_same(rx, Limited(pattern, [], rx.end), words, wanted):
+                return True
+        except TooSlow:
+            pass
+        finally:
+            left -= time.thread_time() - start
+        choice["rest"].append(whole)
+        return False
+
+    for what in ("classes", "rarities", "level"):
+        if choice[what] and not certain(what, build({what: choice[what]}, words)["string"].strip('"')):
+            choice[what] = 0 if what == "level" else []
+    wanted, rows = tuple(c for c in classes() if c in choice["classes"]), choice["rows"]
+    there = modifiers(wanted)
+    for row in rows if wanted else ():  # a modifier that these items cannot have was not meant
+        row["mods"] = [m for m in row["mods"] if m["text"] in there] or row["mods"]
+    choice["rows"] = [row for i, row in enumerate(rows) if not (found := _row(row, words, wanted))[1] + found[2] and certain(i, found[0], wanted)]
     return choice
+
+
+def _the_same(old: "Limited", new: "Limited", words: Words, wanted: tuple[str, ...]) -> bool:
+    """Whether both expressions find the same items of these classes. Each line of an item counts, so “ask” does not only stand for “Item Class: Flasks” if a modifier has the word as well."""
+    kinds = {c: words.item_class(c).lower() for c in classes() if not wanted or c in wanted}
+    every = [*(words.rarity(x).lower() for x in RARITIES), *(f"{words.level_label}{n}".lower() for n in range(1, 101)), *(x.lower().replace("#", n) for x in words.properties for n in ("10", "50")),
+             *(["", *kinds.values()] if len(kinds) > 1 else [])]
+    if any(bool(old.search(x)) != bool(new.search(x)) for x in every):
+        return False
+    always = {c for c, x in kinds.items() if old.search(x) and new.search(x)}  # its class is enough, no matter what else such an item has
+    for of, x in words.names_of_items:
+        if of & kinds.keys() - always and bool(old.search(x)) != bool(new.search(x)):
+            return False
+    known = everything()
+    for t, lines in words.numbered.items():
+        if set(known[t].get("classes") or kinds) & kinds.keys() <= always or not (old.might_find(lines) or new.might_find(lines)):
+            continue
+        for ways in words.shown_as(t):  # nobody knows in which way it is written, so a click has to find all of them
+            here = [any(new.search(z) for z in way) for way in ways]
+            if not (all(here) if any(old.search(z) for way in ways for z in way) else not any(here)):
+                return False
+    return True
 
 
 def _with_digits(line: str) -> str:

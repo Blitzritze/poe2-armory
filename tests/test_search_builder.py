@@ -240,6 +240,27 @@ class Builder(unittest.TestCase):
             self.assertEqual((c := sb.read('"rarity"', words))["rest"], ['"rarity"'], c)
             self.assertEqual([[m["text"] for m in r["mods"]] for r in sb.read('"rarity of"', words)["rows"]], [["#% increased Rarity of Items found"]])
 
+    def test_the_string_that_comes_out_finds_the_same(self):
+        """A click only stood for some of the items: “fire” of a modifier was also in “Firestaff”, a piece of the second line was not on the items that only have this line, and “6 to” is the first
+        of two numbers."""
+        pages = {**DATA["pages"], "Staves": {"normal": mod("(10-20)% increased Rarity of Items found", "Bears roar / (5-9)% increased Cast Speed", "(5-9)% increased Cast Speed", "Adds (1-6) to (7-19) Chaos Damage")}}
+        bases = {**DATA["bases"], "Staves": [["Rarity Staff", 1, [], {}, []], ["Speedy Twig", 1, [], {}, []]]}
+        with mock.patch.dict(DATA, pages=pages, bases=bases, loaded="same"):
+            words = sb.Words()
+            for term, clicks in (("rarity of", 1), ("speed", 0), ("ed cast", 1), ("ovement s", 1), ("adds 6 to", 0), (r"adds \d to \d+ ch", 1), ("ds 1 to", 0), ("ing", 0), ("rings", 1), ("y staff", 0)):
+                c = sb.read(f'"{term}"', words)
+                self.assertEqual((len(c["rows"]) + len(c["classes"]) > 0, c["rest"]), (True, []) if clicks else (False, [f'"{term}"']), term)
+            items = [["Item Class: " + sb.class_of(p), "Rarity: Rare", b[0]] for p, rows in bases.items() for b in rows]
+            items += [["Item Class: " + sb.class_of(p), "Rarity: Rare", *re.sub(r"\(([\d.]+)-([\d.]+)\)", lambda m, n=n: m[n], m[-1]).split(" / ")] for p, d in pages.items() for m in d["normal"] if "[" not in m[-1] for n in (1, 2)]
+            pieces, clicked = sorted({z[i:i + k].lower() for x in items for z in x for k in (4, 7, 11) for i in range(0, len(z) - k + 1, 3)}), 0
+            for piece in pieces:
+                term = f'"{re.escape(piece).replace(chr(92) + " ", " ")}"'
+                c = sb.read(term, words)
+                clicked += not c["rest"]
+                out = sb.build(c, words)["string"]
+                self.assertEqual([finds(out, *x) for x in items], [finds(term, *x) for x in items], f"{term} → {out}")
+            self.assertGreater(clicked, len(pieces) / 5)
+
     def test_reading_a_number_with_an_upper_end(self):
         """This term finds +30 to +99, so it is no least value for a modifier that goes up to +119. Only those with fewer digits were shown."""
         with mock.patch.dict(DATA, pages={**DATA["pages"], "Amulets": {"normal": mod("+(30-61) to Spirit")}}, loaded="spirit"):
