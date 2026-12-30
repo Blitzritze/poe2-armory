@@ -195,28 +195,28 @@ Keep this table up to date and push it with every group. State: open, done, gone
 
 | Point | State | Commit | Notes, Windows |
 |---|---|---|---|
-| Baseline | open | | |
+| Baseline | done |  | 9,134 numbers, 0 different from `check/windows.json`. 1,590 tests, 17 skipped |
 | **A** | | | |
-| 1. Amounts in the stash | open | | |
-| 2. “Stage 3” of the ascendancy | open | | |
-| 3. No gear recorded | open | | |
-| 4. Another character in the game while the AI answers | open | | |
-| 5. Esc in the search builder | open | | |
-| 6. Currencies of market offers | open | | |
-| 7. An open Archive tab | open | | |
-| 8. The list of the stash | open | | |
-| 9. Two texts | open | | |
-| 10. Code nobody uses | open | | |
-| 11. Worn items without a place | open | | |
-| 12. A link that cannot be opened | open | | |
-| 13. “Recommended ✓” | open | | |
-| 14. The guide | open | | |
-| 15. “… reports error 400: ” | open | | |
-| 16. The German knowledge file | open | | |
-| 17. A taskbar at the top | open | | |
-| 18. The scroll bar | open | | |
-| 19. Crimson Copper, Crimson Leather, Crimson Silver | open | | |
-| 20. Two pictures nobody shows | open | | |
+| 1. Amounts in the stash | done | `2a3fb53` | An empty field or a negative number changes nothing |
+| 2. “Stage 3” of the ascendancy | done | `fbe20cb` |  |
+| 3. No gear recorded | done | `5a9a176` |  |
+| 4. Another character in the game while the AI answers | done | `ff7040c` | Windows: start a question to the AI, change the character in the game, copy an item. After the answer the app changes and the item is with the new character |
+| 5. Esc in the search builder | done | `882e97b` | Windows: Esc in the overlay with open suggestions closes only these |
+| 6. Currencies of market offers | done | `ffacc76` | Names from the list of Exiled Exchange 2, 34 of 658 short forms are not in it and stay as they are |
+| 7. An open Archive tab | done | `a5f4e4b` |  |
+| 8. The list of the stash | done | `8f8683a` |  |
+| 9. Two texts | done | `59e1d1a` | Lines already stored in a history keep their “(s)” |
+| 10. Code nobody uses | done | `bb8f8a4` |  |
+| 11. Worn items without a place | done | `ad619be` | The third ring has a slot. Coins and limbs are named in the import, they have none |
+| 12. A link that cannot be opened | done | `2c06458` |  |
+| 13. “Recommended ✓” | done | `1a36163` | `numbers.py`: a support that is there in a higher tier is not tried any more (4 values) |
+| 14. The guide | done | `934165a` |  |
+| 15. “… reports error 400: ” | done | `e10e066` |  |
+| 16. The German knowledge file | done | `9246551` |  |
+| 17. A taskbar at the top | done | `60a586c` | Windows: taskbar at the top, move the overlay to the top edge and to a second screen, F2 twice |
+| 18. The scroll bar | done | `a99c43f` |  |
+| 19. Crimson Copper, Crimson Leather, Crimson Silver | done | `6579f6c` | In neither of the two sources |
+| 20. Two pictures nobody shows | done | `f113bae` | None of 31 releases names them |
 | **B** | | | |
 | 21. A magic flask for an empty slot | open | | |
 | 22. “…% reduced Attribute Requirements” | open | | |
