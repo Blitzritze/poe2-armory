@@ -66,6 +66,8 @@ A new profile takes over only what applies to every character: mechanics, crafti
 
 **Delete a character …** at the end of the list moves the folder of a character to the recycle bin. If you put it back from there, the character is in the list again.
 
+**Found in the app folder …** appears in the list if you have copied a character folder next to `_app` by hand, for example from another PC. A click on **Add to the list** takes it over. The app never does that by itself, because the folder can be a copy that you only made to be safe.
+
 ## Introduction
 
 As soon as your first character is created, the app asks whether you would like to see it first, in the browser and in the overlay. Choose **Start the tour**, which is recommended, or set up your character right away. After the tour the setup goes on where it was.

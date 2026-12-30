@@ -3,7 +3,7 @@
 // Only the character is required. Everything else makes the comparison and the answers of the AI better: quests, tree, maps and search strings work without it.
 // Without an AI, the other steps do not mention what needs one (noAi). An export code of Path of Building 2 fills in most of them. Quests come before the character panel: the app takes their rewards off its values.
 
-const SETUP = { st: null, classes: [], step: 0, new: false, pob: null, profileStart: null, profileList: '', autoShown: false, running: false, deleting: false, ai: '' };
+const SETUP = { st: null, classes: [], step: 0, new: false, pob: null, profileStart: null, profileList: '', found: [], autoShown: false, running: false, deleting: false, ai: '' };
 const SETUP_STEPS = ['welcome', 'pob', 'character', 'ai', 'build', 'gear', 'quests', 'character_panel', 'tree', 'skills', 'stash', 'finished'];
 const SETUP_TITLES = { welcome: L('Overview'), pob: 'Path of Building 2', character: L('Character'), ai: L('AI'), build: L('Build'), gear: L('Gear'), character_panel: L('Character panel'),
   quests: L('Quest rewards'), tree: L('Passive Tree'), skills: L('Skills'), stash: L('Stash'), finished: L('Done', 'last step') };
@@ -42,10 +42,11 @@ window.setupState = j => {
   if (SETUP.ai && SETUP.ai !== ai && !$('#setup').hidden && SETUP_STEPS[SETUP.step] === 'ai') loadSetup().then(renderSetup).catch(() => {});
   SETUP.ai = ai;
   const list = JSON.stringify(j.profiles);
-  if (list !== SETUP.profileList) {
-    SETUP.profileList = list;
+  if (list !== SETUP.profileList || JSON.stringify(j.found) !== JSON.stringify(SETUP.found)) {
+    SETUP.profileList = list; SETUP.found = j.found;
     $('#profile').innerHTML = j.profiles.map(p => `<option value="${esc(p.folder)}" ${p.active ? 'selected' : ''}>${esc(p.name)}` +
       `${p.level ? L(' · Level ') + esc(p.level) : ''}</option>`).join('') + L('<option value="__new">＋ New character …</option>') +
+      (j.found.length ? L`<option value="__found">Found in the app folder (${j.found.length}) …</option>` : '') +
       (j.profiles.length > 1 ? L('<option value="__delete">Delete a character …</option>') : '');
   }
   const e = j.setup || {};
@@ -69,6 +70,7 @@ window.setupState = j => {
 $('#profile').addEventListener('change', async e => {
   const v = e.target.value;
   if (v === '__new') { e.target.value = SETUP.profileStart; openSetup(0, true); return; }
+  if (v === '__found') { e.target.value = SETUP.profileStart; addFound(); return; }
   if (v === '__delete') { e.target.value = SETUP.profileStart; deleteCharacter(); return; }
   try {
     await saveNow();  // the last clicks in the tree of this character
@@ -78,6 +80,18 @@ $('#profile').addEventListener('change', async e => {
   }
   catch (err) { showMessage(err.message); e.target.value = SETUP.profileStart; }
 });
+// Folders somebody has copied into the folder of the app. Nothing happens to them without a click
+async function addFound() {
+  const folder = await runDialog(L`<p>These character folders are in the folder of the app, but not in your list.</p>
+    <div class="quiet small ask-hint">Leave out copies that you only made to be safe: if the same character is in the list twice, items can go to the wrong one.</div>
+    <div class="build-files">${SETUP.found.map(p => `<div class="found"><span><b>${esc(p.name)}</b> <span class="quiet small">${esc([p.class, p.level && `${L('Level')} ${p.level}`, p.folder !== p.name && p.folder].filter(Boolean).join(' · '))}</span>${
+      p.twice ? L('<div class="note small">A character with this name is in your list already.</div>') : ''}</span><button class="button small" value="${esc(p.folder)}" aria-label="${esc(L('Add to the list'))}: ${esc(p.name)}">${L('Add to the list')}</button></div>`).join('')}</div>
+    <div class="button-group"><button class="button" value="" data-first>Close</button></div>`, () => {});
+  if (!folder) return;
+  try { await api('/api/profiles', { action: 'add', folder }); } catch (e) { return showMessage(e.message); }
+  await poll(true);
+  showMessage(L`“${JSON.parse(SETUP.profileList).find(p => p.folder === folder)?.name || folder}” is in your list now.`);
+}
 async function deleteCharacter() {
   const list = JSON.parse(SETUP.profileList);
   let chosen = null;

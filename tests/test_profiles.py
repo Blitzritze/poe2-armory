@@ -1,5 +1,6 @@
 """Deleting characters: the folder goes to the recycle bin (here to a folder next to it) and comes back from there. Creating new ones."""
 import contextlib
+import json
 import re
 import shutil
 import sys
@@ -245,6 +246,66 @@ class Start(Profiles):
         self.assertEqual(self.list(), "New character")
         with self.assertRaisesRegex(RuntimeError, "This is your only character"):
             server.delete_profile("New character")
+
+
+class Found(Profiles):
+    """Copied into the folder of the app by hand, for example from another PC. It was in no list."""
+    def copy(self, folder: str, **change):
+        shutil.copytree(ROOT / "tests" / "demo" / "Briarwen", self.base / folder)
+        c = json.loads((self.base / folder / "character.json").read_text(encoding="utf-8")) | change
+        (self.base / folder / "character.json").write_text(json.dumps(c), encoding="utf-8")
+
+    def test_it_is_shown_and_added_with_a_click(self):
+        self.assertEqual(characters.found(self.base), [])
+        self.copy("Tamsin", name="Tamsin", level=52)
+        (self.base / "docs").mkdir()
+        (self.base / "notes").mkdir()
+        self.assertEqual(characters.found(self.base), [{"folder": "Tamsin", "name": "Tamsin", "class": "Druid / Oracle (Plant Oracle)", "level": 52, "twice": False}])
+        self.assertEqual(self.list(), "Abc", "never by itself")
+        characters.set_up(self.base, None)
+        self.assertEqual(self.list(), "Abc", "and not at the next start")
+        server.add_profile("Tamsin")
+        self.assertEqual((self.list(), characters.found(self.base), server.C.dir.name), ("Abctamsin", [], "A"))
+        self.assertRaises(RuntimeError, server.add_profile, "Tamsin")
+
+    def test_a_copy_to_be_safe(self):
+        """With the same name in both the game log could choose the wrong one."""
+        self.copy("B - Copy")
+        self.assertEqual([(x["folder"], x["twice"]) for x in characters.found(self.base)], [("B - Copy", True)])
+
+    def test_only_what_was_found(self):
+        (self.base / "docs").mkdir()
+        for name in ("docs", "", ".", "..", "../" + self.bin.name, "A", str(self.bin)):
+            self.assertRaises(RuntimeError, server.add_profile, name)
+        self.assertEqual(self.list(), "Abc")
+
+    def test_deleted_ones_stay_away(self):
+        server.delete_profile("B")
+        shutil.copytree(self.bin / "B", self.base / "_deleted" / "B_2026-12-30_120000")
+        shutil.copytree(self.bin / "B", self.base / "_deleted_B")
+        self.assertEqual((characters.found(self.base), self.list()), ([], "Ac"))
+
+    def test_a_folder_of_an_earlier_version(self):
+        """Its files are brought up to date as at a start, with a copy, and damaged ones are repaired. Before that nothing in it is changed."""
+        self.copy("Old")
+        c = json.loads((self.base / "Old/character.json").read_text(encoding="utf-8"))
+        (self.base / "Old/character.json").write_text(json.dumps({"klasse" if k == "class" else k: v for k, v in c.items()}), encoding="utf-8")
+        (self.base / "Old/goals.json").write_text("{half", encoding="utf-8")
+        before = {p: p.read_bytes() for p in (self.base / "Old").rglob("*") if p.is_file()}
+        self.assertEqual([(x["folder"], x["class"]) for x in characters.found(self.base)], [("Old", "Druid / Oracle (Plant Oracle)")])
+        self.assertEqual({p: p.read_bytes() for p in (self.base / "Old").rglob("*") if p.is_file()}, before)
+        with mock.patch.object(characters, "REPAIRED", []):
+            server.add_profile("Old")
+            self.assertEqual([(x["character"], x["file"]) for x in characters.REPAIRED], [("Old", "goals.json")])
+        self.assertEqual(json.loads((self.base / "Old/character.json").read_text(encoding="utf-8"))["class"], "Druid / Oracle (Plant Oracle)")
+        self.assertTrue(list((self.base / "Old").glob("goals.json.damaged-*")))
+        self.assertTrue(list((self.base / "Old/archive/backups").glob("before-english-fields_*/character.json")))
+
+    def test_a_file_that_cannot_be_read(self):
+        self.copy("Broken")
+        for content in (b"{half", b"\xff\xfe\x00", b"[1]"):
+            (self.base / "Broken/character.json").write_bytes(content)
+            self.assertEqual([(x["folder"], x["name"], x["level"]) for x in characters.found(self.base)], [("Broken", "Broken", None)], content)
 
 
 class Create(Profiles):

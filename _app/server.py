@@ -7303,7 +7303,7 @@ class Handler(BaseHTTPRequestHandler):
                     "drops_count": len(read_drops()), "stash": read_stash(), "folder": str(C.dir),
                     "goals": read_goals()["goals"], "patch": patch_status(), "instance": INSTANCE,
                     "profile": C.dir.name, "profiles": characters.profiles(BASE) if not is_example() else [{"folder": C.dir.name, "active": True, **{k: z["char"].get(k) for k in ("name", "class", "level")}}],
-                    "setup": setup_short(),
+                    "found": [] if is_example() else characters.found(BASE), "setup": setup_short(),
                     "game_data": game_data_short(), "pob_update": pob_news(), "images": STATUS.get("images") or {"running": False}, "loading": LOADING.running(),
                     "portrait": portrait_names(), "quest_images": campaign.quest_images(z["char"].get("quests", [])), "quest_choices": campaign.CHOICES, "log_quests": follows("log_quests"), "log_tree": follows("log_tree"),
                     "ai": {"name": ai.display_name(), "provider": ai.PROVIDERS[ai.provider()]["name"], "missing": ai.not_ready(), "local": ai.is_local(ai.provider()), "local_note": ai.local_note(ai.provider()),
@@ -7623,6 +7623,8 @@ class Handler(BaseHTTPRequestHandler):
                     switch_profile(str(d.get("folder") or ""))
                 elif d.get("action") == "delete":
                     delete_profile(str(d.get("folder") or ""))
+                elif d.get("action") == "add":
+                    add_profile(str(d.get("folder") or ""))
                 else:
                     return self._json({"error": "Unknown action."}, 400)
                 return self._json({"profiles": characters.profiles(BASE), "active": C.dir.name})
@@ -8005,6 +8007,13 @@ def delete_profile(folder: str) -> None:
             switch_profile(next(x["folder"] for x in everything if not x["active"]))
         characters.delete(BASE, folder)
     translation.report(f"Profile deleted, its folder is in the recycle bin: {p['name']}")
+
+
+def add_profile(folder: str) -> None:
+    """A folder that somebody copied into the folder of the app comes into the list. The app stays with the character it has."""
+    with LOCK:
+        characters.add(BASE, folder)
+    translation.report(f"Profile added: {folder}")
 
 
 def profile_for_name(name: str) -> str | None:

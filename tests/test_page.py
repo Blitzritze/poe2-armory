@@ -832,6 +832,17 @@ class Tree(Page):
             return (async () => { if (given) await chosen({ target: { value: 'B' } }); else state({ profile: 'B' }); return done; })();""", "saved", "not saved", "")
         self.assertEqual(r, [["saved", "B", "loaded again with 0"], ["not saved", "B", "loaded again with 0"], ["loaded again with 0"]])
 
+    def test_a_folder_that_was_found(self):
+        """It is in the list of the characters without being one of them, and only the button adds it."""
+        r = self.run_page("setup.js", ["addFound"], """
+            const L = (x, ...v) => typeof x === 'string' ? x : String.raw({ raw: x }, ...v), esc = x => x, done = [], window = {}, TREE = {}, TOUR = null, box = {}, button = { classList: { toggle: () => {} } };
+            const SETUP = { profileList: '', found: [], autoShown: true }, $ = x => x === '#profile' ? box : button, state = eval(code.match(/window\\.setupState = (j => \\{[^]*?\\n\\});/)[1]);
+            const old = { folder: 'A', name: 'Ada', active: true }, found = { folder: 'B - Copy', name: 'Ada', class: 'Witch', level: 5, twice: true }, answer = profiles => ({ profile: 'A', profiles, found: profiles.length > 1 ? [] : given.found ? [found] : [], ai: {} });
+            const poll = async () => state(answer([old, { ...found, name: 'Bea' }])), showMessage = m => done.push(m), api = async (path, d) => { done.push(d); }, runDialog = async html => { done.push(html.includes('already'), html.includes('B - Copy')); return given.click; };
+            state(answer([old])); done.push(box.innerHTML.includes('__found'));
+            return addFound().then(() => [...done, box.innerHTML.includes('__found')]);""", {"found": True, "click": "B - Copy"}, {"found": True, "click": ""}, {"found": False, "click": ""})
+        self.assertEqual(r, [[True, True, True, {"action": "add", "folder": "B - Copy"}, "“Bea” is in your list now.", False], [True, True, True, True], [False, False, False, False]])
+
     def test_a_click_right_before_a_new_character(self):
         """The page loads again with the new character. What could not be saved must not go into its tree."""
         r = self.run_page("setup.js", [], """

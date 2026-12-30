@@ -324,6 +324,38 @@ def profiles(base: Path) -> list[dict]:
     return out
 
 
+def found(base: Path) -> list[dict]:
+    """Character folders that are in no list, for example copied by hand from another PC. They are only shown: it can be a copy somebody made to be safe, and then items could go to the
+    wrong one. twice: a character of the list has the same name."""
+    d = index(base)
+    known = {os.path.normcase(f) for f in (*(p["folder"] for p in d["profiles"]), *d.get("deleted", []), *RESERVED)}
+    names, out = None, []
+    for o in sorted(base.iterdir()):
+        if o.name.startswith(("_", ".")) or os.path.normcase(o.name) in known or not (p := next((o / n for n in ("character.json", "charakter.json") if (o / n).is_file()), None)):
+            continue
+        try:
+            c = _convert(_read_json(p, {}), FIELDS["character.json"])
+        except (OSError, ValueError):  # damaged ones are repaired when they are added
+            c = {}
+        c = c if isinstance(c, dict) else {}
+        names = names if names is not None else {x["name"] for x in profiles(base)}
+        name = str(c.get("name") or o.name)
+        out.append({"folder": o.name, "name": name, "class": c.get("class", ""), "level": c.get("level"), "twice": name in names})
+    return out
+
+
+def add(base: Path, folder: str) -> None:
+    """A folder that was found comes into the list, up to date like all others at the start."""
+    if folder not in {x["folder"] for x in found(base)}:
+        raise RuntimeError("Profile not found.")
+    rename_files(base / folder)
+    REPAIRED.extend(repair(base / folder))
+    convert_fields(base / folder, FIELDS, base / folder / "archive" / "backups" / f"before-english-fields_{datetime.now():%Y-%m-%d_%H%M%S}")
+    d = index(base)
+    d["profiles"].append({"folder": folder, "created": _now()})
+    write_index(base, d)
+
+
 def folder_for_name(base: Path, name: str) -> str:
     raw = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "", name).strip().rstrip(".") or translation.word("Character")
     raw = f"_{raw}" if DEVICES.fullmatch(raw) else raw
