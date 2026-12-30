@@ -17,18 +17,22 @@ Never post the game's `Client.txt`. It contains the chat of other players.
 | Path | Content |
 |---|---|
 | `_app\server.py` | Local web server, game log, clipboard and all API routes |
+| `_app\characters.py` | The folders of the characters, their list, moving old files to new names and repairing damaged ones |
 | `_app\poeitem.py` | Reads item texts and compares items |
 | `_app\game_language.py` | Items from a game that is not in English |
 | `_app\gamedata.py`, `images.py` | Game data and images |
 | `_app\network.py` | Loading game data, images and the tree data: a website that does not answer is left alone for a minute |
+| `_app\trouble.py` | Errors in plain words. What Python or Windows says about them belongs into the log |
 | `_app\loading.py` | The bar that shows how far the app is with loading. What is loaded ahead is in `preload()` in `server.py`, the numbers of Path of Building 2 are kept in `_app\path-of-building` until the next start |
 | `_app\tree.py`, `tree_image.py`, `tree_log.py` | Passive tree, reading it from screenshots and from the game log |
 | `_app\build_file.py`, `pob_code.py` | Build files of the game and export codes of Path of Building 2 |
-| `_app\pob_calc.py` | Damage numbers, calculated by the installed copy of Path of Building 2 |
+| `_app\pob_calc.py`, `path_of_building` | Damage numbers, calculated by the installed copy of Path of Building 2 |
 | `_app\wanted.py` | Which modifiers would help most, for every slot |
 | `_app\crafts.py` | What can be made of an item with the stash, rules from the texts of the game |
 | `_app\item_summary.py`, `next_steps.py` | The short answer for an item, what to do next and what stands out |
-| `_app\campaign.py`, `endgame.py` | Campaign and endgame |
+| `_app\item_card.py` | The small card on top of the game after copying an item |
+| `_app\search_builder.py` | Search strings for vendors and the stash |
+| `_app\campaign.py`, `quests.py`, `endgame.py` | Campaign, the list of all quests, and endgame |
 | `_app\deaths.py`, `death_image.py` | What killed you, read from a screenshot of the Death Summary |
 | `_app\ai.py`, `ai_accounts.py` | AI providers |
 | `_app\introduction.py`, `static\intro.js` | The tour for new players, the explanation of a feature that is switched on for the first time, and the examples of the messages |
@@ -37,7 +41,8 @@ Never post the game's `Client.txt`. It contains the chat of other players.
 | `_app\static` | Interface in plain HTML, CSS and JavaScript, no build step |
 | `_app\game_keys.py` | The keys that open a window in the game, so that the overlay makes room |
 | `_app\overlay` | Electron window that shows the app on top of the game |
-| `_app\updates.py` | Looking for a new version and installing it |
+| `_app\updates.py` | Looking for a new version and installing it. It does not import other files of the app, because it repairs an update that was interrupted |
+| `_app\self_test.py` | The self-test and the text for a bug report, without anything private |
 | `_app\tools` | Tools for languages, for drawing the frames and for building the package |
 
 Names, comments and the texts in the code are English. The translations are in `_app\static\languages`, see [docs/languages.md](docs/languages.md). The questions to the AI are English too, the AI only answers in the language of the app.
@@ -114,7 +119,7 @@ Refs: #21
   | `ci` | The workflows on GitHub |
   | `chore` | Everything else |
 
-- **Scope:** the part of the app, if there is one: `import`, `gear`, `loot`, `stash`, `skills`, `tree`, `campaign`, `endgame`, `ai`, `search`, `setup`, `overlay`, `design`, `languages`, `game-data`, `update`
+- **Scope:** the part of the app, if there is one: `import`, `character`, `gear`, `loot`, `stash`, `crafting`, `skills`, `tree`, `campaign`, `quests`, `endgame`, `archive`, `pob` (Path of Building 2), `ai`, `search`, `setup`, `introduction`, `settings`, `profiles` (the list of characters), `overlay`, `design`, `ui` (the page in general), `languages`, `game-data`, `images`, `loading`, `start`, `server`, `app` (everything at once), `self-test`, `update`. Outside of the app: `readme`, `guide`, `check` and `compare` (the tools in `check` and `tests\compare`), `release`
 - **Description:** what the commit does, as an instruction: “save the chosen reward”, not “saved” or “saves”. It starts with a small letter, has no full stop, and the whole line has at most 72 characters
 - **Body:** why the change is needed, and what is not obvious from the code. Leave it out if there is nothing to say
 - **Footer:** `Refs: #21` for a ticket. A ticket is closed when the version is out, so do not write `Closes`
