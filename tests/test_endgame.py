@@ -100,6 +100,33 @@ class Maps(unittest.TestCase):
             server.game_log_lines([*log, line.format(21, "[SCENE] Set Source [Bog of Burials]")], False)
             self.assertEqual(server.map_current()["name"], "Bog of Burials")
 
+    def test_the_game_is_quit_inside_a_map(self):
+        """The timer went on until the next hideout, up to three hours. The line before the start of the game has the time at which it was last there."""
+        line = lambda time, text: f"2026/12/20 {time} 1000 cff945b9 [INFO Client 1] {text}"  # noqa: E731
+        enter, start = 'Generating level 70 area "MapBurialBog" with seed 7', "2026/12/20 12:00:00 ***** LOG FILE OPENING *****"
+        played = [start.replace("12:00", "09:00"), line("10:00:00", enter), line("10:04:00", "a line"), "a second line of it"]
+        after = [start, line("12:01:00", 'Generating level 60 area "HideoutFelled" with seed 1')]
+        chat = [line("10:03:00", "#Somebody: ***** LOG FILE OPENING *****")]
+        cases = {"seen while it happens": [(played, True), (after, True)], "in one reading": [(played + after, True)], "while the app was off": [(played, True), (played + after, False)],
+                 "read again": [(played, True), (after, True), (played + after, False)], "somebody writes it in the chat": [(played[:2] + chat + played[2:], True), (after, True)],
+                 "the line before it is not there any more": [(played[:2], True), (after, False)]}
+        for name, steps in cases.items():
+            with self.subTest(name), tempfile.TemporaryDirectory() as folder, mock.patch.object(server, "C", server.Paths(Path(folder))), mock.patch.object(server, "language_of_game", lambda: "en"), mock.patch.dict(server.STATUS):
+                for lines, live in steps:
+                    server.game_log_lines(lines, live)
+                d = server.read_json(server.C.maps, {})
+                seconds = 0 if "any more" in name else 240
+                self.assertEqual((len(d["runs"]), d["inside_since"], d["runs"][0]["seconds"]), (1, None, seconds))
+                if seconds:  # and back through the portal
+                    server.game_log_lines([line("12:03:00", enter), line("12:05:00", 'Generating level 60 area "HideoutFelled" with seed 1')], True)
+                    d = server.read_json(server.C.maps, {})
+                    self.assertEqual((len(d["runs"]), d["runs"][0]["seconds"]), (1, 360))
+
+    def test_a_map_without_an_end_is_not_in_the_average(self):
+        """As long as the log is silent nobody knows whether you are still in it."""
+        run = lambda start, seconds: {"start": f"2026-12-20 {start}", "seconds": seconds, "deaths": 0, "items": []}  # noqa: E731
+        self.assertEqual(endgame.statistics({"runs": [run("10:00:00", 300), run("11:00:00", 2)], "inside_since": "2026-12-20 11:00:00"}, "2026-12-20")["average_s"], 300)
+
     def test_the_name_in_the_game_after_a_restart(self):
         """Maps had English names until you entered them again. The name of the game is stored with the map now, entries of earlier versions stay as they are."""
         line = "2026/12/20 10:{:02d}:00 1000 cff945b9 [INFO Client 1] {}"

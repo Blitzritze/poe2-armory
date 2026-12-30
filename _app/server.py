@@ -272,6 +272,7 @@ def new_drop(text: str, vendor_mode: bool | None = None) -> bool:
 
 GAME_LOG: Path | None = None
 _LOG_LINE = re.compile(r"^(\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2}) \d+ \w+ \[(?:INFO|DEBUG) Client \d+\] (.*)$")
+_LOG_TIME = re.compile(r"^(\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2}) (?:.*(LOG FILE OPENING))?")  # the game writes it at every start
 _LOG_CACHE: dict = {"key": None, "place": None}
 
 
@@ -836,6 +837,18 @@ def map_area(stamp: str, area_id: str, level: int, seed: str) -> None:
         write_json(C.maps, d)
 
 
+def map_quit(started: str, last: str) -> None:
+    """The game was started again. last: when it wrote its last line before that. Until then you were in the map, the time after it does not count."""
+    with LOCK:
+        d = read_json(C.maps, {"runs": []})
+        if not d.get("inside_since") or started < d["inside_since"]:
+            return  # not in a map, or this start was before it and is only read again
+        last = max(last, d["inside_since"])  # the line can be missing if the log was emptied
+        endgame.leave_map(d, last)
+        d["log_until"] = max(d.get("log_until", ""), last)
+        write_json(C.maps, d)
+
+
 def map_scene(stamp: str, name: str, in_game: str = "") -> None:
     """Remembers the display name of the map (the first scene after entering). in_game: how it is called in the language of the game, if that is certain."""
     with LOCK:
@@ -971,8 +984,14 @@ def game_log_lines(lines: list[str], live: bool) -> None:
     died = []  # while the app was off: [time, area, level]
     place = STATUS.get("area")
     foreign_game = language_of_game() != "en"
+    before = STATUS.get("_log_time", "") if live else ""  # the time of the line before
     for z in lines:
         m = _LOG_LINE.match(z)
+        if t := _LOG_TIME.match(z):
+            time_ = t.group(1).replace("/", "-")
+            if t.group(2) and not m:  # a message in the chat can have the same words
+                map_quit(time_, before)
+            before = time_
         if not m:
             continue
         msg = m.group(2)
@@ -1019,6 +1038,7 @@ def game_log_lines(lines: list[str], live: bool) -> None:
                 area_entered(scene, True)
             else:
                 last_area = scene
+    STATUS["_log_time"] = before
     for stamp, area, level in died:
         remember_death(stamp, area, level=level)
     if last_level:  # at the start: catch up on what happened while the app was off (without a notification)

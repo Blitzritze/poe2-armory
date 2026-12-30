@@ -231,7 +231,7 @@ Keep this table up to date and push it with every group. State: open, done, gone
 | 70. Browser that stores nothing | done | 3c7a65f | Tried with a browser whose storage is switched off: design, introduction, setup and the window with an answer work. What is chosen there lasts until the tab is closed |
 | **F** | | | Tests, numbers, push: |
 | 17. Damaged settings | done | | Both files are in the daily backup and in the one before an update from now on. Without a backup the characters are found by their folders |
-| 59. Quitting inside a map | open | | |
+| 59. Quitting inside a map | done | | Tried with a log written by hand, in the browser. The running map was already left out of the average, there is a test for it now. In the game: quit it inside a map, start it again, the timer in the Endgame tab has to stand at the time of quitting |
 | 71. `--game-log` in the package | open | | |
 | 72. Patches behind a login page | open | | |
 | 73. Old Armory on another port | open | | |
