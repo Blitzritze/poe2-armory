@@ -36,7 +36,7 @@ TREE_FORMAT = 1       # the same for the texts of the passive tree
 PAUSE_S = 0.4         # between two pages in the background
 REWARD_PAGE = "Book_of_Specialisation"  # what most quests give
 PLACE_PAGES = ("Quest", "Act_1", "Act_2", "Act_3", "Act_4", "Act_5", "Act_6", "Interlude", REWARD_PAGE)
-ITEM_PAGES = ("Stackable_Currency", "Augment", "Vault_Keys", "Skill_Gems")  # they have some names that are missing in the list of Exiled Exchange 2
+ITEM_PAGES = ("Stackable_Currency", "Augment", "Vault_Keys", "Unique_item", "Skill_Gems")  # they have some names that are missing in the list of Exiled Exchange 2
 FORMAT = 2            # raise this when the structure of the stored dictionary changes
 RELOAD_DAYS = 7       # patches add items and change texts
 RETRY_HOURS = 24      # an unknown line reloads an older dictionary at most this often
@@ -268,8 +268,10 @@ def read_cards(page: str) -> dict[str, list[str]]:
 
 
 def read_items(page: str) -> dict[str, tuple[str, str, str]]:
-    """Items and skills on a list of poe2db: {page of the item: (name, kind, category)} in the words of Exiled Exchange 2."""
+    """Items and skills on a list of poe2db: {page of the item: (name, kind, category or base of the unique)} in the words of Exiled Exchange 2."""
     out = {}
+    for address, name, base in re.findall(r'<a class="UniqueItem"[^>]*?href="(?:/\w+/)?([^"#?/]+)"[^>]*><span class="uniqueName">([^<]+)</span>\s*<span class="uniqueTypeLine">([^<]+)</span>', page):
+        out.setdefault(address, (_plain(name), "UNIQUE", _plain(base)))
     for kind, more, address, text in re.findall(r'<a class="(whiteitem|item_currency|gemitem)(?: (\w+))?[^"]*"[^>]*?href="(?:/\w+/)?([^"#?/]+)"[^>]*>((?:(?!</a>).)*)</a>', page, re.S):
         if (name := _plain(text)) and not name.startswith("[DNT]"):  # “do not translate”, not in the game
             out.setdefault(address, (name, *{"gemitem": ("GEM", ""), "item_currency": ("ITEM", "Currency")}.get(kind, ("ITEM", more))))
@@ -515,6 +517,7 @@ def load_type(d: "Dictionary", page: str | None, source=_fetch) -> bool:
         a, b = read_tags(local), read_tags(english)
         d.data["tags"].update({a[k]: b[k] for k in a if k in b})
         a, b = read_cards(local), read_cards(english)
+        d.add_names([[a[k][0], lines[0], "ITEM", ""] for k, lines in b.items() if k in a])
         cards = []
         for k, lines in b.items():
             # some cards have the line about the skill in one language only, then the lines do not belong together
@@ -607,12 +610,9 @@ def load_items(d: "Dictionary", source=_fetch, pause: float = PAUSE_S) -> None:
             local, english = map(read_items, _both(d.data, page, source))
         except OSError:
             continue
-        listed = {x[1] for x in d.data["names"]}
-        found = {e[0]: [local[k][0], *e] for k, e in english.items() if k in local and e[0] not in listed}
         with _LOCK:
-            d.data["more_names"] = [x for x in d.data.get("more_names") or [] if x[1] not in found] + list(found.values())
+            d.add_names([[local[k][0], *e] for k, e in english.items() if k in local])
             there.append(page)
-            d.know_names()
             gamedata._write(_file(d.code), d.data)
         time.sleep(pause)
 
@@ -818,16 +818,28 @@ class Dictionary:
         self.learn()
 
     def know_names(self) -> None:
-        listed = {x[1] for x in self.data["names"]}
-        self.every_name = [*self.data["names"], *(x for x in self.data.get("more_names") or [] if x[1] not in listed)]
+        """The names of the list. Another source fills the gaps. If it has another name for the same thing, that one is only understood, what is shown stays."""
+        listed, others = {tuple(x[1:3]) for x in self.data["names"]}, self.data.get("more_names") or []
+        self.every_name = [*self.data["names"], *(x for x in others if tuple(x[1:3]) not in listed)]
         names: dict[str, list] = {}
         local_names: dict[str, list] = {}
         for local, english, kind, more in self.every_name:
             for n in {local.casefold(), english.casefold()}:  # the game can show the names of items and skills in English
                 names.setdefault(n, []).append((english, kind, more))
             local_names.setdefault(english, []).append((local, kind))
+        second = [x for x in others if tuple(x[1:3]) in listed and not any(y[1] == x[2] for y in names.get(x[0].casefold(), ()))]
+        for local, *thing in second:
+            names.setdefault(local.casefold(), []).append(tuple(thing))
         self.names, self.local_names, self.seen = names, local_names, {}
-        self.bases = sorted({n for x in self.every_name if x[2] == "ITEM" for n in x[:2]}, key=len, reverse=True)
+        self.bases = sorted({n for x in [*self.every_name, *second] if x[2] == "ITEM" for n in x[:2]}, key=len, reverse=True)
+
+    def add_names(self, found: list[list[str]]) -> None:
+        """What another source says about names: [[name in the game, English name, kind, category or base], …]."""
+        there, listed = {tuple(x[:3]) for x in self.data["names"]}, {tuple(x[1:3]) for x in self.data["names"]}
+        new = {tuple(x[1:3]): x for x in found if tuple(x[:3]) not in there and (x[0] != x[1] or tuple(x[1:3]) not in listed)}
+        if new:
+            self.data["more_names"] = [x for x in self.data.get("more_names") or [] if tuple(x[1:3]) not in new] + list(new.values())
+            self.know_names()
 
     def learn(self) -> None:
         """Everything that grows when the texts of another type of item or of a gem are loaded."""

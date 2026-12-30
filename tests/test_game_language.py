@@ -894,12 +894,17 @@ class Places(unittest.TestCase):
     def test_items_and_skills_that_are_missing_in_the_list(self):
         """“Lesser Charging Rune” and “Parry” stayed English in every language, because one of the two sources does not have them."""
         link = lambda cl, address, name: f'<a class="{cl}" data-hover="https://cdn/x?a" href="{address}"><img src="https://cdn/x.webp" alt="X"/>{name}</a>'  # noqa: E731
+        unique = lambda address, name, base: f'<a class="UniqueItems UniqueItem" href="{address}"><img src="x"/></a><a class="UniqueItem" data-hover="x" href="/us/{address}"><span class="uniqueName">{name}</span> <span class="uniqueTypeLine">{base}</span></a>'  # noqa: E731
         pages = {"us/Augment": link("whiteitem SoulCore", "Lesser_Charging_Rune", "Lesser Charging Rune") + link("whiteitem SoulCore", "Only_English", "Only English"),
                  "de/Augment": link("whiteitem SoulCore", "/de/Lesser_Charging_Rune", "Kleine Laderune") + '<a href="Only_English">Nur im Menü</a>',
                  "us/Stackable_Currency": link("item_currency", "Starlit_Ore", "Starlit Ore") + link("item_currency", "Exalted_Orb", "Exalted Orb"),
                  "de/Stackable_Currency": link("item_currency", "Starlit_Ore", "Sternenlichterz") + link("item_currency", "Exalted_Orb", "Anderer Name"),
-                 "us/Skill_Gems": link("gemitem", "Parry", "Parry") + link("gemitem", "Test", "[DNT] Test"), "de/Skill_Gems": link("gemitem", "Parry", "Parieren") + link("gemitem", "Test", "[DNT] Probe")}
+                 "us/Skill_Gems": link("gemitem", "Parry", "Parry") + link("gemitem", "Test", "[DNT] Test"), "de/Skill_Gems": link("gemitem", "Parry", "Parieren") + link("gemitem", "Test", "[DNT] Probe"),
+                 "us/Unique_item": unique("Reverie", "Reverie", "Stellar Amulet") + unique("Astramentis", "Astramentis", "Stellar Amulet"),
+                 "de/Unique_item": unique("Reverie", "Träumerei", "Sternamulett") + unique("Astramentis", "Reverie", "Sternamulett")}
         asked, known = [], self.d.shown("Exalted Orb")
+        self.d.data["names"].append(["Astramentis", "Astramentis", "UNIQUE", "Stellar Amulet"])
+        self.d.know_names()
 
         def source(url):
             asked.append(url)
@@ -911,7 +916,9 @@ class Places(unittest.TestCase):
         self.assertEqual([self.d.shown(x) for x in ("Lesser Charging Rune", "Starlit Ore", "Parry", "Exalted Orb", "Only English")],
                          ["Kleine Laderune", "Sternenlichterz", "Parieren", known, "Only English"], "what the list says counts")
         self.assertEqual((self.d.possible("Kleine Laderune"), self.d.possible("Parieren", ("GEM",))), (["Lesser Charging Rune"], ["Parry"]))
-        self.assertEqual({tuple(x[1:]) for x in self.d.data["more_names"]}, {("Lesser Charging Rune", "ITEM", "SoulCore"), ("Starlit Ore", "ITEM", "Currency"), ("Parry", "GEM", "")})
+        self.assertEqual((self.d.possible("Anderer Name"), self.d.base_in("Schöner Anderer Name")), (["Exalted Orb"], "Anderer Name"), "nobody knows which name the game shows, so both are understood")
+        self.assertEqual((self.d.shown("Reverie"), self.d.possible("Reverie", ("UNIQUE",))), ("Träumerei", ["Reverie"]), "a second name never takes the place of a right one")
+        self.assertIn(["Kleine Laderune", "Lesser Charging Rune", "ITEM", "SoulCore"], self.d.data["more_names"])
         asked.clear()
         gl.load_items(self.d, source, 0)
         self.assertEqual({x.rsplit("/", 1)[1] for x in asked}, {"Vault_Keys"}, "only what is missing is asked for again")
