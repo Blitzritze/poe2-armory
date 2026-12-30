@@ -1361,8 +1361,11 @@ SYSTEM_SEARCH = "You create search strings for the search field at vendors and i
 
 
 @ai_at_work()
-def ai_search(wish: str, adapt: str | None = None) -> dict:
-    """adapt: id of a search string for a game in another language, it is replaced by one for the current language."""
+def ai_search(wish: str, adapt: str | None = None, waystones: bool = False) -> dict:
+    """adapt: id of a search string for a game in another language, it is replaced by one for the current language. waystones: the ones without a modifier that is dangerous for this build."""
+    if waystones:
+        red = endgame.dangerous(focus())
+        wish = f"Highlight waystones without: {', '.join(red.values())}"
     old = next((s for s in read_searches() if s["id"] == adapt), None) if adapt else None
     if old:
         wish = f"Exactly the same items as this search string finds in a game in another language: {old['string']}"
@@ -1379,7 +1382,7 @@ def ai_search(wish: str, adapt: str | None = None) -> dict:
               "“Item Class: Rings”). At most 250 characters, as short as possible." + (" Examples from the guide:\n" + examples if examples else "") +
               (f"\n\nThe player's game runs in {game_language.LANGUAGES[code]['english']}. The search field only finds the texts of that language, so the "
                "search string must use them and no English text. These are the official texts (English = in the game). Use a short part of a text that "
-               f"is the same for every value. If a text is missing here, leave it out and say so in the explanation, never guess it:\n{game_language.glossary(d, wish)}" if d else "") +
+               f"is the same for every value. If a text is missing here, leave it out and say so in the explanation, never guess it. “ / ” is a new line:\n{game_language.glossary(d, wish, list(red) if waystones else None)}" if d else "") +
               f"\n\nWhat the player wants: {wish}\n\nAnswer only with JSON: "
               '{"name": "short title", "string": "the search string", "explanation": "one sentence about what it finds"}')
     r = ask_ai(prompt, system=SYSTEM_SEARCH, json_answer=True)
@@ -7155,7 +7158,7 @@ class Handler(BaseHTTPRequestHandler):
             if u == "/api/search/read":
                 return self._json({"choice": search_builder.read(str(d.get("string") or "")[:SEARCH_STORED], search_words(d.get("game") if d.get("game") in game_language.LANGUAGES or d.get("game") == "en" else None))})
             if u == "/api/ai/search":
-                return self._json(ai_search(str(d.get("extras") or ""), d.get("adapt")))
+                return self._json(ai_search(str(d.get("extras") or ""), d.get("adapt"), d.get("waystones") is True))
             if u == "/api/tree/log":
                 result = None
                 if "on" in d:

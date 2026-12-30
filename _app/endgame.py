@@ -61,6 +61,11 @@ def rules(focus: list[str] | None = None) -> list[tuple]:
     return [r for r in WAYSTONE_RULES if len(r) < 4 or not sp or sp & r[3]]
 
 
+def dangerous(focus: list[str] | None = None) -> dict[str, str]:
+    """What is red for this build: {pattern: the words of the game, “Cursed with Elemental Weakness/Vulnerability/Despair”}."""
+    return {r[0]: re.sub(r"\((.+?)\)", lambda m: m[1].replace("|", "/"), re.split(r"\|(?![^(]*\))", r[0])[0]) for r in rules(focus) if r[1] == "red"}
+
+
 def unknown(mod: str) -> bool:
     """No rule knows it, not even one for another build: a new modifier, the app cannot say whether it is dangerous."""
     return not _HARMLESS.search(mod) and not any(re.search(r[0], mod, re.I) for r in WAYSTONE_RULES)

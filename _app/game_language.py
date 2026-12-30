@@ -1250,15 +1250,15 @@ def game_words(d: Dictionary, question: str = "", most: int | None = None) -> st
     return "\n".join(rows)
 
 
-def glossary(d: Dictionary, wish: str = "") -> str:
-    """The texts of the game in its own language, as a list for the AI: the usual ones and those that fit the wish."""
+def glossary(d: Dictionary, wish: str = "", maps: list[str] | None = None) -> str:
+    """The texts of the game in its own language, as a list for the AI: the usual ones and those that fit the wish. maps: patterns of modifiers of a map, then only these."""
     w, e = d.words, d.words_en
     rows = [(e[k], w[k]) for k in ("ITEM_CLASS", "RARITY", "ITEM_LEVEL", "REQUIRES", "SOCKETS", "QUALITY") if w.get(k) and e.get(k)]
     rows += [(f"{e['RARITY']}{e[k]}", f"{w['RARITY']}{w[k]}") for k in ("RARITY_NORMAL", "RARITY_MAGIC", "RARITY_RARE", "RARITY_UNIQUE") if w.get(k) and e.get(k)]
     rows += [(a, d.local_flags[a]) for a in ("Corrupted", "Mirrored", "Unidentified") if a in d.local_flags]
     rows += [(f"Item Class: {a}", f"{w['ITEM_CLASS']}{b}") for a, b in d.local_classes.items()]
     rows += [(x, y) for x in _SEARCHED if (y := next((z for s, t, o, one in d.to_local.by_key.get(_key(x), ()) if (z := t)), None))]
-    rows += _matching(d, wish)
+    rows += [(x[1].replace("\n", " / "), x[0].replace("\n", " / ")) for x in d.data["stats"] if re.search("Player|Monster", x[1]) and any(re.search(m, x[1], re.I) for m in maps)] if maps else _matching(d, wish)
     return "\n".join(dict.fromkeys(f"- {a.strip()} = {b.strip()}" for a, b in rows))
 
 

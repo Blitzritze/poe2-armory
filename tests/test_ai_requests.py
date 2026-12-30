@@ -102,6 +102,26 @@ class Requests(unittest.TestCase):
         server.switch_profile("Other")
         self.assertEqual((server.C.dir.name, server.STATUS["ai_active"]), ("Other", 0), "and afterwards it works")
 
+    def test_waystones_without_what_is_dangerous_for_this_build(self):
+        """The wish was the same for every build. In another language the texts of these modifiers were often missing, so the AI had to leave them out."""
+        E, seen = server.endgame, []
+        stats = [["Spieler sind dem Tod geweiht,\nwenn sie töten", "Players are Marked for Death for # seconds\nafter killing"], ["Monster haben Rüstung", "Monsters are Armoured"],
+                 ["Teilt „Marked for Death“ zu", "Allocates Marked for Death"], ["#% erhöhtes Leben", "#% increased Life"]]
+        game = server.game_language.Dictionary({**json.loads((ROOT / "tests" / "german-items.json").read_text(encoding="utf-8"))["dictionary"], "code": "de", "stats": stats})
+        for build, armoured in ((["spells", "fire"], False), (["physical", "attacks"], True), ([], True)):
+            with mock.patch.object(server, "focus", lambda b=build: b), mock.patch.object(server, "dictionary", lambda: game), mock.patch.object(server, "language_of_game", lambda: "de"):
+                (question, _), = self.ask("en", lambda: server.ai_search("", None, True))
+            wish = question.partition("What the player wants: ")[2].partition("\n")[0]
+            seen.append(wish)
+            self.assertLess(len(wish), 400, "the app cuts longer ones")
+            self.assertTrue(all(re.search(pattern, wish) for pattern in E.dangerous(build)), wish)
+            self.assertEqual("Monsters are Armoured" in wish, armoured)
+            self.assertEqual("- Monsters are Armoured = Monster haben Rüstung\n" in question, armoured)
+            self.assertIn("- Players are Marked for Death for # seconds / after killing = Spieler sind dem Tod geweiht, / wenn sie töten", question)
+            self.assertNotIn("Allocates", question)
+        self.assertEqual(seen[1].count("Cursed with Elemental Weakness/Vulnerability/Despair"), 1)
+        self.assertNotEqual(seen[0], seen[1])
+
     def test_the_town_tells_the_act(self):
         """The resistances on the panel already have the penalty of this act, and the app can still have an older one stored."""
         (question, _), = self.ask("en", self.everything()["panel"])
