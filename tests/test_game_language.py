@@ -87,6 +87,23 @@ class Dictionary(unittest.TestCase):
             short = gl.game_words(self.d, question, most)
             self.assertTrue(short.startswith(usual) and len(short) <= max(most, len(usual)), "a small model has little room")
 
+    def test_a_wish_without_spaces(self):
+        """The app looked for the first letters of every word. Japanese and Chinese have no spaces, and Korean words have endings, so most wishes found nothing."""
+        stats = {"ja": (("移動スピードが#%増加する", "#% increased Movement Speed"), ("カオス耐性 +#%", "#% to Chaos Resistance"), ("アタックスピードが#%増加する", "#% increased Attack Speed"), ("最大ライフ +#", "# to maximum Life")),
+                 "zh": (("增加#%移動速度", "#% increased Movement Speed"), ("+#%混沌抗性", "#% to Chaos Resistance"), ("增加#%攻擊速度", "#% increased Attack Speed"), ("+#最大生命", "# to maximum Life")),
+                 "ko": (("이동 속도 #% 증가", "#% increased Movement Speed"), ("카오스 저항 +#%", "#% to Chaos Resistance"), ("공격 속도 #% 증가", "#% increased Attack Speed"), ("생명력 최대치 +#", "# to maximum Life")),
+                 "th": (("ความเร็วการเคลื่อนที่ เพิ่มขึ้น #%", "#% increased Movement Speed"), ("+#% ค่าต้านทาน เคออส", "#% to Chaos Resistance"), ("ความเร็วการโจมตี เพิ่มขึ้น #%", "#% increased Attack Speed"), ("+# พลังชีวิต สูงสุด", "# to maximum Life"))}
+        wishes = {"ja": "靴で移動スピードとカオス耐性が付いたものが欲しい", "zh": "我想要有移動速度和混沌抗性的靴子", "ko": "이동속도랑 카오스저항이 붙은 신발", "th": "อยากได้รองเท้าที่มีความเร็วการเคลื่อนที่และเคออส"}
+        for code, pairs in stats.items():
+            d = gl.Dictionary({**json.loads(json.dumps(DATA["dictionary"])), "code": code, "stats": [list(x) for x in pairs]})
+            found = [english for english, _ in gl._matching(d, wishes[code])]
+            self.assertLessEqual({"#% increased Movement Speed", "#% to Chaos Resistance"}, set(found[:2] if code != "th" else found), code)
+            self.assertNotIn("# to maximum Life", found, code)
+            self.assertEqual([x for x, _ in gl._matching(d, "chaos resistance")], ["#% to Chaos Resistance"], "English words are found as before")
+        glossary = gl.glossary(self.d, "")
+        self.assertIn("- Corrupted = Verderbt\n", glossary)
+        self.assertIn("- Unidentified = Nicht identifiziert\n", glossary)
+
     def test_the_type_of_item_that_was_loaded_first(self):
         """In Thai “+11 to all Attributes” of an amulet was read as another modifier if a helmet was copied before it: one of theirs has this line, and eight more."""
         helmets, amulets = (("+5 zu allen Attributen<br>Und noch eine Zeile", "+5 to all Attributes<br>And one more line"),), (("+(10-12) zu allen Attributen", "+(10-12) to all Attributes"),)
