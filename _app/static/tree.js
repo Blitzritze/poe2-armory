@@ -661,10 +661,15 @@ function byNode(list) {
   const small = k => !['notable', 'keystone'].includes(TREE.K[k].t), order = byName(k => TREE.K[k].name);
   return (list || []).slice().sort((a, b) => small(a) - small(b) || order(a, b));
 }
+// All values of a passive. Most have one to three lines, and only from more on the rest is in the tooltip
+function rowValues(values) {
+  const lines = values.flatMap(v => v.split('\n')).filter(Boolean), more = lines.length > 3;
+  return (more ? [lines[0], lines[1] + ' …'] : lines).map(z => `<span class="quiet small tree-value"${more ? ` title="${esc(lines.join('\n'))}"` : ''}>${esc(z)}</span>`).join('');
+}
 function nodeRow(k, withButton) {
-  const n = TREE.K[k], s = n.values[0] || '';
+  const n = TREE.K[k];
   return `<div class="tree-row" data-node="${k}"><span class="tree-point ${n.t}${n.a ? ' asc' : ''}"></span>` +
-    `<span class="tree-name" data-place="${k}" tabindex="-1" role="button"><b>${esc(n.name)}</b>${s ? `<span class="quiet small">${esc(s.split('\n')[0])}</span>` : ''}${treeNote(k)}${withButton ? `<span class="pob-node" data-pob-node="${k}"></span>` : ''}</span>` +
+    `<span class="tree-name" data-place="${k}" tabindex="-1" role="button"><b>${esc(n.name)}</b>${rowValues(n.values)}${treeNote(k)}${withButton ? `<span class="pob-node" data-pob-node="${k}"></span>` : ''}</span>` +
     (withButton ? L`<button class="button mini" data-take="${k}" data-place="take-${k}" title="Mark as allocated in the current tree" aria-label="Mark as allocated in the current tree">✓</button>` : '') + '</div>';
 }
 function counterText(z) {

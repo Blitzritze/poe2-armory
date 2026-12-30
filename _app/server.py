@@ -371,8 +371,8 @@ def next_point() -> dict | None:
             return None
         n = tree.passives(*tree.find_class(char.get("class", "")))[k]
         name, values = tree_texts().get("nodes", {}).get(k) or (n["n"], None)
-        return {"id": k, "name": n["n"], "value": (n["s"] or [""])[0].split("\n")[0], "type": n["t"],
-                "shown": [name, ((values or n["s"]) or [""])[0].split("\n")[0]]}  # as it is in the game
+        whole = lambda x: "; ".join(z for v in x for z in v.split("\n") if z)  # noqa: E731 - some values have several lines
+        return {"id": k, "name": n["n"], "value": whole(n["s"]), "type": n["t"], "shown": [name, whole(values or n["s"])]}  # as it is in the game
     except Exception:  # noqa: BLE001 - only a hint
         return None
 

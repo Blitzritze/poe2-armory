@@ -222,6 +222,11 @@ class Passives(Case):
                 self.assertIn(f"Next towards the target: Node {point}" if point else "set it in the game" if server.follows("log_tree") else "allocate it in the game", server.level_message(12)[1])
             info = tree.overview(status, "Druid / Oracle")
             self.assertEqual((info["next_point"], next(iter(info["next"]), None)), (point, first), mine)
+        status["current"]["nodes"] = {}
+        server.write_json(server.C.tree, status)
+        nodes = {**tree.compact()["nodes"], "2": {**tree.compact()["nodes"]["2"], "s": ["One", "Two\nThree"]}}
+        with mock.patch.object(tree, "DIR", self.dir), mock.patch.object(server, "tree_texts", dict), mock.patch.object(tree, "passives", lambda *who: nodes):
+            self.assertIn("Next towards the target: Node 2 (One; Two; Three)", server.level_message(12)[1], "not only the first line")
         with mock.patch.dict(tree.compact()["nodes"], {"4": {**tree.compact()["nodes"]["4"], "u": ["9"]}}):  # 4 only appears with 9
             for mine, point in (("2", "3"), ("23", None), ("239", "4")):
                 status["current"]["nodes"] = dict.fromkeys(mine, "main")

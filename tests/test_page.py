@@ -844,6 +844,15 @@ class Tree(Page):
             self.assertEqual(r[case], [there, there.replace("0", ""), there.replace("0", ""), *rest], cases[case])
         self.assertEqual(r[7:], ["13457", "123569", "12", "9"], "with a passive go those that need it, unless it was missing in this tree before")
 
+    def test_the_whole_text_in_a_row(self):
+        """The rows on the right of the tree only had the first line of the first value."""
+        r = self.run_page("tree.js", ["rowValues", "nodeRow"], """
+            const esc = x => x, treeNote = () => '', L = (x, ...v) => x, TREE = { K: { 1: { t: 'notable', name: 'N', values: given } } };
+            const row = nodeRow('1');
+            return [[...row.matchAll(/tree-value"[^>]*>([^<]*)</g)].map(m => m[1]), row.match(/title="([^"]*)"/)?.[1] || ''];""",
+                          [], ["one"], ["one", "two\nthree"], ["one", "two\n\nthree\n• four"])
+        self.assertEqual(r, [[[], ""], [["one"], ""], [["one", "two", "three"], ""], [["one", "two …"], "one\ntwo\nthree\n• four"]])
+
     def test_what_comes_with_the_ascendancy(self):
         """“Sanguimancy” of a Blood Mage, here 2, costs nothing. 1 is the start of the ascendancy, 2 and 3 follow it, 4 hangs on 3. Without it in the tree, a way led over it and cost a point."""
         r = self.run_page("tree.js", ["needed", "begins", "isAllocated", "holds", "forBoth", "newKind", "pathTo", "whyNot", "connected", "allocate", "removeNode", "wayTo", "hoverWay", "nodeTip"], """

@@ -398,6 +398,7 @@ input[type=checkbox] { accent-color: #b8914e; }
 .tree-name { display: grid; line-height: 1.25; min-width: 0; }
 .tree-name b { font-weight: 600; font-size: 14px; }
 .tree-name .quiet { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tree-name .tree-value { white-space: normal; }
 .tree-point { justify-self: center; width: 9px; height: 9px; border-radius: 50%; background: #8a7a5c; box-shadow: 0 0 0 1px #000; }
 .tree-point.notable { width: 13px; height: 13px; background: #d9b36a; }
 .tree-point.keystone { width: 12px; height: 12px; background: #f0a35a; border-radius: 2px; transform: rotate(45deg); }
