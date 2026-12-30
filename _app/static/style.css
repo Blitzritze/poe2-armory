@@ -392,7 +392,7 @@ input[type=checkbox] { accent-color: #b8914e; }
 .tree-h { display: flex; align-items: center; gap: 8px; margin: 14px 4px 4px; color: var(--quiet); font-size: 13px; } .tree-panel > .tree-h:first-child { margin-top: 2px; } .tree-h > :last-child:not(.help-button) { margin-left: auto; }
 .help-button { display: inline-grid; place-items: center; flex: none; width: 18px; height: 18px; padding: 0; border: 1px solid #ffffff33; border-radius: 50%; background: none; color: var(--quiet); font-size: 11px; font-weight: 600; line-height: 1; cursor: pointer; } .help-button:hover, .help-button[aria-expanded="true"] { color: var(--text); border-color: currentColor; }
 .tree-edit-bar:not([hidden]) { display: flex; flex-wrap: wrap; gap: 8px; flex-basis: 100%; }
-@container (max-width: 400px) { .tree-left, .tree-right { flex-wrap: wrap; } #tree-edit-bar .segment { flex: 0 1 auto; height: auto; min-height: 32px; white-space: normal; } }  /* a very narrow window: several lines instead of buttons nobody can see */
+@container (max-width: 400px) { .tree-left, .tree-right { flex-wrap: wrap; } .tree-bar > * { flex-basis: 100%; } .tree-bar { left: 5px; right: 5px; } #tree-edit-bar .segment { flex: 0 1 auto; height: auto; min-height: 32px; white-space: normal; } .tree-target-choice { flex-basis: 100%; max-width: none; } }  /* a very narrow window: several lines instead of buttons nobody can see */
 [data-place]:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 3px; }  /* reached with the keyboard */
 .tree-row { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 3px 4px; border-radius: 3px; cursor: pointer; }
 .tree-row:hover { background: #ffffff0f; }
@@ -938,3 +938,12 @@ html.no-ai [data-ai]:not(#ai-choice *), html:not(.no-ai) [data-no-ai] { display:
 .death-bar { display: flex; height: 10px; border-radius: 3px; background: rgba(150, 140, 120, .16); overflow: hidden; } .death-bar > i { background: currentColor; }
 .death-bar > u { opacity: .5; background: repeating-linear-gradient(135deg, currentColor 0 3px, transparent 3px 6px); }
 #death { display: grid; gap: 6px; margin-top: 6px; } #death .char-h { margin: 8px 0 0; }
+/* A narrow window: the room is for the words, not for the margins */
+@media (max-width: 480px) {
+  html[data-theme] body main { padding-inline: 10px; } html[data-theme] main .tab .window:not(.tree-area, .skills-list) { padding-inline: 12px; }
+  .tt { min-width: 0; } .loot-left { grid-template-columns: 56px minmax(0, 1fr); } .loot-icon { max-width: 56px; }
+  .sk-row > summary { grid-template-columns: 56px minmax(0, 1fr) 16px; gap: 8px 10px; padding-inline: 10px; } .sk-cells, .sk-side { grid-column: 1 / -1; } .sk-cell { width: 100%; } .sk-open { padding-inline: 10px; }
+  .tree-bar .tree-target-choice { font-size: 12px; padding-inline: 3px; } .ai-field select { font-size: 11.5px; padding-inline: 3px; } .value-tile { padding-inline: 8px; } .value-label { font-size: 12px; }
+  .tree-tabs { grid-auto-columns: auto; } .tiers .delta, .crafting .delta { flex-wrap: wrap; } .tiers .delta .vn, .crafting .delta .vn { margin-left: auto; }
+}
+@container (max-width: 300px) { .craft-inside { padding-left: 8px; } .craft-row { padding-left: 0; } .craft-line { grid-template-columns: minmax(0, 1fr); } .craft-line > .want-effect { grid-column: 1; } .craft-tier > :nth-child(2), .craft-tier > .want-effect { padding-left: 0; } }

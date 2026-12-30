@@ -106,7 +106,7 @@ const aiContext = () => L`<label class="ai-field" title="This much text fits int
 function renderAi() {
   if (!AI.d) return;
   const d = AI.d, a = aiProvider(AI.shown), active = a.id === d.provider;
-  $('#ai-provider').innerHTML = d.list.map(x => `<option value="${x.id}" ${x.id === AI.shown ? 'selected' : ''}>${esc(LS(x.name))}${x.id === d.provider && !x.missing ? L(' · active') : ''}</option>`).join('');
+  $('#ai-provider').innerHTML = d.list.map(x => `<option value="${x.id}" ${x.id === AI.shown ? 'selected' : ''}>${esc(LS(x.name))}${x.id === d.provider && !x.missing ? ' ✓' : ''}</option>`).join('');
   let h = a.note ? `<div class="quiet small">${esc(LS(a.note))}</div>` : '';
   if (a.local_note && !active) h += `<div class="ai-warning" role="note">${aiLocalText(a.local_note)}</div>`; // if active, it is already shown at the top
   if (a.id === 'claude' && !a.subscription.missing) {

@@ -618,10 +618,12 @@ new ResizeObserver(searchHint).observe($('#tree-search'));
 document.fonts.ready.then(searchHint);
 $('#tree-search').addEventListener('input', e => { TREE.search = e.target.value.trim().toLowerCase(); searchTree(); draw(); });
 $('#tree-fit').addEventListener('click', () => { fitView(); draw(); });
+const narrow = matchMedia('(max-width: 480px)');  // there is no room for “Target: ” in front of every name
+narrow.addEventListener('change', () => { if (TREE.info) renderTargetChoice(); });
 function renderTargetChoice() {
   const info = TREE.info || {}, list = info.target_list || [];
   const name = k => targetName(k, list.find(z => z.key === k)?.name);
-  const opt = z => L`<option value="${z.key}" ${TREE.targetChoice === z.key ? 'selected' : ''}>Target: ${esc(targetName(z.key, z.name))}` +
+  const opt = z => L`<option value="${z.key}" ${TREE.targetChoice === z.key ? 'selected' : ''}>${narrow.matches ? esc(targetName(z.key, z.name)) : L`Target: ${esc(targetName(z.key, z.name))}`}` +
     `${z.key === info.final_target ? L(' (final target)') : ''}${z.filled ? ' ✓' : L(' (empty)')}</option>`;
   $('#tree-target').innerHTML = L`<option value="auto">Target: automatic (${esc(name(info.target_active))})</option>` +
     L`<optgroup label="Acts">${list.filter(z => /^[1-6]$/.test(z.key)).map(opt).join('')}</optgroup>` +

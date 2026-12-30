@@ -860,8 +860,10 @@ class Tree(Page):
         r = self.run_page("tree.js", ["targetName", "renderTargetChoice"], """
             const L = (x, ...v) => typeof x === 'string' ? x : String.raw({ raw: x }, ...v), LS = x => ({ Life: 'Leben', 'Final tree': 'Finaler Baum' })[x] || x, esc = x => x, box = {}, $ = () => box;
             const TREE = { info: { target_active: given, final_target: given, target_list: [{ key: 'final', name: 'Final tree', filled: true }, { key: 'e-1', name: 'Life', filled: true }] } };
-            renderTargetChoice(); return [...box.innerHTML.matchAll(/<option[^>]*>([^<]*)/g)].map(m => m[1]).slice(0, 3);""", "e-1", "final")
-        self.assertEqual(r, [["Target: automatic (Life)", "Target: Finaler Baum ✓", "Target: Life (final target) ✓"], ["Target: automatic (Finaler Baum)", "Target: Finaler Baum (final target) ✓", "Target: Life ✓"]])
+            const narrow = {}, texts = matches => { narrow.matches = matches; renderTargetChoice(); return [...box.innerHTML.matchAll(/<option[^>]*>([^<]*)/g)].map(m => m[1]).slice(0, 3); };
+            return [...texts(false), texts(true)[2]];""", "e-1", "final")
+        self.assertEqual(r, [["Target: automatic (Life)", "Target: Finaler Baum ✓", "Target: Life (final target) ✓", "Life (final target) ✓"],
+                             ["Target: automatic (Finaler Baum)", "Target: Finaler Baum (final target) ✓", "Target: Life ✓", "Life ✓"]])  # the last one: in a narrow window
         self.assertNotRegex((STATIC / "tree.js").read_text(encoding="utf-8"), r"LS\([\w.?]*target_name\)")  # neither above the side panel nor in the question whether to copy it
 
     def test_an_ascendancy_with_the_passives_of_another(self):
