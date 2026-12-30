@@ -597,7 +597,7 @@ class Run:
         self.step("stash: change an amount", self.say("7"), lambda: self.page.locator("main section img").locator("visible=true").nth(0).click())
         self.step("stash: change nothing", self.say(False), lambda: self.page.locator("main section img").locator("visible=true").nth(1).click())
         self.step("stash: as list", self.click("As list"), looks=True)
-        self.step("stash: change an amount in the list", self.fill_at("main input[type=number]", 2, "33"))
+        self.step("stash: change an amount in the list", self.fill_at("main input[type=number], main input[data-stash]", 2, "33"))
         self.step("stash: as stash", lambda: self.page.mouse.click(5, 5), self.click("As stash"))
         self.step("stash mode on", lambda: self.page.locator("header label").locator("visible=true").nth(0).click())
         self.step("stash mode off", lambda: self.page.locator("header label").locator("visible=true").nth(0).click())
