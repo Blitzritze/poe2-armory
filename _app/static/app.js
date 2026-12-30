@@ -803,7 +803,7 @@ function renderPatch() {
   $('#patch-latest').textContent = p.latest || L('unknown');
   $('#patch-new').innerHTML = fresh.length
     ? L`<span class="note">New: ${fresh.map(n => esc(LS(n.name)) + (n.source === 'file' ? L(' (file)') : '')).join(', ')}</span>`
-    : `<span class="quiet">${p.error ? esc(LS(p.error)) : L('Up to date') + (p.checked ? L` · checked at ${p.checked.slice(11, 16)}` : '')}</span>`;
+    : p.error ? `<span class="error">${esc(LS(p.error))}</span>` : `<span class="quiet">${p.checked ? L('Up to date') + L` · checked at ${p.checked.slice(11, 16)}` : L('Nothing checked yet.')}</span>`;
   if (p.coming) $('#patch-new').innerHTML += `<div class="quiet" title="${esc(L('Its patch notes are out already. The app uses them and loads the new game data when the game has the patch.'))}">${L`${esc(p.coming.name)} comes on ${shortTime(p.coming.time)}`}</div>`;
   $('#patch-evaluate').hidden = !fresh.length;
   const sd = S.game_data || {};

@@ -2467,7 +2467,8 @@
     "The app was restarted in the meantime. Please ask again.": "その間にアプリが再起動されました。もう一度質問してください。",
     "Delirium Drop": "Deliriumの戦利品",
     "Grants a Passive Skill Point": "パッシブポイント+1",
-    "Start the game once. If it is installed in an unusual folder, start the app like this in a command prompt in its folder: \"Start Armory.cmd\" --game-log \"D:\\Games\\Path of Exile 2\\logs\\Client.txt\"": "ゲームを一度起動してください。特別なフォルダーにある場合は、アプリのフォルダーで開いたコマンドプロンプトで次のようにアプリを起動してください： \"Start Armory.cmd\" --game-log \"D:\\Games\\Path of Exile 2\\logs\\Client.txt\""
+    "Start the game once. If it is installed in an unusual folder, start the app like this in a command prompt in its folder: \"Start Armory.cmd\" --game-log \"D:\\Games\\Path of Exile 2\\logs\\Client.txt\"": "ゲームを一度起動してください。特別なフォルダーにある場合は、アプリのフォルダーで開いたコマンドプロンプトで次のようにアプリを起動してください： \"Start Armory.cmd\" --game-log \"D:\\Games\\Path of Exile 2\\logs\\Client.txt\"",
+    "poe2db.tw did not answer with its own page. Do you still have to sign in to the Wi-Fi?": "poe2db.twから本来のページが返ってきませんでした。Wi-Fiへのログインがまだ必要ではありませんか？"
   },
   "_same_as_game": {
     "texts": {

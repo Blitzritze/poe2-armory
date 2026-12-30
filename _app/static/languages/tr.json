@@ -2468,6 +2468,7 @@
     "The app was restarted in the meantime. Please ask again.": "Uygulama bu arada yeniden başlatıldı. Lütfen tekrar sor.",
     "Delirium Drop": "Delirium ganimeti",
     "Grants a Passive Skill Point": "Bir pasif puan verir",
-    "Start the game once. If it is installed in an unusual folder, start the app like this in a command prompt in its folder: \"Start Armory.cmd\" --game-log \"D:\\Games\\Path of Exile 2\\logs\\Client.txt\"": "Oyunu bir kez başlat. Alışılmadık bir klasördeyse uygulamayı kendi klasöründe açılan komut isteminde şöyle başlat: \"Start Armory.cmd\" --game-log \"D:\\Games\\Path of Exile 2\\logs\\Client.txt\""
+    "Start the game once. If it is installed in an unusual folder, start the app like this in a command prompt in its folder: \"Start Armory.cmd\" --game-log \"D:\\Games\\Path of Exile 2\\logs\\Client.txt\"": "Oyunu bir kez başlat. Alışılmadık bir klasördeyse uygulamayı kendi klasöründe açılan komut isteminde şöyle başlat: \"Start Armory.cmd\" --game-log \"D:\\Games\\Path of Exile 2\\logs\\Client.txt\"",
+    "poe2db.tw did not answer with its own page. Do you still have to sign in to the Wi-Fi?": "poe2db.tw kendi sayfasıyla yanıt vermedi. Wi-Fi ağında hâlâ oturum açman mı gerekiyor?"
   }
 }

@@ -2839,15 +2839,19 @@ def check_patch() -> None:
         def look(v: str) -> tuple[str, int]:
             time.sleep(gamedata.PAUSE_S)
             text = gamedata.fetch(gamedata.patch_page(v))
+            if not (parts := gamedata.patch_parts(text, v)):
+                raise LookupError
             live[v] = gamedata.goes_live(text)
-            return v, max((h for h, _ in gamedata.patch_parts(text, v)), default=0)
+            return v, max(h for h, _ in parts)
+        if not versions:
+            raise LookupError
         found = [look(v) for v in versions[len(older):] or ([done[0]] if done else [])]
         while older and all(at > time.time() for at in live.values()):  # it was evaluated before the game has it
             found.insert(0, look(older.pop()))
         STATUS["patch_web"] = {"found": found, "live": live, "time": now()}
         STATUS.pop("patch_error", None)
     except Exception as e:  # noqa: BLE001
-        STATUS["patch_error"] = f"poe2db.tw not reachable: {e}"
+        STATUS["patch_error"] = "poe2db.tw did not answer with its own page. Do you still have to sign in to the Wi-Fi?" if isinstance(e, LookupError) and not e.args else f"poe2db.tw not reachable: {e}"
         LOADING.done("patch", failed=True)
 
 
@@ -2895,7 +2899,7 @@ def evaluate_patch() -> dict:
     check_patch()
     st = patch_status()
     if not st["new"]:
-        raise RuntimeError("No new patch notes found.")
+        raise RuntimeError(st["error"] or "No new patch notes found.")
     texts, words, w = [], patch_words(), translation.word
     for n in st["new"]:
         t = patch_notes(n)

@@ -162,6 +162,13 @@ class Patches(Page):
             return [$('#patch-new').innerHTML.replace(/<[^>]+>/g, ' ').trim().replace(/ +/g, ' '), $('#settings-new').textContent, $('#patch-evaluate').hidden];""", None, {"name": "1.0.1", "time": "2026-12-23 22:00:00"})
         self.assertEqual(shown, [["Up to date · checked at 09:05", "", True], ["Up to date · checked at 09:05 1.0.1 comes on 2026-12-23 22:00:00", "", True]])
 
+    def test_up_to_date_only_after_a_look(self):
+        """It also said so if poe2db had not answered yet, or never because the app was started with --offline."""
+        shown = self.run_page("app.js", ["renderPatch"], """
+            const boxes = {}, $ = n => boxes[n] ??= {}, L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), LS = L, esc = x => x;
+            global.S = { patch: { new: [], ...given } }; renderPatch(); return $('#patch-new').innerHTML;""", {}, {"checked": "2026-12-23 09:05:00", "error": "not reachable"})
+        self.assertEqual(shown, ['<span class="quiet">Nothing checked yet.</span>', '<span class="error">not reachable</span>'])
+
     def test_the_check_says_why_it_did_not_work(self):
         """The answer is the state of the patches, and this has an “error” of its own."""
         said = self.run_page("app.js", ["api"], self.LISTENER + r"""

@@ -407,12 +407,19 @@ class Patches(Folder):
         s = look()
         self.assertEqual((s["latest"], [n["name"] for n in s["new"]], s["coming"], self.asked), ("1.0.1", ["1.0.1"], None, ["", "Version_1.0.1"]))
 
-    def test_without_a_character_or_a_version(self):
-        self.pages[""] = "<p>nothing</p>"
-        for c in (server.C, None):
-            with mock.patch.object(server, "C", c):
-                server.check_patch()
-            self.assertEqual((server.patches_live(), server.STATUS.get("patch_error")), ([], None))
+    def test_the_login_page_of_a_wifi(self):
+        """It answers instead of every website, and the app said “Up to date”. Also if you have to sign in between two pages, and before a character is there."""
+        login = "<h2>Welcome</h2><p>Please accept the terms.</p>"
+        for page in ("", "Version_1.0.1"):
+            for c in (server.C, None):
+                with self.subTest(page, character=bool(c)), mock.patch.object(server, "C", c), mock.patch.dict(self.pages, {page: login}):
+                    server.STATUS.pop("patch_error", None)
+                    server.check_patch()
+                    self.assertEqual(server.patches_live(), [])
+                    self.assertIn("Wi-Fi", server.STATUS["patch_error"])
+        with mock.patch.dict(self.pages, {"": login}), self.assertRaisesRegex(RuntimeError, "Wi-Fi"):
+            server.evaluate_patch()  # it said that there are no new patch notes
+        self.assertIsNone(self.look()["error"])
 
     def test_an_evaluated_version_the_start_page_does_not_name(self):
         self.pages[""] = '<a href="/us/Version_1.0.0B">x</a>'
