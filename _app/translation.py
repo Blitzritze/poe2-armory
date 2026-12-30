@@ -16,6 +16,7 @@ import functools
 import json
 import os
 import re
+import sys
 import time
 import traceback
 from datetime import datetime
@@ -268,7 +269,7 @@ OR = " \u2060or "  # between alternatives in a message. The invisible character 
 
 
 RECENT: collections.deque = collections.deque(maxlen=40)  # the last messages about something that did not work, in English, for the self-test
-_PROBLEM = re.compile(r"(?i)\berror\b|\bnot (?:loaded|updated|reachable|found|installed|saved|added|available|possible)|could not|cannot|failed|postponed|unknown")
+_PROBLEM = re.compile(r"(?i)\berror\b|\bnot (?:loaded|updated|reachable|found|installed|saved|added|available|possible)|could not|cannot|failed|postponed|skipped|unknown")
 
 
 def problem(e: Exception, what: str) -> None:
@@ -284,7 +285,9 @@ def problem(e: Exception, what: str) -> None:
 
 def report(text: str, stamp: bool = True) -> None:
     """A line in the log (armory.log or console), in the selected language."""
-    if _PROBLEM.search(text):
+    if _PROBLEM.search(text) or sys.exc_info()[1]:  # whoever writes a line while an error is being handled writes about that error: “Card on top of the game: …”
+        if RECENT and RECENT[-1][21:] == text:  # the same every few seconds would push out all others
+            RECENT.pop()
         RECENT.append(f"{datetime.now():%Y-%m-%d %H:%M:%S}  {text}")
     line = (f"{datetime.now():%Y-%m-%d %H:%M:%S}  " if stamp else "") + ls(text)
     try:

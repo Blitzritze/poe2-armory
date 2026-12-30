@@ -64,6 +64,27 @@ class Messages(unittest.TestCase):
         self.assertEqual([m[21:] for m in translation.RECENT], ["poe2db.tw not reachable: timed out", "/api/state: KeyError: 'resi'"])
         self.assertIn("KeyError", log.getvalue())
 
+    def test_every_error_is_remembered(self):
+        """“Card on top of the game: …” has none of the words of a problem in it."""
+        with contextlib.redirect_stdout(io.StringIO()):
+            for n in (1, 1, 1, 2):
+                try:
+                    raise OSError(f"no window {n}")
+                except OSError as e:
+                    translation.report(f"Card on top of the game: {e}")
+            translation.report("Image index, page skipped: Bows: timed out")
+            translation.report("Gear: Doom Idol → Amulet")
+        self.assertEqual([m[21:] for m in translation.RECENT], ["Card on top of the game: no window 1", "Card on top of the game: no window 2", "Image index, page skipped: Bows: timed out"], "the same one only once")
+
+    def test_a_folder_with_the_name_of_a_class(self):
+        """It is not private, and without the word nobody knows what a message is about."""
+        words = "Druid Duelist Huntress Marauder Mercenary Monk Ranger Shadow Sorceress Templar Warrior Witch".split()
+        translation.RECENT.append("2026-12-30 10:00:00  not found: " + " ".join(words) + " Finn")
+        with mock.patch.object(server, "self_test_facts", lambda: facts()), mock.patch.object(server, "character_names", lambda: ["Finn"]), \
+                mock.patch.object(server.characters, "profiles", lambda base: [{"folder": w} for w in words]), mock.patch.object(server, "C", SimpleNamespace(dir=Path("Shadow"))):
+            report = server.self_test_answer([])["report"]
+        self.assertIn(" ".join(words) + " <name>", report)
+
 
 class NothingPrivate(unittest.TestCase):
     def clean(self, t: str) -> str:
@@ -88,6 +109,17 @@ class NothingPrivate(unittest.TestCase):
         for t, out in ((r"'C:\Users\O'Brien' is locked", "'<folder>/<name>' is locked"), (r'"C:\Users\O' + r"""'Brien" is locked""", '"<folder>/<name>" is locked'), (r"C:\Users\O'Brien", "<folder>/<name>"),
                        (r"C:\Users\Rosa is not D:\Secret\x.txt", "<folder>/<name><folder>/x.txt"), (r"'D:\Secret\x.txt' isn't there", "'<folder>/x.txt' isn't there")):
             self.assertEqual(self.clean(t), out)
+
+    def test_quotation_marks_in_a_folder(self):
+        """“C:\\My “old” games\\x.txt”: the name of the folder stayed, because it looked like the end of the path or the beginning of another one."""
+        for folder in ("“Secret”", "My „Secret“ Stuff", "«Secret» Stuff", "»Secret«", "Secret”s", "‘Secret’", "‚Secret‘", "“Secret”\\“Private”"):
+            for path in (rf"C:\{folder}\x.txt", rf"C:\Games\{folder}\Stuff\x.txt", rf"\\nas\{folder}\x.txt"):
+                for p in (path, path.replace("\\", "/") if path[0] == "C" else path, path.replace("\\", "\\\\")):
+                    for t in ("open “{}”", "open „{}“ now", "open «{}»", "open « {} »", 'open "{}"', "open '{}'", "open 「{}」", "open {}", "open (“{}”)"):
+                        out = self.clean(t.format(p))
+                        self.assertEqual([s for s in ("Secret", "Private", "Stuff", "Games", "nas") if s in out], [], f"{t.format(p)} → {out}")
+                        self.assertIn("x.txt", out)
+        self.assertEqual(self.clean(r"“D:\Secret\x.txt” and “D:\Private\y.txt” are damaged"), "“<folder>/x.txt” and “<folder>/y.txt” are damaged")
 
     def test_a_long_message(self):
         """It is cut off, but not in the middle of a name that would not be recognised any more."""

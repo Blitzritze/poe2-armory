@@ -6641,7 +6641,7 @@ def self_test_answer(page: list[str]) -> dict:
     points = self_test.check(facts)
     env = os.environ
     folders = [str(p) for p in (BASE, APP_DIR, Path.home(), *([GAME_LOG.parent] if GAME_LOG else []))] + [env.get(k, "") for k in ("LOCALAPPDATA", "APPDATA", "TEMP", "OneDrive")]
-    classes = {"druid", "huntress", "mercenary", "monk", "ranger", "sorceress", "warrior", "witch"}  # a folder is often called like the class, that is not private
+    classes = {"druid", "duelist", "huntress", "marauder", "mercenary", "monk", "ranger", "shadow", "sorceress", "templar", "warrior", "witch"}  # a folder is often called like the class, that is not private
     names = [n for n in (*character_names(), *(p["folder"] for p in characters.profiles(BASE)), C.dir.name) if n and n.lower() not in classes]
     names += [env.get(k, "") for k in ("USERNAME", "COMPUTERNAME", "USERDOMAIN")] + [Path.home().name]
     return {"points": points, "report": self_test.text(facts, points, [*translation.RECENT, *(f"Page: {x}" for x in page)], folders, names)}
