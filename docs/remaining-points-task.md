@@ -287,9 +287,9 @@ Keep this table up to date and push it with every group. State: open, done, gone
 | 82. The form for a bug report | gone | | in 1.19.0 already |
 | 83. `CONTRIBUTING.md` | done | `2afb13c` | Also `trouble.py`, which is new. No other names for the scopes, only the ones in use |
 | **H** | | | |
-| 84. The first start after an update ends early for another reason | open | | |
-| 85. A file with the state of the update stays in use | open | | |
-| 86. The same version unpacked by hand | open | | |
-| 87. A second start in the half second | open | | |
-| 88. Files left behind | open | | |
-| 89. An update from 1.12.1 or older | open | | |
+| 84. The first start after an update ends early for another reason | done | `a9f93be` | Simulation of 84 to 87 (stopped at each of 36 steps, then up to five starts of all sorts, 15,910 cases): 1,549 end better than in 1.19.0. 65 are different and not better, see 85. If the version that the update itself has started ends early, the old one still comes back at once |
+| 85. A file with the state of the update stays in use | done | `57f7c68` | Waits up to 60 seconds more, only if the files are a mixture. If the file is in use for even longer, it is as before. The 65 cases: the old version is complete again, and then somebody unpacks a broken version over it by hand. It stays, as in 1.19.0 if no file is in use |
+| 86. The same version unpacked by hand | done | `d6a636b` | If it crashes once more, the old version comes back |
+| 87. A second start in the half second | done | `07a2f35` | Tried with two real starts: in 1.19.0 two Armories ran in one folder, now the second opens the first. **Windows:** start the app by hand while an update restarts it |
+| 88. Files left behind | done | `b064b7e` | Only files older than ten minutes, and only in the folders of the app, plus the ones of the self-test and of the settings next to the characters |
+| 89. An update from 1.12.1 or older | done | `12d2aee` | These versions follow the order of the new package, so the two files that can repair it come first there. Measured with the real 1.12.1, switched off after each of 190 files: before, 165 left a mixture or an app that does not start, now 188 go back completely and 2 run as 1.12.1. One of the two shows the new number until the next version. The sentence is in the guide for earlier packages |
