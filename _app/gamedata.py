@@ -1058,14 +1058,15 @@ def affected(changes: list[dict], items: list[tuple[str, dict]]) -> list[dict]:
         page = page_for(it) if it else None
         if not page:
             continue
-        names = {m["name"] for m in it["mods"] if m.get("name")}
         affixes = {(m["kind"], m.get("name") or "", _template(_mod_text(m))) for m in it["mods"] if m["kind"] in ("prefix", "suffix")}
         lines = [poeitem.clean(z) for z in [*it["other"], *(z for m in it["mods"] if m["kind"] not in ("prefix", "suffix", "implicit") for z in m["lines"])]]
 
         def has(a: dict) -> bool:
-            if a["part"] == "normal":
-                return a["name"] in names
-            texts = [re.sub(r" \(from item level \d+\)$", "", z) for z in a["old"].split("; ")]  # many of the others have the same name, so the text decides
+            texts = [re.sub(r" \(from item level \d+\)$", "", z) for z in a["old"].split("; ")]  # many have the same name, so the text decides
+            if a["part"] == "normal":  # a wording that is not in the data: the name is enough if only one modifier has it
+                own = {t for _, n, t in affixes if n == a["name"]}
+                same = {(e[1], tuple(e[3])): _template(e[4]) for e in (data().get("pages") or {}).get(page, {}).get("normal") or [] if e[0] == a["name"]}
+                return bool(own & set(map(_template, texts))) or bool(own) and len(same) < 2 and not own & set(same.values())
             if a["part"] in ("corrupted", "upgraded"):  # only the values say which of the two it is
                 return any(all(any(_in_range(part, z) for z in lines) for part in t.split(" / ")) for t in texts)
             return any(t in map(_template, texts) and (n == a["name"] or a["part"] == "bloodmark" and kind == "suffix") for kind, n, t in affixes)

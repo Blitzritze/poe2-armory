@@ -167,6 +167,22 @@ class Lists(Folder):
             own = gamedata.affected(changes, [("a", item(area)), ("b", item(time_)), ("c", item("Leech 3% of Physical Attack Damage as Life (enchant)\n--------\n" + area, "--------\nCorrupted")), ("d", item('{ Suffix Modifier "of Blood" }\nCurses have 12(9-15)% reduced Duration'))])
         self.assertEqual([(x["place"], x["mod"]) for x in own], [("b", "of Kurgal"), ("c", "Corrupted"), ("d", "Bloodvial of Komaki")])
 
+    def test_one_name_for_two_modifiers(self):
+        """“Fecund” on a belt is maximum Life or charges for flasks, and 13 other pages have such a pair. A change of one of them named the items with the other one."""
+        life, charges, hale = ["Fecund", 1, 65, ["Life"], "+(160-179) to maximum Life"], ["Fecund", 1, 32, ["Charges"], "Flasks gain (0.43-0.48) charges per Second"], ["Hale", 1, 1, ["Mana"], "+(10-19) to maximum Mana"]
+        belt = lambda name, line: poeitem.parse(f'Item Class: Belts\nRarity: Rare\nDoom Loop\nLeather Belt\n--------\nItem Level: 70\n--------\n{{ Prefix Modifier "{name}" (Tier: 1) }}\n{line}')  # noqa: E731
+        items = [("a", belt("Fecund", "+170(160-179) to maximum Life")), ("b", belt("Fecund", "Flasks gain 0.45(0.43-0.48) charges per Second")), ("c", belt("Fecund", "Something nobody knows")), ("d", belt("Hale", "+12(10-19) to maximum Mana")),
+                 ("e", belt("Hale", "Mana from before a patch"))]
+        before = {"Belts": {"normal": [life, charges, hale]}}
+        for part, new, expected in ((0, "+(150-169) to maximum Life", ["a"]), (1, "Flasks gain (0.2-0.3) charges per Second", ["b"]), (2, "+(5-9) to maximum Mana", ["d", "e"])):
+            after = {"Belts": {"normal": [[*e[:4], new] if i == part else e for i, e in enumerate(before["Belts"]["normal"])]}}
+            with self.subTest(new), mock.patch.object(gamedata, "data", lambda: {"pages": after}):
+                self.assertEqual([x["place"] for x in gamedata.affected(gamedata.compare_data(before, after), items)], expected)
+        reworded = {"Belts": {"normal": [life, charges, [*hale[:4], "(10-19) more maximum Mana"]]}}
+        with mock.patch.object(gamedata, "data", lambda: {"pages": reworded}):
+            found = gamedata.affected(gamedata.compare_data(before, reworded), [*items, ("f", belt("Hale", "12(10-19) more maximum Mana"))])
+        self.assertEqual([x["place"] for x in found], ["d", "e"], "the last one has the new words already")
+
     def test_the_runes_in_their_new_lists(self):
         """Since 22 December 2026 poe2db has a list for every kind of rune, with the same content."""
         self.assertTrue(self.load(self.ONE)["first_time"])
