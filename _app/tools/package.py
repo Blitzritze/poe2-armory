@@ -56,9 +56,11 @@ def part(entry: dict, folder: Path) -> Path:
 
 
 def app_files() -> list[str]:
-    """Everything that is in Git and that a player needs."""
+    """Everything that is in Git and that a player needs. The two files that can repair an interrupted update come first: up to 1.12.1 the app replaces its files in this order.
+    Later versions replace these two last, whatever the order is here."""
     out = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=True).stdout
-    return sorted(f for f in out.split("\0") if f and not f.startswith(LEFT_OUT) and (ROOT / f).is_file())
+    files = sorted(f for f in out.split("\0") if f and not f.startswith(LEFT_OUT) and (ROOT / f).is_file())
+    return [*updates.LAST, *(f for f in files if f not in updates.LAST)]
 
 
 def build_programs(folder: Path, runtime: dict, parts: Path) -> None:

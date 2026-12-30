@@ -776,6 +776,33 @@ class Installing(unittest.TestCase):
         self.assertEqual([f"{k}/{f}" for k, names in others.items() for f in names if not (folders[k] / f).exists()], [])
         self.assertTrue((folders["data"] / "names.json.tmp").exists())
 
+    def test_an_interrupted_update_from_1_12_1(self):
+        """Up to 1.12.1 the app replaces its files in the order of the new manifest. Most interruptions left a mixture that did not start any more."""
+        with mock.patch.dict(sys.modules), mock.patch.object(sys, "path", [str(ROOT / "_app" / "tools"), *sys.path]):
+            import package
+            order = package.app_files()
+        self.assertEqual((order[:2], len(order) == len(set(order))), (["_app/updates.py", "_app/server.py"], True))
+        old = {**{f: "old" for f in self.NEW}, "_app/updates.py": "old", "_app/z.py": "old", "_app/a.py": "old"}
+        del old["_app/added.py"]
+        files = sorted([*old, "_app/added.py"], key=lambda f: (order.index(f) if f in order[:2] else 2, f))
+        for at in range(len(files) + 1):
+            shutil.rmtree(self.base)
+            for f, text in {**old, f"_app/{updates.MANIFEST}": json.dumps({"version": "1.12.1", "programs": "p1", "files": {f: "" for f in old}})}.items():
+                self.write(self.base / f, text)
+                self.write(self.base / updates.WORK / "backup" / f, text)
+            for f, text in (("p1/python/python.exe", "1"), ("p2/python/python.exe", "2"), ("current.txt", "p2\n")):
+                self.write(self.base / updates.PROGRAMS / f, text)
+            updates._state(self.base, step="replacing", to=updates.VERSION, added=["_app/added.py"], programs="p1", **{"from": "1.12.1"})
+            for f in files[:at]:
+                self.write(self.base / f, "new")
+            if (self.base / "_app/server.py").read_text() == "new":  # before that, the old one starts and does not repair anything
+                with mock.patch.object(updates, "_refused", lambda base: False):
+                    self.assertEqual(updates.repair(self.base), "restart", at)
+                self.assertEqual({f: (self.base / f).read_text() for f in old}, old, at)
+                self.assertEqual(((self.base / "_app/added.py").exists(), updates.current_programs(self.base)), (False, "p1"), at)
+            else:
+                self.assertLess(at, 2)
+
     def test_the_page_can_read_the_state_while_it_is_written(self):
         """Windows refuses both for a moment. Without the old state the update could not be undone."""
         updates._state(self.base, step="replacing", to="1.1.0")

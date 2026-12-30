@@ -574,6 +574,8 @@ What happens after **Update now**:
 3. It replaces its own files and restarts. Character folders, settings, images and game data are not touched.
 4. If the new version does not answer within 90 seconds, the old files come back and the old version starts again. The same happens at the next start if the PC is switched off during step 3. You can then start the update again.
 
+**If the app does not start any more** because the PC was switched off during an update from 1.12.1 or older, download the newest version from GitHub again and unpack it over the folder of the app. Your characters and settings stay.
+
 If you cloned the repository with Git, the app only tells you about new versions. Use `git pull` then.
 
 ## Self-test
