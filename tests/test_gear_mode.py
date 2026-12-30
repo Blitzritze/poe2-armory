@@ -6,6 +6,7 @@ import sys
 import tempfile
 import threading
 import unittest
+import urllib.error
 import urllib.request
 from pathlib import Path
 from unittest import mock
@@ -262,6 +263,39 @@ class GearMode(unittest.TestCase):
                 post(path, data)
                 self.assertFalse(server.STATUS["gem_mode"])
         self.assertEqual(said(), [["Arc", "Comet", "Spark"], ["Orb"]])
+
+    def test_every_skill_of_an_item_has_its_supports(self):
+        """There was only a line for the first skill of the weapon in the first set. The one of a sceptre, a shield, an amulet or the second set had no place, and its supports went to a gem or nowhere."""
+        support, giving = "Item Class: Support Gems\r\nRarity: Gem\r\n{}\r\n--------\r\nSpell", lambda cl, *skills: "\n".join([f"Item Class: {cl}", "Rarity: Rare", f"Own {cl}", "Base", "--------", *(f"Grants Skill: {s}" for s in skills)])
+        old = {"weapon": {"supports": [{"name": "Heft", "text": support.format("Heft"), "recorded": "2026-12-01"}]}, "skills": [{"id": "a1", "name": "Spark", "text": "", "supports": []}]}
+        server.write_json(server.C.skills, old)
+        lines = lambda: {g["name"]: (g["id"], g["from"], [s["name"] for s in g["supports"]]) for g in server.skills_answer()["groups"]}  # noqa: E731
+        wear = lambda **gear: server.C.gear.write_text("\n\n".join(f"{next(k for k, v in server.SLOT_HEADERS.items() if v == s)}:\n{t}" for s, t in gear.items()), encoding="utf-8")  # noqa: E731
+        wear(ring1=giving("Rings"))
+        self.assertEqual(lines(), {"Punch": ("weapon", "Weapon", ["Heft"]), "Spark": ("a1", "", [])})
+        staff, bow = giving("Staves", "Level 7 Crushing Earth", "Level 9 Firebolt"), giving("Bows")
+        wear(weapon=staff, weapon2=bow, offhand2=giving("Quivers"), amulet=giving("Amulets", "Level 11 Blink", "Level 9 Firebolt"))
+        self.assertEqual(lines(), {"Crushing Earth": ("weapon", "Weapon", ["Heft"]), "Firebolt": ("item:Firebolt", "Weapon", []), "Basic attack (Own Bows)": ("item:Basic attack (Own Bows)", "Weapon (set 2)", []),
+                                   "Blink": ("item:Blink", "Amulet", []), "Spark": ("a1", "", [])}, "each once, and what an earlier version has stored is still there")
+        with self.page() as post:
+            for id_, gems in (("item:Blink", ("Swift I", "Far")), ("weapon", ("Zenith I",))):
+                post("skills", {"action": "target", "id": id_})
+                for g in gems:
+                    self.copy(support.format(g))
+            self.assertEqual([lines()[n][2] for n in ("Crushing Earth", "Blink", "Firebolt", "Spark")], [["Zenith I"], ["Swift I", "Far"], [], []])
+            post("skills", {"action": "remove_support", "id": "item:Blink", "name": "Far"})
+            self.assertEqual(lines()["Blink"][2], ["Swift I"])
+            for wrong in ({"action": "target", "id": "item:Gone"}, {"action": "delete", "id": "item:Blink"}):
+                with self.assertRaises(urllib.error.HTTPError) as e:
+                    post("skills", wrong)
+                e.exception.close()
+        self.assertEqual(set(server.own_gems()[1]), {"Zenith I", "Swift I"})
+        wear(weapon=bow, weapon2=staff)
+        self.assertEqual([lines()[n][:1] + lines()[n][2:] for n in ("Basic attack (Own Bows)", "Crushing Earth")], [("item:Basic attack (Own Bows)", []), ("weapon", ["Zenith I"])], "the supports stay with their skill")
+        wear(weapon2=bow)
+        self.assertEqual(list(lines()), ["Basic attack (Own Bows)", "Spark"], "nobody fights with bare hands who has a bow in the other set")
+        self.assertEqual(server.read_skills()["items"]["Blink"]["supports"][0]["name"], "Swift I", "it is kept until the amulet is worn again")
+        self.assertIn("## Skill of an item (Weapon (set 2)): Basic attack (Own Bows)", server.skills_text(server.state()))
 
     def test_supports_after_a_full_disk(self):
         """The first support after a skill takes the place of the old ones. On a full disk it was not saved, and copied once more it stood next to them: more supports than the skill has sockets."""

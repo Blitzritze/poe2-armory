@@ -2245,7 +2245,7 @@ def prepare_language(pause: float = 0.5) -> None:
         tree_texts(load=True)
         game_language.load_places(d, [x for q in read_char().get("quests", []) for x in (q["name"].split(" (")[0], q.get("area"))])
         skills = read_skills()
-        gems = [x["name"] for g in (*skills["skills"], skills["weapon"]) for x in (g, *g.get("supports", [])) if x.get("name") and x.get("text")]
+        gems = [x["name"] for g in gem_groups(skills) for x in (g, *g.get("supports", [])) if x.get("name") and x.get("text")]
         jobs = [(game_language.load_type, game_language.type_page(it)) for it in read_gear()[0].values() if isinstance(it, dict)]
         jobs = list(dict.fromkeys(jobs + [(game_language.gem_lines, n) for n in gems]))
         for i, (job, what) in enumerate(jobs):
@@ -2661,10 +2661,9 @@ def images_own() -> list[str]:
     equip, sk = read_gear()[0], read_skills()
     for g in sk["skills"]:
         out += [g["name"] + "|skill", g["name"]]
-    for g in [sk["weapon"], *sk["skills"]]:
+    for g in gem_groups(sk):
         out += [(poeitem.parse(s.get("text") or "") or {}).get("name") or "" for s in g.get("supports", [])]
-    weapon = weapon_skill(equip)
-    out += [weapon + "|skill"] if weapon else []
+    out += [n + "|skill" for n in item_skills(equip)]
     out += [n for n, v in read_stash()["items"].items() if v.get("amount")]
     for act in read_guide_gem_file().get("acts", {}).values():
         for s in act.get("skills", []):
@@ -3823,6 +3822,11 @@ def read_skills() -> dict:
     return d
 
 
+def gem_groups(d: dict) -> list[dict]:
+    """Everything that can have supports: the skill of the weapon, those of the other items and your gems. d: from read_skills()"""
+    return [d["weapon"], *d.get("items", {}).values(), *d["skills"]]
+
+
 def gem_data(text: str) -> dict:
     """Level, quality, support sockets, requirements, tags, colour and effect from a copied gem."""
     t = (text or "").replace("\r\n", "\n").strip()
@@ -3885,13 +3889,38 @@ def gem_requirements() -> list[dict]:
     return out
 
 
-def weapon_skill(equip: dict) -> str:
-    w = equip.get("weapon")
-    if not w:
-        return "Punch"
-    for s in w.get("skills", []):
-        return re.sub(r"^Level \d+\s+", "", s)
-    return f"Basic attack ({w['name']})"
+def item_skills(equip: dict) -> dict[str, str]:
+    """{skill: slot of the item that gives it}, each once: first those of every weapon set, then those of the other gear. A weapon without one has its basic attack."""
+    weapons = [main for main, _ in poeitem.WEAPON_SETS.values()]
+    found = {} if any(equip.get(s) for s in weapons) else {"Punch": "weapon"}
+    for slot in dict.fromkeys((*(s for pair in poeitem.WEAPON_SETS.values() for s in pair), *poeitem.GEAR_SLOTS)):
+        if it := equip.get(slot):
+            for n in [re.sub(r"^Level \d+\s+", "", s) for s in it.get("skills", [])] or ([f"Basic attack ({it['name']})"] if slot in weapons else []):
+                found.setdefault(n, slot)
+    return found
+
+
+ITEM_SKILL = "item:"  # before the name of a skill that is not from the first weapon: what the page calls it
+
+
+def item_group(d: dict, name: str, names: list[str]) -> dict:
+    """The entry with the supports of a skill that comes from an item. names: all of them. Up to version 1.18 only the first one had one, d["weapon"]. It stays with the skill it was recorded for."""
+    recorded_for, others = d["weapon"].get("skill"), d.get("items", {})
+    if name not in others and (recorded_for == name or name == names[0] and recorded_for not in names):
+        return d["weapon"]
+    return others.get(name) or {"supports": []}
+
+
+def group_with(d: dict, id_: str) -> tuple[dict | None, str]:
+    """(entry of read_skills(), name of the skill) for the id of the page."""
+    if id_ == "weapon" or id_.startswith(ITEM_SKILL):
+        names = list(item_skills(read_gear()[0]))
+        if id_ == "weapon":
+            return d["weapon"], next((n for n in names if item_group(d, n, names) is d["weapon"]), names[0])
+        name = id_.removeprefix(ITEM_SKILL)
+        return (d.setdefault("items", {}).setdefault(name, item_group(d, name, names)), name) if name in names else (None, "")
+    s = next((s for s in d["skills"] if s["id"] == id_), None)
+    return s, s["name"] if s else ""
 
 
 def support_families(name: str, text: str) -> set[str]:
@@ -3910,7 +3939,9 @@ def record_gem(item: dict, text: str) -> str:
             z = STATUS.get("gem_target")
             group = None
             if z:
-                group = d["weapon"] if z["id"] == "weapon" else next((s for s in d["skills"] if s["id"] == z["id"]), None)
+                group, name = group_with(d, z["id"])
+                if group is d["weapon"]:
+                    group["skill"] = name
             if group is None:
                 return "not assigned: copy the skill first"
             if z.get("new"):
@@ -3944,18 +3975,19 @@ def skills_answer() -> dict:
 
     bonuses = {n: level_bonuses(z["equip"], n) for n in poeitem.WEAPON_SETS}
 
-    def group(g: dict, name: str, weapon: bool = False) -> dict:
+    def group(g: dict, name: str, slot: str = "") -> dict:
         info = gem_data(g["text"]) if g.get("text") else {"name": name, "sockets": 0, "level": None, "quality": None,
                                                             "requirements": {}, "colour": None, "tags": "", "effect": []}
         info["bonus"] = gem_level_bonus(info, bonuses[weapon_set_of(name, z["equip"])]) if info.get("level") else 0
         info["gem_level"] = info["level"]
         if info["level"]:
             info["level"] += info["bonus"]  # effective level, as the skill panel shows it
-        return {"id": "weapon" if weapon else g["id"], "name": name, "weapon": weapon, "text": g.get("text"),
+        return {"id": g["id"] if not slot else "weapon" if g is d["weapon"] else ITEM_SKILL + name, "name": name, "weapon": bool(slot), "from": poeitem.SLOT_LABEL.get(slot, ""), "text": g.get("text"),
                 "recorded": g.get("recorded"), "info": info,
                 "supports": [{**gem_data(s["text"]), "text": s["text"]} for s in g["supports"]]}
 
-    groups = [group(d["weapon"], weapon_skill(z["equip"]), True)] + [group(s, s["name"]) for s in d["skills"]]
+    granted = item_skills(z["equip"])
+    groups = [group(item_group(d, n, list(granted)), n, slot) for n, slot in granted.items()] + [group(s, s["name"]) for s in d["skills"]]
     advice = gamedata.supports()
     for g in groups:
         has = {s["name"] for s in g["supports"]}
@@ -4429,7 +4461,7 @@ def has_reward(q: dict, pick: str | None) -> bool:
 def own_gems() -> tuple[dict, dict]:
     """The recorded skills and all recorded supports by their name."""
     d = read_skills()
-    return {s["name"]: s for s in d["skills"]}, {x["name"]: x for g in (*d["skills"], d["weapon"]) for x in g["supports"]}
+    return {s["name"]: s for s in d["skills"]}, {x["name"]: x for g in gem_groups(d) for x in g["supports"]}
 
 
 def is_gem(info: dict, s: dict) -> bool:
@@ -5700,7 +5732,7 @@ def skills_text(z: dict) -> str:
     for g in a["groups"]:
         i = g["info"]
         if g["weapon"]:
-            lines.append(f"## Weapon skill: {g['name']}")
+            lines.append(f"## Skill of an item ({g['from']}): {g['name']}")
         else:
             reqs = ", ".join(f"{v} {k.title()}" if k != "level" else f"Level {v}" for k, v in i["requirements"].items())
             tier = f"Level {i['level']} (gem {i['gem_level']} + {i['bonus']} from gear)" if i["bonus"] else f"Level {i['level'] or '?'}"
@@ -6539,7 +6571,7 @@ def names_of_game(data: dict, d: "game_language.Dictionary") -> dict[str, str]:
         own = set()
         with contextlib.suppress(OSError):  # a file another program has locked: the answer of the AI is worth more than its names
             s = read_skills()
-            own = {g["name"] for g in s["skills"]} | {x["name"] for g in (*s["skills"], s["weapon"]) for x in g.get("supports", [])}
+            own = {g["name"] for g in s["skills"]} | {x["name"] for g in gem_groups(s) for x in g.get("supports", [])}
     with contextlib.suppress(OSError):
         rare |= {i["name"] for i in read_gear()[0].values() if i and i["rarity"] == "Rare" and i["base"]}
         known = "\n".join((read(C.drops), read(C.archive / f"{datetime.now():%Y-%m-%d}_app.txt"), *(x["text"] for x in read_kept())))
@@ -7079,16 +7111,15 @@ class Handler(BaseHTTPRequestHandler):
                 with LOCK:
                     sk = read_skills()
                     sid = str(d.get("id") or "")
-                    group = sk["weapon"] if sid == "weapon" else next((s for s in sk["skills"] if s["id"] == sid), None)
+                    group, name = group_with(sk, sid)
                     if group is None:
                         return self._json({"error": "Skill not found."}, 400)
                     if d.get("action") == "target":  # the next supports you copy belong to this skill
-                        name = weapon_skill(read_gear()[0]) if sid == "weapon" else group["name"]
                         gear_mode(False)
                         STATUS["gem_mode"] = True
                         STATUS.setdefault("gem_session", [])
                         STATUS["gem_target"] = {"id": sid, "name": name, "new": True}
-                    elif d.get("action") == "delete" and sid != "weapon":
+                    elif d.get("action") == "delete" and group in sk["skills"]:
                         sk["skills"] = [s for s in sk["skills"] if s["id"] != sid]
                         if (STATUS.get("gem_target") or {}).get("id") == sid:
                             STATUS["gem_target"] = None

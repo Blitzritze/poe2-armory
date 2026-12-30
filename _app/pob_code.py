@@ -643,7 +643,7 @@ def skills(code: dict, skill_set: dict | None, names: dict[str, str], weapon: st
             else:
                 level = number(x.at.get("level"), 1) + number(x.at.get("corruptLevel"))  # a corrupted gem can have a level more or less
                 active.append({"name": name, "level": min(40, max(1, level)), "quality": min(100, max(0, number(x.at.get("quality")))), "supports": [], **({"corrupted": x.at["corrupted"] == "true"} if x.at.get("corrupted") else {})})
-        if source:  # a skill that comes from an item. Only the one of the weapon has a place
+        if source:  # a skill that comes from an item. Only the supports of the weapon are taken over
             if weapon and source.startswith(f"Item:{weapon}:"):
                 out["weapon"] += supports
         elif active:

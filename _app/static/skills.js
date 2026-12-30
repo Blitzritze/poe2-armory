@@ -51,7 +51,7 @@ function skillRow(x, i) {
   const side = target ? L('<span class="good">Supports go here</span>') : other.length ? other.slice(0, 2).join('') + (other.length > 2 ? ` <span class="quiet small">+${other.length - 2}</span>` : '')
     : free ? `<span class="sk-free">${free === 1 ? L('1 free socket') : L`${free} free sockets`}</span>` : '<span class="sk-best"></span>';
   return `<details class="sk-row${target ? ' recording' : ''}" data-skill="${x.id}" ${stayOpen(`skill-${x.id}`)}><summary><span class="sk-gem main" data-tip="${i}:-1">${x.weapon ? weaponSymbol(x.name) : gemImage([x.name + '|skill', x.name], info.colour)}</span>` +
-    `<span class="sk-title"><b>${skillOf(x)}</b><span class="quiet small">${x.weapon ? L('Weapon skill') : level + (info.quality ? ` · ${L`Quality +${info.quality}%`}` : '')}</span></span>` +
+    `<span class="sk-title"><b>${skillOf(x)}</b><span class="quiet small">${x.weapon ? (x.from === 'Weapon' ? L('Weapon skill') : esc(LS(x.from))) : level + (info.quality ? ` · ${L`Quality +${info.quality}%`}` : '')}</span></span>` +
     `<span class="sk-cells">${supports}</span><span class="sk-side small">${side}</span><span class="fold-arrow" aria-hidden="true">▸</span></summary><div class="sk-open">` +
     (other.length > 2 ? `<div class="sk-supports">${other.join('')}</div>` : '') + '<div class="small sk-better"></div>' +
     ((x.recommended || []).length ? L`<div class="sk-recommended"><div class="quiet small">Supports recommended by the game</div>` +
@@ -129,6 +129,6 @@ tooltipArea($('#skills-list'), el => {
   const g = SKILLS.groups[gi];
   if (!g) return null;
   if (si >= 0) return g.supports[si] ? gemTip(g.supports[si], g.supports[si].name, 'support') : null;
-  return (g.weapon ? nameTip(LS(g.name), L('<div class="tt-grey">Skill of your weapon</div>')) : gemTip(g.info, g.name, 'skill'));
+  return (g.weapon ? nameTip(LS(g.name), g.from === 'Weapon' ? L('<div class="tt-grey">Skill of your weapon</div>') : `<div class="tt-grey">${esc(LS(g.from))}</div>`) : gemTip(g.info, g.name, 'skill'));
 });
 if ($('#tab-skills').classList.contains('active')) loadSkills();
