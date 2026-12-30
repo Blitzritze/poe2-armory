@@ -689,6 +689,8 @@
     "Ascendancy": "전직",
     "Current: allocated{0}": "현재: 할당됨{0}",
     "Current: not allocated": "현재: 할당되지 않음",
+    "You get it together with your ascendancy, without a point": "포인트 없이 전직과 함께 얻습니다",
+    "Nobody can take it back": "되돌릴 수 없습니다",
     "Target: yes": "목표: 예",
     "Target: no": "목표: 아니요",
     "Only appears with {0}": "{0} 할당 시에만 나타남",

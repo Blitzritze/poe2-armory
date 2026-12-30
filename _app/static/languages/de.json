@@ -690,6 +690,8 @@
     "Ascendancy": "Aszendenz",
     "Current: allocated{0}": "Ist: verteilt{0}",
     "Current: not allocated": "Ist: nicht verteilt",
+    "You get it together with your ascendancy, without a point": "Bekommst du zusammen mit deiner Aszendenz, ohne einen Punkt",
+    "Nobody can take it back": "Lässt sich nicht zurücknehmen",
     "Target: yes": "Ziel: ja",
     "Target: no": "Ziel: nein",
     "Only appears with {0}": "Erscheint nur mit {0}",

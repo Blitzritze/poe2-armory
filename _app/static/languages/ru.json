@@ -690,6 +690,8 @@
     "Ascendancy": "Восхождение",
     "Current: allocated{0}": "Сейчас: взято{0}",
     "Current: not allocated": "Сейчас: не взято",
+    "You get it together with your ascendancy, without a point": "Даётся вместе с восхождением, без траты очка",
+    "Nobody can take it back": "Убрать нельзя",
     "Target: yes": "В цели: да",
     "Target: no": "В цели: нет",
     "Only appears with {0}": "Появляется, только если взято: {0}",

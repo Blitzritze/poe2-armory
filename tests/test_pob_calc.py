@@ -1463,6 +1463,32 @@ class App(WithApp):
             self.assertTrue(r["remove"] and all("free" not in g["nodes"] for g in r["remove"]), "nobody can take back what comes with the ascendancy")
             self.assertEqual(sum(server.tree.points(g["nodes"]) for g in r["remove"]), 1, "“leaf” brings no point")
 
+    def test_what_comes_with_an_ascendancy(self):
+        """A tree without “Sanguimancy”: it was the next point to take, and Path of Building 2 calculated without it."""
+        nodes = {"start": {"t": "start"}, "x": {"t": "asc-start", "a": "One"}, "free": {"t": "notable", "a": "One", "f": 1}, "a": {"t": "normal", "a": "One"}, "b": {"t": "notable", "a": "One"},
+                 "choice": {"t": "notable", "a": "One", "f": 1}, "c": {"t": "normal", "a": "One"}, "late": {"t": "notable", "a": "One", "f": 1, "u": ["b"]}, "1": {"t": "normal"}}
+        nodes = {k: {"n": k.upper(), "s": [k], "x": 0, "y": 0, **v} for k, v in nodes.items()}
+        edges = [["start", "1"], ["x", "free"], ["free", "a"], ["a", "b"], ["b", "choice"], ["choice", "c"], ["x", "late"]]
+        asc = {"id": "One", "name": "Oracle", "start": "x"}
+        with mock.patch.dict(server.tree.compact(), {"nodes": nodes, "edges": edges}), mock.patch.object(server.tree, "_GRAPH", None), \
+                mock.patch.object(server.tree, "find_class", lambda text: ({"name": "Druid", "start": "start", "ascendancies": []}, asc)):
+            every = dict.fromkeys(("1", "free", "a", "b", "choice", "c", "late"), "main")
+            status = {"current": {"nodes": {"1": "main"}, "attributes": {}}, "target": {"nodes": every, "attributes": {}}, "targets": {}}
+            server.write_json(server.C.tree, status)
+            u = server.tree_answer()
+            self.assertEqual((u["given"], u["next"], u["open"]), (["free"], ["a", "b", "c"], 3), "only what costs a point")
+            self.assertEqual(u["missing"], ["b", "choice", "late"], "what you choose without a point is still named")
+            self.assertEqual(server.tree.read(server.C.tree)["current"]["nodes"], {"1": "main"}, "nothing is written into your tree")
+            text = server.tree.summary(server.tree.read(server.C.tree), "Druid / Oracle")
+            self.assertIn("Ascendancy notables:\n- FREE: free", text.split("## Target tree")[0])
+            self.assertEqual(server.pob_character()["tree"]["nodes"], {"free": "main", "1": "main"})
+            self.assertEqual(server.tree.connected_nodes({"a", "1"}, "start", "x"), {"a", "1"}, "a picture without it keeps what is behind it")
+            status["target"]["nodes"] = {"1": "main", "a": "main"}
+            server.write_json(server.C.tree, {**status, "current": {"nodes": {"1": "main", "free": "main"}, "attributes": {}}})
+            self.assertEqual(server.tree_answer()["extra"], [])
+            asc = None
+            self.assertEqual((server.tree_answer()["given"], server.pob_character()["tree"]["nodes"]), ([], {"1": "main", "free": "main"}))
+
     def test_exchange(self):
         """1 - a - b is allocated, 1 - c is new and there is no free point: b is what holds nothing else."""
         nodes = {k: {"n": k.upper(), "t": t, "s": [k], "x": 0, "y": 0} for k, t in (("start", "start"), ("1", "normal"), ("a", "normal"), ("b", "normal"), ("j", "jewel"), ("c", "normal"), ("d", "notable"))}

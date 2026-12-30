@@ -346,18 +346,15 @@ def connected_nodes(nodes: set, start: str, asc_start: str | None) -> set:
     """Keeps only nodes that can be reached from the class start (or the ascendancy start)."""
     nb, K = graph(), compact()["nodes"]
     ok = set()
-    for s in (start, asc_start):
-        if not s:
-            continue
-        q = deque([s])
-        seen = {s}
+    for begin in ({start} - {None}, begin_of(asc_start)):
+        q, seen = deque(begin), set(begin)
         while q:
             x = q.popleft()
             for y in nb.get(x, ()):
                 if y in nodes and y not in seen and K[y]["t"] != "start":
                     seen.add(y)
                     q.append(y)
-        ok |= seen - {s}
+        ok |= seen & nodes
     return ok
 
 
@@ -377,9 +374,10 @@ def next_nodes(current: set, target: set, start: str, asc_start: str | None, n: 
     first those that lead to the next missing notable the fastest. steps: order of the guide, if it gives one.
     free: ascendancy points that can be used now. As many of the ascendancy come first and the others last, every level-up brings a point for the tree.
     kinds: what the passives of both trees count for. A main point does not hang on one of a weapon set, unless nothing else is left.
-    What is not there yet comes last, because something else of the target makes it appear."""
+    What is not there yet comes last, because something else of the target makes it appear. What costs nothing is no suggestion for a point, it only holds others."""
     nb, K = graph(), compact()["nodes"]
-    missing = target - current
+    missing = {k for k in target - current if not K[k].get("f")}
+    costs_nothing = target - current - missing
     important = {k for k in missing if K[k]["t"] in ("notable", "keystone", "jewel")}
 
     def distance(k: str) -> int:
@@ -396,9 +394,11 @@ def next_nodes(current: set, target: set, start: str, asc_start: str | None, n: 
                     q.append((y, d + 1))
         return 99
 
-    owned = set(current) | {start} | ({asc_start} if asc_start else set())
+    owned = set(current) | {start} | begin_of(asc_start)
     order = []
     while missing - set(order) and len(order) < n:
+        while beside := {k for k in costs_nothing - owned if not locked(k, owned) and not owned.isdisjoint(nb.get(k, ()))}:
+            owned |= beside
         beside = {k: {y for y in nb.get(k, ()) if y in owned} for k in missing - set(order)}
         border = [k for k, ys in beside.items() if any(_holds(kinds or {}, y, k) for y in ys)] or [k for k, ys in beside.items() if ys]
         if not border:
@@ -423,7 +423,17 @@ def points(passives) -> int:
 def given(asc: dict | None) -> set:
     """What you get together with an ascendancy, for example “Sanguimancy” as a Blood Mage. Everything else hangs on it, and nobody can take it back."""
     K = compact()["nodes"]
-    return {k for k in graph().get(asc["start"], ()) if K[k].get("f") and not K[k].get("u")} if asc else set()
+    return {k for k in graph().get(asc.get("start"), ()) if K[k].get("f") and not K[k].get("u")} if asc else set()
+
+
+def begin_of(asc_start: str | None) -> set:
+    """Where the points of an ascendancy begin: its start and what you get together with it."""
+    return {asc_start} | given({"start": asc_start}) if asc_start else set()
+
+
+def with_given(nodes: dict, asc: dict | None) -> dict:
+    """The allocated passives with what you get together with the ascendancy: neither a picture nor the game log has to name it."""
+    return {**dict.fromkeys(sorted(given(asc)), "main"), **nodes}
 
 
 def connected(nodes: set, begin: set, kinds: dict | None = None) -> set:
@@ -798,18 +808,19 @@ def overview(status: dict, class_text: str, target_key: str = "final", level: in
     K = passives(class_, asc)
     start = class_["start"] if class_ else None
     asc_start = asc["start"] if asc else None
-    current, target = status["current"]["nodes"], get_target(status, target_key)["nodes"]
+    free_ones = given(asc)
+    current, target = with_given(status["current"]["nodes"], asc), get_target(status, target_key)["nodes"]
     due, later, over = at_level(get_target(status, target_key), level)
     later = {k: v for k, v in later.items() if k not in current}
     order = lambda wanted, n: next_nodes(set(current), wanted, start, asc_start, n, steps_at(get_target(status, target_key), level), free, {**due, **current}) if start and wanted else []  # noqa: E731
     missing = sorted((x for x in set(due) - set(current) if K[x]["t"] in ("notable", "keystone")), key=lambda x: K[x]["n"])
-    extra = sorted((x for x in set(current) - (set(target) - over) if target), key=lambda x: (K[x]["t"] != "notable", K[x]["n"]))
+    extra = sorted((x for x in set(current) - (set(target) - over) - free_ones if target), key=lambda x: (K[x]["t"] != "notable", K[x]["n"]))
     return {
         "class": class_["name"] if class_ else None, "start": start,
         "ascendancy": asc, "in_name": in_name(class_text), "next": order(set(due), 8), "missing": missing, "extra": extra,
         "next_point": next((k for k in order({k for k in due if not K[k].get("a")}, 1) if not locked(k, current)), None),  # what a passive point can buy: an ascendancy has points of its own, and some passives are not there yet
         "counts": {"current": count_nodes(current), "target": count_nodes(due)},
-        "open": len(set(due) - set(current)),
+        "open": points(set(due) - set(current)), "given": sorted(free_ones),
         "later": {"amount": len(later), "level": min(later.values()), "nodes": sorted(later)} if later else None, "over": sorted(over),
         "kinds": {k: kind for k, kind in due.items() if kind != target[k]},  # at this level in another weapon set than at the end
         "target_key": target_key, "target_name": target_name(status, target_key),
@@ -825,6 +836,7 @@ def summary(status: dict, class_text: str, act: int = 0, level: int | None = Non
     if not current["nodes"] and not target["nodes"]:
         return "Not recorded yet."
     u = overview(status, class_text, key, level, free)
+    current = {**current, "nodes": with_given(current["nodes"], u["ascendancy"])} if current["nodes"] else current
     lines = []
 
     def named(k: str) -> str:

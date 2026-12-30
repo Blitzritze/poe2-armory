@@ -690,6 +690,8 @@
     "Ascendancy": "Ascendancy",
     "Current: allocated{0}": "Mevcut: alındı{0}",
     "Current: not allocated": "Mevcut: alınmadı",
+    "You get it together with your ascendancy, without a point": "Ascendancy ile birlikte gelir, puan harcamazsın",
+    "Nobody can take it back": "Geri alınamaz",
     "Target: yes": "Hedef: var",
     "Target: no": "Hedef: yok",
     "Only appears with {0}": "Yalnızca {0} alındığında görünür",

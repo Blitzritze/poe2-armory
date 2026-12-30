@@ -690,6 +690,8 @@
     "Ascendancy": "Ascendance",
     "Current: allocated{0}": "Actuel : attribué{0}",
     "Current: not allocated": "Actuel : non attribué",
+    "You get it together with your ascendancy, without a point": "Tu l’obtiens avec ton ascendance, sans dépenser de point",
+    "Nobody can take it back": "Impossible de l’enlever",
     "Target: yes": "Cible : oui",
     "Target: no": "Cible : non",
     "Only appears with {0}": "N’apparaît qu’avec {0}",

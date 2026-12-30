@@ -689,6 +689,8 @@
     "Ascendancy": "昇華",
     "Current: allocated{0}": "目前：已配置{0}",
     "Current: not allocated": "目前：未配置",
+    "You get it together with your ascendancy, without a point": "隨你的昇華一起獲得，不需要點數",
+    "Nobody can take it back": "無法取回",
     "Target: yes": "目標：有",
     "Target: no": "目標：沒有",
     "Only appears with {0}": "只有配置 {0} 後才會出現",

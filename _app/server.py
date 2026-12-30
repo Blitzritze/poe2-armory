@@ -4069,11 +4069,12 @@ def passives_in_question(question: str, z: dict) -> str:
     if not names:
         return ""
     status = tree.read(C.tree)
+    mine = tree.with_given(status["current"]["nodes"], asc)
     target = tree.get_target(status, tree.active_target_key(status, z["calculated"]["act"]))
     later = tree.at_level(target, int(z["char"].get("level") or 1))[1]
 
     def line(n: str) -> str:
-        where = "allocated" if any(k in status["current"]["nodes"] for k in nodes[n]) else next(
+        where = "allocated" if any(k in mine for k in nodes[n]) else next(
             (f"in the target{f' from level {later[k]}' if k in later else ''}, not allocated yet" for k in nodes[n] if k in target["nodes"]), "neither allocated nor in the target")
         here = f" (“{local[n]}”)" if local.get(n, n) != n else ""
         return f"- {n}{here}: {'; '.join(K[nodes[n][0]]['s'])} [{where}]"
@@ -5172,7 +5173,7 @@ def pob_character(char: dict | None = None) -> dict:
     if not cl:
         raise RuntimeError("The class of your character is not known yet.")
     status = tree.read(C.tree)
-    current = {"nodes": status["current"]["nodes"], "attributes": status["current"]["attributes"]}
+    current = {"nodes": tree.with_given(status["current"]["nodes"], asc), "attributes": status["current"]["attributes"]}
     if apart := tree.apart(current["nodes"], {x.get("start") for x in (cl, asc) if x}):
         current["apart"] = apart
     k = tree.compact()
@@ -5730,7 +5731,8 @@ def pob_node(k: str) -> dict:
     asked, known, out = pob_more()
     if not known or known["problems"] or not (tree.DIR / "compact.json").exists() or k not in (K := tree.compact()["nodes"]):
         return out
-    kinds, (cl, asc) = tree.read(C.tree)["current"]["nodes"], tree.find_class(read_char().get("class", ""))
+    cl, asc = tree.find_class(read_char().get("class", ""))
+    kinds = tree.with_given(tree.read(C.tree)["current"]["nodes"], asc)
     nodes, begin = set(kinds), {x["start"] for x in (cl, asc) if x}
     if K[k]["t"] in ("start", "asc-start") or K[k].get("a") and (not asc or K[k]["a"] != K[asc["start"]]["a"]):
         return out

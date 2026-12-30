@@ -5,7 +5,7 @@
 
 const TREE = {
   K: null, pos: new Map(), visible: [], edges: [], nb: new Map(), grid: new Map(),
-  start: null, ascStart: null, asc: null, class: null, bgFrame: null,
+  start: null, ascStart: null, given: new Set(), asc: null, class: null, bgFrame: null,
   status: null, info: null, img: {}, fr: {}, ready: false, loading: false,
   view: { cx: 0, cy: 0, z: 0.12 }, mode: 'comparison', edit: null, kind: 'main',
   search: '', hits: new Set(), hover: null, preview: [], marked: null,
@@ -100,6 +100,7 @@ function prepare(d, info) {
   TREE.start = info.start;
   TREE.asc = info.ascendancy;
   TREE.ascStart = TREE.asc ? TREE.asc.start : null;
+  TREE.given = new Set(info.given);
   const className = d.classes.find(c => c.name === TREE.class);
   const ai = className && TREE.asc ? className.ascendancies.findIndex(a => a.id === TREE.asc.id) : -1;
   TREE.bgFrame = `class${TREE.class}:Class${ai + 1}`;
@@ -159,6 +160,10 @@ const needed = (k, nodes) => (TREE.K[k].u || []).filter(x => !nodes[x]);
 // Is it there in the tree you are looking at? In the comparison one of the two is enough
 const isThere = k => !TREE.K[k].u || k === TREE.marked || (TREE.mode === 'comparison' ? ['current', 'target'] : [TREE.mode]).some(kind => { const { nodes } = treeOf(kind); return nodes[k] || !needed(k, nodes).length; });
 
+// What is there without a point: the start of your class, the one of your ascendancy and the passive you get together with it, “Sanguimancy” of a Blood Mage
+const begins = k => k === TREE.start || k === TREE.ascStart || TREE.given.has(k);
+const isAllocated = (k, nodes) => !!nodes[k] || TREE.given.has(k);
+
 // Rules of the game for the points of one weapon set: a keystone and a jewel socket count for both, and behind a point of one set there are only points of the same set
 const forBoth = k => ['keystone', 'jewel'].includes(TREE.K[k].t);
 const holds = (before, after) => !before || before === 'main' || before === after;
@@ -169,9 +174,9 @@ function pathTo(kind, target, as = null) {
   // shortest path from the allocated tree (or the start) to the node, via nodes that are not allocated. Not via one that is not there yet. If you say that you have such a one, more is missing in this tree
   // as: what a new point counts for, then it is a path the game allows
   const kn = treeOf(kind).nodes, any = needed(target, kn).length;
-  const allowed = (x, y) => !as || holds(x in kn ? kn[x] : x === TREE.start || x === TREE.ascStart ? 'main' : as(x), as(y)) && (as(y) === 'main' || !forBoth(y));
+  const allowed = (x, y) => !as || holds(x in kn ? kn[x] : begins(x) ? 'main' : as(x), as(y)) && (as(y) === 'main' || !forBoth(y));
   const isAsc = !!TREE.K[target].a;
-  const sources = Object.keys(kn).filter(k => !!TREE.K[k].a === isAsc).concat(isAsc ? [TREE.ascStart] : [TREE.start]);
+  const sources = Object.keys(kn).filter(k => !!TREE.K[k].a === isAsc).concat(isAsc ? [TREE.ascStart, ...TREE.given] : [TREE.start]);
   const previous = new Map(sources.map(q => [q, null]));
   const queue = [...sources];
   while (queue.length) {
@@ -184,13 +189,13 @@ function pathTo(kind, target, as = null) {
   }
   if (!previous.has(target)) return [];
   const path = [];
-  for (let x = target; x !== null && !(x in kn) && x !== TREE.start && x !== TREE.ascStart; x = previous.get(x)) path.push(x);
+  for (let x = target; x !== null && !(x in kn) && !begins(x); x = previous.get(x)) path.push(x);
   return path.reverse();
 }
 
 function connected(kn, loose = false) {  // loose: no matter for which weapon set
   const ok = new Set();
-  for (const s of [TREE.start, TREE.ascStart]) {
+  for (const s of [TREE.start, TREE.ascStart, ...TREE.given]) {
     if (!s) continue;
     const q = [s];
     while (q.length) {
@@ -384,8 +389,8 @@ function drawNow() {
 
   const comparison = TREE.mode === 'comparison', main = activeTree();
   const mainNodes = main === 'target' ? targetNow().nodes : treeOf(main).nodes, targetNodes = treeOf('target').nodes, currentNodes = treeOf('current').nodes;
-  const on = k => k === TREE.start || k === TREE.ascStart || !!mainNodes[k];
-  const targetHas = k => k === TREE.start || k === TREE.ascStart || !!targetNodes[k];
+  const on = k => begins(k) || !!mainNodes[k];
+  const targetHas = k => begins(k) || !!targetNodes[k];
   const targetEmpty = !Object.keys(targetNodes).length, over = new Set(TREE.info?.over), later = new Set(TREE.info?.later?.nodes);  // level ranges of the guide
 
   // edges, grouped by style
@@ -412,7 +417,7 @@ function drawNow() {
   ctx.shadowColor = 'rgba(255,200,90,0.55)'; ctx.shadowBlur = 8;
   for (const kind of ['main', 'set1', 'set2']) stroke(groups[kind], main === 'target' && kind === 'main' ? COLOUR.main : COLOUR[kind], Math.max(2.2, 24 * z));
   // The way to the passive under the mouse, otherwise to the one chosen in the list
-  const had = k => k === TREE.start || k === TREE.ascStart || !!currentNodes[k];
+  const had = k => begins(k) || !!currentNodes[k];
   const way = TREE.hoverWay?.length ? TREE.hoverWay : TREE.way || [], steps = new Set(way.map((k, i) => [k, i ? way[i - 1] : (TREE.nb.get(k) || []).find(had)].sort().join()));
   ctx.shadowColor = COLOUR.way; ctx.shadowBlur = 6;
   stroke(way.length ? TREE.edges.filter(e => steps.has([e.a, e.b].sort().join())) : [], COLOUR.way, Math.max(2, 20 * z));
@@ -423,7 +428,7 @@ function drawNow() {
   // nodes
   const detail = z > 0.055;
   const available = new Set();
-  if (TREE.edit) for (const k of Object.keys(treeOf(TREE.edit).nodes).concat([TREE.start, TREE.ascStart])) for (const y of TREE.nb.get(k) || []) if (!needed(y, treeOf(TREE.edit).nodes).length) available.add(y);
+  if (TREE.edit) for (const k of Object.keys(treeOf(TREE.edit).nodes).concat([TREE.start, TREE.ascStart, ...TREE.given])) for (const y of TREE.nb.get(k) || []) if (!needed(y, treeOf(TREE.edit).nodes).length) available.add(y);
   for (const k of TREE.visible) {
     if (!inView(k) || !isThere(k)) continue;
     const n = TREE.K[k], [x, y] = toView(...TREE.pos.get(k), g), r = radius(k) * z, active = on(k);
@@ -444,8 +449,8 @@ function drawNow() {
     }
     // markings
     const ring = (colour, f = 1.18, width = 2.4) => { ctx.beginPath(); ctx.arc(x, y, Math.max(4, r * f), 0, 7); ctx.strokeStyle = colour; ctx.lineWidth = width; ctx.stroke(); };
-    if (comparison && !targetEmpty && targetNodes[k] && !over.has(k) && !currentNodes[k]) ring(COLOUR.target, 1.18, later.has(k) ? 1 : 2.4);
-    if (comparison && !targetEmpty && currentNodes[k] && (!targetNodes[k] || over.has(k))) ring(COLOUR.extra);
+    if (comparison && !targetEmpty && targetNodes[k] && !over.has(k) && !isAllocated(k, currentNodes)) ring(COLOUR.target, 1.18, later.has(k) ? 1 : 2.4);
+    if (comparison && !targetEmpty && currentNodes[k] && !TREE.given.has(k) && (!targetNodes[k] || over.has(k))) ring(COLOUR.extra);
     if (active && mainNodes[k] && mainNodes[k] !== 'main' && !detail) ring(COLOUR[mainNodes[k]], 1.1, 1.5);
     if (TREE.hits.has(k)) { ctx.shadowColor = '#ffe066'; ctx.shadowBlur = 12; ring('#ffe066', 1.35, 3); ctx.shadowBlur = 0; }
     if (way.includes(k)) ring(COLOUR.way, k === way.at(-1) ? 1.45 : 1.25, 3);
@@ -474,15 +479,17 @@ function nodeTip(k) {
   const type = { notable: gameWord('Notable'), keystone: gameWord('Keystone'), jewel: L('Jewel socket'), attribute: L('Attribute'), 'asc-start': L('Ascendancy') }[n.t] || '';
   const rows = n.values.map(s => `<div class="tt-mod">${esc(s).replace(/\n/g, '<br>')}</div>`).join('');
   const st = [];
-  st.push(currentNodes.nodes[k] ? L`Current: allocated${currentNodes.nodes[k] !== 'main' ? ' (' + KIND_NAME[currentNodes.nodes[k]] + ')' : ''}` : L('Current: not allocated'));
-  if (Object.keys(targetNodes.nodes).length) st.push(targetNodes.nodes[k] ? L('Target: yes') : L('Target: no'));
+  if (TREE.given.has(k)) st.push(L('You get it together with your ascendancy, without a point'));
+  else st.push(currentNodes.nodes[k] ? L`Current: allocated${currentNodes.nodes[k] !== 'main' ? ' (' + KIND_NAME[currentNodes.nodes[k]] + ')' : ''}` : L('Current: not allocated'));
+  if (Object.keys(targetNodes.nodes).length && !TREE.given.has(k)) st.push(targetNodes.nodes[k] ? L('Target: yes') : L('Target: no'));
   const { attributes: { [k]: choice }, nodes } = TREE.edit ? treeOf(TREE.edit) : currentNodes, missing = needed(k, nodes);
   if (missing.length) st.push(L`Only appears with ${missing.map(x => TREE.K[x].name).join(', ')}`);
   if (n.t === 'attribute' && choice) st.push(L('Chosen: ') + ATTR_NAME[choice]);
   const no = TREE.edit && !nodes[k] ? whyNot(TREE.edit, k) : '';
   if (no) st.push('⚠ ' + no);
+  else if (TREE.edit && TREE.given.has(k)) st.push(L('Nobody can take it back'));
   else if (TREE.edit) st.push(n.t === 'attribute' ? L('Click: allocate/remove · Right-click: choose attribute') : L('Click: allocate/remove'));
-  else st.push(...(currentNodes.nodes[k] || missing.length ? [] : [L('Click: what the way there costs')]), L('Right-click: open in wiki'));
+  else st.push(...(isAllocated(k, currentNodes.nodes) || missing.length ? [] : [L('Click: what the way there costs')]), L('Right-click: open in wiki'));
   return `<div class="tt tree-tt ${n.t}${n.a ? ' asc' : ''}"><div class="tt-header"><div class="tt-name">${esc(n.name)}</div>` +
     (type ? `<div class="tree-type">${type}</div>` : '') + `</div><div class="tt-body">${rows}` +
     (window.pobTree ? pobNodeTip(k) : '') + `<div class="tt-divider"></div><div class="tt-grey small">${st.map(esc).join('<br>')}</div></div></div>`;
@@ -491,7 +498,7 @@ function nodeTip(k) {
 // The way to a passive that is not allocated: the best one as soon as it is calculated (pob-more.js), the shortest one until then. While you edit, a click takes the shortest one
 const wayTo = k => window.pobTree && pobBestWay(k)?.way || (needed(k, treeOf('current').nodes).length ? null : pathTo('current', k));
 function hoverWay(k, known = null) {
-  TREE.hoverWay = !k || TREE.edit || treeOf('current').nodes[k] || /start/.test(TREE.K[k].t) ? null : known || wayTo(k);
+  TREE.hoverWay = !k || TREE.edit || isAllocated(k, treeOf('current').nodes) || /start/.test(TREE.K[k].t) ? null : known || wayTo(k);
   draw();
 }
 
@@ -522,9 +529,10 @@ addEventListener('mouseup', e => {
   const r = cv.getBoundingClientRect(), k = nodeAt(e.clientX - r.left, e.clientY - r.top);
   if (!k || TREE.K[k].t === 'start' || TREE.K[k].t === 'asc-start') return;
   if (!TREE.edit) {  // the way there stays, with the points it costs
-    if (!treeOf('current').nodes[k]) chooseWay(TREE.way?.at(-1) === k ? null : wayTo(k));
+    if (!isAllocated(k, treeOf('current').nodes)) chooseWay(TREE.way?.at(-1) === k ? null : wayTo(k));
     return;
   }
+  if (TREE.given.has(k)) return;
   if (treeOf(TREE.edit).nodes[k]) removeNode(TREE.edit, k); else if (!allocate(TREE.edit, k)) return;  // the tooltip says why and stays
   TREE.preview = []; tip.style.display = 'none';
 });

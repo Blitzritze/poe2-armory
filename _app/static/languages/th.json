@@ -689,6 +689,8 @@
     "Ascendancy": "Ascendancy",
     "Current: allocated{0}": "ปัจจุบัน: อัพแล้ว{0}",
     "Current: not allocated": "ปัจจุบัน: ยังไม่ได้อัพ",
+    "You get it together with your ascendancy, without a point": "ได้มาพร้อมกับ Ascendancy ของคุณโดยไม่ต้องใช้แต้ม",
+    "Nobody can take it back": "นำกลับคืนไม่ได้",
     "Target: yes": "เป้าหมาย: มี",
     "Target: no": "เป้าหมาย: ไม่มี",
     "Only appears with {0}": "จะปรากฏเมื่อมี {0} เท่านั้น",

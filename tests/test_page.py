@@ -828,11 +828,11 @@ class Tree(Page):
         cases = [{"current": "1", "target": "129", "mode": m} for m in ("current", "comparison", "target")] + [{"current": "19", "target": "", "mode": "current"}, {"current": "145", "target": "", "mode": "comparison"},
                  {"current": "12", "target": "", "mode": "current"}, {"current": "1", "target": "", "mode": "current", "marked": "2"}]
         cases += [{"current": all_, "target": "", "mode": "current", "remove": k} for all_, k in (("12345679", "9"), ("12345679", "4"), ("126", "6"), ("1269", "1"))]
-        r = self.run_page("tree.js", ["needed", "isThere", "holds", "forBoth", "newKind", "pathTo", "whyNot", "connected", "removeNode", "wayTo", "searchTree", "RADIUS", "radius", "toTree", "nodeAt", "nodeTip"], """
+        r = self.run_page("tree.js", ["needed", "isThere", "begins", "isAllocated", "holds", "forBoth", "newKind", "pathTo", "whyNot", "connected", "removeNode", "wayTo", "searchTree", "RADIUS", "radius", "toTree", "nodeAt", "nodeTip"], """
             const node = (u, a) => ({ t: 'normal', n: 'xx', name: 'xx', s: [], values: [], u, a }), K = { 0: { ...node(), t: 'start' }, 1: node(), 2: node(['9']), 3: node(), 4: node(), 5: node(), 6: node(['9']), 7: node(['4', '5']), 8: { ...node(null, 'D'), t: 'asc-start' }, 9: { ...node(null, 'D'), name: 'Path' } };
             const all = Object.keys(K), tree = s => ({ nodes: Object.fromEntries([...s].map(k => [k, 'main'])), attributes: {} }), both = { current: tree(given.current), target: tree(given.target) }, GRID = 400, tip = {}, KIND_NAME = {}, ATTR_NAME = {};
             const L = (x, ...v) => typeof x === 'string' ? x : String.raw({ raw: x }, ...v), esc = x => x, gameWord = x => x, $ = () => ({}), window = {}, treeOf = kind => both[kind], changeTree = (kind, f) => f(both[kind]), size = () => ({ w: 0, h: 0 });
-            const TREE = { K, start: '0', ascStart: '8', mode: given.mode, marked: given.marked, ready: true, search: 'xx', visible: all, view: { cx: 0, cy: 0, z: 1 }, pos: new Map(all.map(k => [k, [k * 1000, 0]])), grid: new Map(), nb: new Map(all.map(k => [k, []])) };
+            const TREE = { K, start: '0', ascStart: '8', given: new Set(), mode: given.mode, marked: given.marked, ready: true, search: 'xx', visible: all, view: { cx: 0, cy: 0, z: 1 }, pos: new Map(all.map(k => [k, [k * 1000, 0]])), grid: new Map(), nb: new Map(all.map(k => [k, []])) };
             for (const k of all) TREE.grid.set(Math.floor(k * 1000 / GRID) + ',0', [k]);
             for (const [a, b] of ['01', '12', '25', '13', '34', '45', '26', '47', '89']) { TREE.nb.get(a).push(b); TREE.nb.get(b).push(a); }
             if (given.remove) { removeNode('current', given.remove); return Object.keys(both.current.nodes).join(''); }
@@ -844,11 +844,26 @@ class Tree(Page):
             self.assertEqual(r[case], [there, there.replace("0", ""), there.replace("0", ""), *rest], cases[case])
         self.assertEqual(r[7:], ["13457", "123569", "12", "9"], "with a passive go those that need it, unless it was missing in this tree before")
 
+    def test_what_comes_with_the_ascendancy(self):
+        """“Sanguimancy” of a Blood Mage, here 2, costs nothing. 1 is the start of the ascendancy, 2 and 3 follow it, 4 hangs on 3. Without it in the tree, a way led over it and cost a point."""
+        r = self.run_page("tree.js", ["needed", "begins", "isAllocated", "holds", "forBoth", "newKind", "pathTo", "whyNot", "connected", "allocate", "removeNode", "wayTo", "hoverWay", "nodeTip"], """
+            const K = Object.fromEntries([...'01234'].map(k => [k, { t: { 0: 'start', 1: 'asc-start' }[k] || 'notable', a: k === '0' ? undefined : 'D', name: k, values: [] }])), trees = { current: { nodes: { ...given.tree }, attributes: {} }, target: { nodes: { 2: 'main', 4: 'main' }, attributes: {} } };
+            const TREE = { K, start: '0', ascStart: '1', given: new Set(given.given), kind: 'main', nb: new Map([['0', []], ['1', ['2']], ['2', ['1', '3']], ['3', ['2', '4']], ['4', ['3']]]) }, treeOf = kind => trees[kind], changeTree = (kind, f) => f(trees[kind]);
+            const L = (x, ...v) => typeof x === 'string' ? x : String.raw({ raw: x }, ...v), esc = x => x, gameWord = x => x, window = {}, KIND_NAME = {}, ATTR_NAME = {}, draw = () => {}, renderTreePage = () => {};
+            hoverWay('2');
+            const hover = TREE.hoverWay, tip = nodeTip('2'), way = pathTo('current', '4').join('');
+            allocate('current', '4');
+            const now = Object.keys(trees.current.nodes).join('');
+            removeNode('current', '4');
+            return [way, hover, now, Object.keys(trees.current.nodes).join(''), /together with your ascendancy/.test(tip), /not allocated|the way there costs|Target:/.test(tip)];""",
+                          {"tree": {}, "given": ["2"]}, {"tree": {"2": "main"}, "given": ["2"]}, {"tree": {}, "given": []})
+        self.assertEqual(r, [["34", None, "34", "3", True, False], ["34", None, "234", "23", True, False], ["234", ["2"], "234", "23", False, True]])
+
     def test_a_point_you_have_taken(self):
         """“✓” at “What next?” took the weapon set of the last editing, and no attribute. 1 is there, 2 to 5 follow it, 6 is of the ascendancy. 3 counts for both sets, so it cannot hang on 2."""
-        r = self.run_page("tree.js", ["holds", "forBoth", "newKind", "pathTo", "whyNot", "needed", "allocate"], """
+        r = self.run_page("tree.js", ["begins", "holds", "forBoth", "newKind", "pathTo", "whyNot", "needed", "allocate"], """
             const K = Object.fromEntries('0123456'.split('').map(k => [k, { t: k === '0' ? 'start' : 'normal', a: k === '6' ? 'D' : undefined }])), trees = { current: { nodes: { 1: 'main' }, attributes: {} }, target: { nodes: { 1: 'main', 2: 'set1', 3: 'main', 5: 'set2', 6: 'main' }, attributes: { 2: 'int' } } };
-            const TREE = { K, start: '0', ascStart: '0', kind: 'set2', nb: new Map([['0', ['1', '6']], ['1', ['0', '2']], ['2', ['1', '3']], ['3', ['2', '4']], ['4', ['3', '5']], ['5', ['4']], ['6', ['0']]]) }, treeOf = kind => trees[kind], changeTree = (kind, f) => f(trees[kind]), L = x => x, renderTreePage = () => {};
+            const TREE = { K, start: '0', ascStart: '0', given: new Set(), kind: 'set2', nb: new Map([['0', ['1', '6']], ['1', ['0', '2']], ['2', ['1', '3']], ['3', ['2', '4']], ['4', ['3', '5']], ['5', ['4']], ['6', ['0']]]) }, treeOf = kind => trees[kind], changeTree = (kind, f) => f(trees[kind]), L = x => x, renderTreePage = () => {};
             const taken = code.match(/if \\(take\\) \\{ (.*?;)/)[1], targetNow = eval(code.match(/^const targetNow = (.*);$/m)?.[1]);
             TREE.info = given.info;
             for (const node of given.taken) new Function('allocate', 'treeOf', 'targetNow', 'take', taken)(allocate, treeOf, targetNow, { dataset: { take: node } });
@@ -861,9 +876,9 @@ class Tree(Page):
     def test_points_the_game_does_not_allow(self):
         """The editor took a keystone (5) and a jewel socket (6) for one weapon set, and main points behind a point of one set. Path of Building 2 leaves out everything behind it.
         0 - 1 - 2 - 3 - 4, 5 and 6 on 1, 7 on 6, and a long way round from 0 to 3 over 8 and 9."""
-        r = self.run_page("tree.js", ["holds", "forBoth", "newKind", "pathTo", "whyNot", "needed", "connected", "allocate", "removeNode"], """
+        r = self.run_page("tree.js", ["begins", "holds", "forBoth", "newKind", "pathTo", "whyNot", "needed", "connected", "allocate", "removeNode"], """
             const all = [...'0123456789'], K = Object.fromEntries(all.map(k => [k, { t: { 0: 'start', 5: 'keystone', 6: 'jewel' }[k] || 'normal' }])), trees = { current: { nodes: given.tree, attributes: {} } };
-            const TREE = { K, start: '0', ascStart: null, kind: given.kind || 'main', message: '', nb: new Map(all.map(k => [k, []])) }, treeOf = kind => trees[kind], changeTree = (kind, f) => f(trees[kind]), L = x => x, renderTreePage = () => {};
+            const TREE = { K, start: '0', ascStart: null, given: new Set(), kind: given.kind || 'main', message: '', nb: new Map(all.map(k => [k, []])) }, treeOf = kind => trees[kind], changeTree = (kind, f) => f(trees[kind]), L = x => x, renderTreePage = () => {};
             for (const [a, b] of ['01', '12', '23', '34', '15', '16', '67', '08', '89', '93']) { TREE.nb.get(a).push(b); TREE.nb.get(b).push(a); }
             const why = given.add ? whyNot('current', given.add).slice(0, 9) : '';
             if (given.add) allocate('current', given.add); else removeNode('current', given.remove);
