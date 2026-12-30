@@ -108,7 +108,7 @@
     return [keyName(e), e.key].some(x => x.toLowerCase() === k) || (k === 'plus' && e.key === '+');
   };
   addEventListener('keydown', e => {
-    if (e.defaultPrevented) return;
+    if (e.defaultPrevented || e.key === 'Escape' && e.target.matches?.('input[type="search"]') && e.target.value) return;  // the browser empties a search field first
     if ((e.key === 'Escape' && !e.ctrlKey && !e.altKey) || matches(e)) { e.preventDefault(); ov.hide(); }
   });
 

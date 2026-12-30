@@ -131,6 +131,16 @@ $('#search-builder').addEventListener('keydown', e => {
   if (e.target.id === 'sb-paste') readSearch(e.target.value.trim());
   if (e.target.id === 'sb-name') $('#sb-result [data-build="save"]').click();
 });
+// The first Esc closes the suggestions, the next one the overlay (overlay.js)
+function closeHits(e) {
+  if (e.key !== 'Escape' || e.defaultPrevented || !BUILDER?.find || !$('#sb-hits')?.checkVisibility()) return;
+  e.preventDefault();
+  const inside = $('#sb-hits').contains(document.activeElement);
+  BUILDER.find = $('#sb-find').value = '';
+  drawHits();
+  if (inside) $('#sb-find').focus();
+}
+document.addEventListener('keydown', closeHits);
 function closeBuilder() { $('#search-builder').hidden = true; $('#search-build').textContent = L('Build a search'); }
 // A name if none is typed: the items and the first modifier
 const ownName = c => [c.classes.slice(0, 2).map(x => BUILDER.options.classes.find(y => y.name === x)?.shown || x).join(', '), c.rows[0] ? modText(c.rows[0].mods[0].text).replace(/[+…%]/g, '').trim() : ''].filter(Boolean).join(': ') || L('Own search');

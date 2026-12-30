@@ -2384,6 +2384,15 @@ class Search(Page):
             readSearch('"life"', { id: 'a', name: 'My search', choice: {} }).then(() => console.log(JSON.stringify([box.innerHTML, messages])));""")
         self.assertEqual(shown, ['<span class="error">The game data are not loaded yet.</span>', []])
 
+    def test_esc_closes_the_suggestions_first(self):
+        """It closed the whole overlay while the list was open."""
+        r = self.run_page("search.js", ["closeHits"], r"""
+            const out = [], focused = {}, field = { value: given.find, focus() { out.push('focus'); } }, hits = { checkVisibility: () => !given.away, contains: x => x === focused && given.inside };
+            const BUILDER = { find: given.find }, drawHits = () => out.push('drawn'), document = { activeElement: focused }, $ = n => ({ '#sb-hits': hits, '#sb-find': field })[n];
+            closeHits({ key: given.key || 'Escape', preventDefault: () => out.push('kept') });
+            return [field.value, BUILDER.find, ...out];""", {"find": "life"}, {"find": "life", "inside": True}, {"find": ""}, {"find": "life", "away": True}, {"find": "life", "key": "a"})
+        self.assertEqual(r, [["", "", "kept", "drawn"], ["", "", "kept", "drawn", "focus"], ["", ""], ["life", "life"], ["life", "life"]])
+
     # The list with one search (“given.search”), in the language “given.lang”. With “given.full” nothing can be saved
     LIST = Page.LISTENER + r"""
         const here = path.dirname(file), Language = require(path.join(here, 'language.js')), { L, LS } = Language, words = l => JSON.parse(read(path.join(here, 'languages', l + '.json'))), lang = given.lang || 'en';
