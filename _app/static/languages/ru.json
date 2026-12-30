@@ -1182,7 +1182,6 @@
     "there was no backup, this part starts empty": "резервной копии не было, эта часть начинается с нуля",
     "Damaged files": "Повреждённые файлы",
     "Some data files could not be read any more. This can happen if the PC is switched off while the app saves. The app has put the newest backup in their place, so what you changed after it is missing.": "Некоторые файлы данных больше не читались. Так бывает, если компьютер выключается, пока приложение сохраняет. Приложение поставило на их место самую новую резервную копию, поэтому изменения, сделанные после неё, пропали.",
-    "The damaged files are still in the folder of the character, with “damaged” in their names.": "Повреждённые файлы остались в папке персонажа, в их именах есть «damaged».",
     "The update did not work": "Обновление не удалось",
     "Version {0} did not start, so version {1} is back. Your characters and settings are unchanged.": "Версия {0} не запустилась, поэтому вернулась версия {1}. Персонажи и настройки не изменились.",
     "You have the newest version ({0}).": "У тебя самая новая версия ({0}).",
@@ -1611,7 +1610,10 @@
     "No skill gems yet. Turn on Gem mode and copy your first one in the game.": "Skill Gems пока нет. Включи режим «Камни» и скопируй в игре первый.",
     "You need this key in the game. Use an F key or combine with Ctrl/Alt/Shift.": "Эта клавиша нужна тебе в игре. Возьми F-клавишу или сочетание с Ctrl/Alt/Shift.",
     "The overlay opens with {0}, but you need this key in the game. You can choose a different one in the Settings tab.": "Оверлей открывается клавишей {0}, но она нужна тебе в игре. Другую можно выбрать на вкладке «Настройки».",
-    "You need this key in the game. Please choose a different one.": "Эта клавиша нужна тебе в игре. Выбери другую."
+    "You need this key in the game. Please choose a different one.": "Эта клавиша нужна тебе в игре. Выбери другую.",
+    "there was no backup, the app has found the characters by their folders": "резервной копии не было, приложение нашло персонажей по их папкам",
+    "The damaged files are still in their folder, with “damaged” in their names.": "Повреждённые файлы остались в своей папке, в их именах есть «damaged».",
+    "Please check at the top whether the right character is selected.": "Проверь вверху, выбран ли нужный персонаж."
   },
   "server": {
     "Texts of your game": "Тексты твоей игры",

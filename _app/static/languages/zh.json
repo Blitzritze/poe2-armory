@@ -1181,7 +1181,6 @@
     "there was no backup, this part starts empty": "沒有備份，這個部分會從空白開始",
     "Damaged files": "損壞的檔案",
     "Some data files could not be read any more. This can happen if the PC is switched off while the app saves. The app has put the newest backup in their place, so what you changed after it is missing.": "有些資料檔案已經無法讀取。如果應用程式儲存時電腦關機，就可能發生這種情況。應用程式已用最新的備份取代它們，所以在那之後的變更不見了。",
-    "The damaged files are still in the folder of the character, with “damaged” in their names.": "損壞的檔案仍在角色的資料夾裡，檔名帶有「damaged」。",
     "The update did not work": "更新失敗",
     "Version {0} did not start, so version {1} is back. Your characters and settings are unchanged.": "版本 {0} 沒有成功啟動，所以已還原到版本 {1}。你的角色和設定都沒有變動。",
     "You have the newest version ({0}).": "你使用的是最新版本（{0}）。",
@@ -1610,7 +1609,10 @@
     "No skill gems yet. Turn on Gem mode and copy your first one in the game.": "還沒有 Skill Gem。請開啟寶石模式，並在遊戲中複製第一顆。",
     "You need this key in the game. Use an F key or combine with Ctrl/Alt/Shift.": "這個按鍵在遊戲中會用到。請使用 F 鍵，或搭配 Ctrl/Alt/Shift。",
     "The overlay opens with {0}, but you need this key in the game. You can choose a different one in the Settings tab.": "覆蓋視窗用 {0} 開啟，但這個按鍵在遊戲中會用到。你可以在「設定」分頁選擇其他按鍵。",
-    "You need this key in the game. Please choose a different one.": "這個按鍵在遊戲中會用到，請選擇其他按鍵。"
+    "You need this key in the game. Please choose a different one.": "這個按鍵在遊戲中會用到，請選擇其他按鍵。",
+    "there was no backup, the app has found the characters by their folders": "沒有備份，程式已從資料夾找到角色",
+    "The damaged files are still in their folder, with “damaged” in their names.": "損壞的檔案仍在原本的資料夾裡，檔名帶有「damaged」。",
+    "Please check at the top whether the right character is selected.": "請在上方確認選取的是正確的角色。"
   },
   "server": {
     "Texts of your game": "遊戲文字",

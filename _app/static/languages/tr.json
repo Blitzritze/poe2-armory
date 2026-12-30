@@ -1182,7 +1182,6 @@
     "there was no backup, this part starts empty": "yedek yoktu, bu bölüm boş başlıyor",
     "Damaged files": "Hasarlı dosyalar",
     "Some data files could not be read any more. This can happen if the PC is switched off while the app saves. The app has put the newest backup in their place, so what you changed after it is missing.": "Bazı veri dosyaları artık okunamıyordu. Uygulama kaydederken bilgisayar kapanırsa bu olabilir. Uygulama yerlerine en yeni yedeği koydu, bu yüzden ondan sonra değiştirdiklerin eksik.",
-    "The damaged files are still in the folder of the character, with “damaged” in their names.": "Hasarlı dosyalar hâlâ karakterin klasöründe, adlarında “damaged” geçiyor.",
     "The update did not work": "Güncelleme başarısız oldu",
     "Version {0} did not start, so version {1} is back. Your characters and settings are unchanged.": "Sürüm {0} başlamadı, bu yüzden sürüm {1} geri geldi. Karakterlerin ve ayarların değişmedi.",
     "You have the newest version ({0}).": "En yeni sürümü kullanıyorsun ({0}).",
@@ -1611,7 +1610,10 @@
     "No skill gems yet. Turn on Gem mode and copy your first one in the game.": "Henüz Skill Gem yok. Gem modunu aç ve oyunda ilkini kopyala.",
     "You need this key in the game. Use an F key or combine with Ctrl/Alt/Shift.": "Bu tuş sana oyunda lazım. Bir F tuşu kullan veya Ctrl/Alt/Shift ile birleştir.",
     "The overlay opens with {0}, but you need this key in the game. You can choose a different one in the Settings tab.": "Overlay {0} ile açılıyor, ama bu tuş sana oyunda lazım. Ayarlar sekmesinde başka bir tuş seçebilirsin.",
-    "You need this key in the game. Please choose a different one.": "Bu tuş sana oyunda lazım. Lütfen başka bir tuş seç."
+    "You need this key in the game. Please choose a different one.": "Bu tuş sana oyunda lazım. Lütfen başka bir tuş seç.",
+    "there was no backup, the app has found the characters by their folders": "yedek yoktu, uygulama karakterleri klasörlerinden buldu",
+    "The damaged files are still in their folder, with “damaged” in their names.": "Hasarlı dosyalar hâlâ kendi klasörlerinde, adlarında “damaged” geçiyor.",
+    "Please check at the top whether the right character is selected.": "Lütfen yukarıda doğru karakterin seçili olup olmadığına bak."
   },
   "server": {
     "Texts of your game": "Oyununun metinleri",

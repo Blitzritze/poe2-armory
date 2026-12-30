@@ -1181,7 +1181,6 @@
     "there was no backup, this part starts empty": "ไม่มีข้อมูลสำรอง ส่วนนี้จึงเริ่มจากว่างเปล่า",
     "Damaged files": "ไฟล์ที่เสียหาย",
     "Some data files could not be read any more. This can happen if the PC is switched off while the app saves. The app has put the newest backup in their place, so what you changed after it is missing.": "ไฟล์ข้อมูลบางไฟล์อ่านไม่ได้แล้ว อาจเกิดขึ้นได้ถ้าพีซีดับขณะที่แอปกำลังบันทึก แอปได้นำข้อมูลสำรองล่าสุดมาใส่แทน สิ่งที่เปลี่ยนหลังจากนั้นจึงหายไป",
-    "The damaged files are still in the folder of the character, with “damaged” in their names.": "ไฟล์ที่เสียหายยังอยู่ในโฟลเดอร์ของตัวละคร โดยมีคำว่า “damaged” ในชื่อ",
     "The update did not work": "อัปเดตไม่สำเร็จ",
     "Version {0} did not start, so version {1} is back. Your characters and settings are unchanged.": "เวอร์ชัน {0} เริ่มทำงานไม่ได้ จึงกลับมาใช้เวอร์ชัน {1} ตัวละครและการตั้งค่าไม่เปลี่ยนแปลง",
     "You have the newest version ({0}).": "ใช้เวอร์ชันล่าสุดอยู่แล้ว ({0})",
@@ -1610,7 +1609,10 @@
     "No skill gems yet. Turn on Gem mode and copy your first one in the game.": "ยังไม่มี Skill Gem เปิดโหมดหินแล้วคัดลอกอันแรกของคุณในเกม",
     "You need this key in the game. Use an F key or combine with Ctrl/Alt/Shift.": "ปุ่มนี้ต้องใช้ในเกม ให้ใช้ปุ่ม F หรือกดร่วมกับ Ctrl/Alt/Shift",
     "The overlay opens with {0}, but you need this key in the game. You can choose a different one in the Settings tab.": "โอเวอร์เลย์เปิดด้วย {0} แต่ปุ่มนี้ต้องใช้ในเกม เลือกปุ่มอื่นได้ในแท็บการตั้งค่า",
-    "You need this key in the game. Please choose a different one.": "ปุ่มนี้ต้องใช้ในเกม โปรดเลือกปุ่มอื่น"
+    "You need this key in the game. Please choose a different one.": "ปุ่มนี้ต้องใช้ในเกม โปรดเลือกปุ่มอื่น",
+    "there was no backup, the app has found the characters by their folders": "ไม่มีข้อมูลสำรอง แอปจึงหาตัวละครจากโฟลเดอร์",
+    "The damaged files are still in their folder, with “damaged” in their names.": "ไฟล์ที่เสียหายยังอยู่ในโฟลเดอร์เดิม โดยมีคำว่า “damaged” ในชื่อ",
+    "Please check at the top whether the right character is selected.": "โปรดดูด้านบนว่าเลือกตัวละครถูกตัวหรือไม่"
   },
   "server": {
     "Texts of your game": "ข้อความของเกม",

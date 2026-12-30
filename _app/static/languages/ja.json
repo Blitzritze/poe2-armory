@@ -1181,7 +1181,6 @@
     "there was no backup, this part starts empty": "バックアップがなかったため、この部分は空から始まります",
     "Damaged files": "破損したファイル",
     "Some data files could not be read any more. This can happen if the PC is switched off while the app saves. The app has put the newest backup in their place, so what you changed after it is missing.": "一部のデータファイルが読み込めなくなっていました。アプリの保存中にPCの電源が切れると起こることがあります。代わりに最新のバックアップを入れたため、それ以降に変更した内容はありません。",
-    "The damaged files are still in the folder of the character, with “damaged” in their names.": "破損したファイルは、名前に「damaged」が付いてキャラクターのフォルダに残っています。",
     "The update did not work": "更新できませんでした",
     "Version {0} did not start, so version {1} is back. Your characters and settings are unchanged.": "バージョン{0}が起動しなかったため、バージョン{1}に戻しました。キャラクターと設定はそのままです。",
     "You have the newest version ({0}).": "最新バージョンです（{0}）。",
@@ -1610,7 +1609,10 @@
     "No skill gems yet. Turn on Gem mode and copy your first one in the game.": "Skill Gemはまだありません。ジェムモードをオンにして、ゲームで最初の1つをコピーしてください。",
     "You need this key in the game. Use an F key or combine with Ctrl/Alt/Shift.": "このキーはゲームで使います。Fキーを使うか、Ctrl/Alt/Shiftと組み合わせてください。",
     "The overlay opens with {0}, but you need this key in the game. You can choose a different one in the Settings tab.": "オーバーレイは{0}で開きますが、このキーはゲームで使います。「設定」タブで別のキーを選べます。",
-    "You need this key in the game. Please choose a different one.": "このキーはゲームで使います。別のキーを選んでください。"
+    "You need this key in the game. Please choose a different one.": "このキーはゲームで使います。別のキーを選んでください。",
+    "there was no backup, the app has found the characters by their folders": "バックアップがなかったため、アプリがフォルダからキャラクターを見つけました",
+    "The damaged files are still in their folder, with “damaged” in their names.": "破損したファイルは、名前に「damaged」が付いて元のフォルダに残っています。",
+    "Please check at the top whether the right character is selected.": "上部で正しいキャラクターが選ばれているか確認してください。"
   },
   "server": {
     "Texts of your game": "ゲームのテキスト",

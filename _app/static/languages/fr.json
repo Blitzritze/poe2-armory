@@ -1182,7 +1182,6 @@
     "there was no backup, this part starts empty": "il n’y avait pas de sauvegarde, cette partie repart de zéro",
     "Damaged files": "Fichiers endommagés",
     "Some data files could not be read any more. This can happen if the PC is switched off while the app saves. The app has put the newest backup in their place, so what you changed after it is missing.": "Certains fichiers de données n’étaient plus lisibles. Cela peut arriver si le PC s’éteint pendant que l’application enregistre. L’application a mis la sauvegarde la plus récente à leur place : ce que tu as changé ensuite manque donc.",
-    "The damaged files are still in the folder of the character, with “damaged” in their names.": "Les fichiers endommagés sont toujours dans le dossier du personnage, avec « damaged » dans leur nom.",
     "The update did not work": "La mise à jour n’a pas marché",
     "Version {0} did not start, so version {1} is back. Your characters and settings are unchanged.": "La version {0} n’a pas démarré, donc la version {1} est de retour. Tes personnages et tes réglages n’ont pas changé.",
     "You have the newest version ({0}).": "Tu as la version la plus récente ({0}).",
@@ -1611,7 +1610,10 @@
     "No skill gems yet. Turn on Gem mode and copy your first one in the game.": "Pas encore de Skill Gems. Active le mode Gemmes et copie la première dans le jeu.",
     "You need this key in the game. Use an F key or combine with Ctrl/Alt/Shift.": "Cette touche sert en jeu. Prends une touche F ou combine avec Ctrl/Alt/Maj.",
     "The overlay opens with {0}, but you need this key in the game. You can choose a different one in the Settings tab.": "L’overlay s’ouvre avec {0}, mais cette touche te sert en jeu. Tu peux en choisir une autre dans l’onglet Réglages.",
-    "You need this key in the game. Please choose a different one.": "Cette touche sert en jeu. Choisis-en une autre."
+    "You need this key in the game. Please choose a different one.": "Cette touche sert en jeu. Choisis-en une autre.",
+    "there was no backup, the app has found the characters by their folders": "il n’y avait pas de sauvegarde, l’app a retrouvé les personnages grâce à leurs dossiers",
+    "The damaged files are still in their folder, with “damaged” in their names.": "Les fichiers endommagés sont toujours dans leur dossier, avec « damaged » dans leur nom.",
+    "Please check at the top whether the right character is selected.": "Vérifie en haut que le bon personnage est sélectionné."
   },
   "server": {
     "Texts of your game": "Textes de ton jeu",

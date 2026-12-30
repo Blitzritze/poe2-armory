@@ -90,9 +90,10 @@ PROGRESS: dict = {}                     # progress of download and suitability t
 
 def _read() -> dict:
     try:
-        return json.loads(translation.read_text(settings_file()))
+        d = json.loads(translation.read_text(settings_file()))
     except (FileNotFoundError, json.JSONDecodeError):
         return {}
+    return d if isinstance(d, dict) else {}
 
 
 def _write(d: dict) -> None:

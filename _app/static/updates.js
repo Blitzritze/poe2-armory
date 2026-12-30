@@ -60,9 +60,10 @@ async function updateResult(r) {
 async function tellRepaired(files) {
   if (!files?.length || tellRepaired.told) return;
   tellRepaired.told = true;
-  const row = f => `<li><b>${esc(f.character)}</b>, ${esc(f.file)}: ${f.backup ? L`now as it was on ${shortTime(f.backup)}` : L('there was no backup, this part starts empty')}</li>`;
+  const list = f => f.file === 'armory-profiles.json';  // the characters themselves are in their folders
+  const row = f => `<li>${f.character ? `<b>${esc(f.character)}</b>, ` : ''}${esc(f.file)}: ${f.backup ? L`now as it was on ${shortTime(f.backup)}` : list(f) ? L('there was no backup, the app has found the characters by their folders') : L('there was no backup, this part starts empty')}</li>`;
   await runDialog(L`<h3>Damaged files</h3><p>Some data files could not be read any more. This can happen if the PC is switched off while the app saves. The app has put the newest backup in their place, so what you changed after it is missing.</p>
-    <ul>${files.map(row).join('')}</ul><p class="quiet small">The damaged files are still in the folder of the character, with “damaged” in their names.</p><div class="button-group"><button class="button gold" value="">OK</button></div>`, d => d.classList.add('wide'));
+    <ul>${files.map(row).join('')}</ul>${files.some(list) ? `<p>${L('Please check at the top whether the right character is selected.')}</p>` : ''}<p class="quiet small">The damaged files are still in their folder, with “damaged” in their names.</p><div class="button-group"><button class="button gold" value="">OK</button></div>`, d => d.classList.add('wide'));
   api('/api/repaired', {}).catch(() => {});
 }
 

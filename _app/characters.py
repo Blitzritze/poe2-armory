@@ -129,9 +129,32 @@ def _read_json(p: Path, standard):
         return standard
 
 
+# What has to be in a file if it is there: {} an object, [{}] a list of objects. With anything else in its place the app does not start
+SHAPES = {
+    "character.json": {"base_attributes": {}, "other_resi": {}, "resi_penalty": {}, "quests": [{}]},
+    "skills.json": {"skills": [{}], "weapon": {}},
+    "guide-gems.json": {"acts": {}},
+    "kept.json": {"items": [{}]},
+    "stash.json": {"items": {}},
+    SETTINGS: {"ai": {}},
+    INDEX_NAME: {"profiles": [{"folder": ""}]},
+}
+
+
+def _fits(x, shape) -> bool:
+    if not isinstance(x, type(shape)):
+        return False
+    if isinstance(shape, dict):
+        return all(k not in x or _fits(x[k], below) for k, below in shape.items())
+    return not isinstance(shape, list) or all(_fits(v, shape[0]) for v in x)
+
+
 def _readable(p: Path) -> bool:
     try:
-        return isinstance(json.loads(translation.read_text(p)), (dict, list))
+        d = json.loads(translation.read_text(p))
+        if p.name in SHAPES:  # with the names of today, a file from an earlier version is not damaged
+            return _fits(_convert(d, {**FIELDS, **SETTINGS_FIELDS}.get(p.name, {})), SHAPES[p.name])
+        return isinstance(d, dict if p.name in FIELDS else (dict, list))
     except (ValueError, RecursionError):
         return False
 
@@ -139,24 +162,24 @@ def _readable(p: Path) -> bool:
 REPAIRED: list[dict] = []  # damaged files that were found at the start, until the player has read it: {"character", "file", "backup": time of its content or None}
 
 
-def repair(folder: Path) -> list[dict]:
+def repair(folder: Path, base: bool = False) -> list[dict]:
     """Data files that nobody can read any more, for example after a power failure. They are put aside, and the newest backup that can be read takes their place.
-    Without a backup they are gone from the app, but still in the folder."""
+    Without a backup they are gone from the app, but still in the folder. base: the settings and the list of the characters, their backups are with those of the characters."""
     out = []
-    for p in sorted(folder.glob("*.json")):
+    for p in [folder / SETTINGS, folder / INDEX_NAME] if base else sorted(folder.glob("*.json")):
         try:
             if not p.is_file() or _readable(p):
                 continue
             shutil.copy2(p, p.with_name(f"{p.name}.damaged-{datetime.now():%Y-%m-%d_%H%M%S}"))  # first, so that nothing is lost if this is interrupted as well
             # A copy keeps the time of its content, no matter if it is from the daily backup or from the one before an update
-            backups = folder / "archive" / "backups"
-            copies = sorted([*backups.glob(f"*/{p.name}"), *backups.glob(f"daily/*/{p.name}")], key=lambda x: x.stat().st_mtime, reverse=True)
+            backups = "*/archive/backups" if base else "archive/backups"
+            copies = sorted([x for place in (f"{backups}/*", f"{backups}/daily/*", *(["armory-backup_*"] if base else [])) for x in folder.glob(f"{place}/{p.name}")], key=lambda x: x.stat().st_mtime, reverse=True)
             good = next((x for x in copies if _readable(x)), None)
             if good:
                 translation.save(p, translation.read_text(good))
             else:
                 p.unlink()
-            out.append({"character": folder.name, "file": p.name, "backup": f"{datetime.fromtimestamp(good.stat().st_mtime):%Y-%m-%d %H:%M}" if good else None})
+            out.append({"character": "" if base else folder.name, "file": p.name, "backup": f"{datetime.fromtimestamp(good.stat().st_mtime):%Y-%m-%d %H:%M}" if good else None})
         except OSError as e:  # locked or no space: as it was, next time again
             translation.report(f"{p.name} is damaged and could not be repaired: {e}")
     return out
@@ -183,10 +206,13 @@ def _move(old: Path, new: Path) -> bool:
     return True
 
 
-def rename_settings(base: Path) -> None:
+def rename_settings(base: Path) -> list[dict]:
+    """Settings and list of the characters: the file names of today, whole, and with the field names of today. Returns what was damaged."""
     _move(base / "armory-einstellungen.json", base / SETTINGS)
     _move(base / "armory-profile.json", base / INDEX_NAME)
+    damaged = repair(base, base=True)
     convert_fields(base, SETTINGS_FIELDS, base / f"armory-backup_{datetime.now():%Y-%m-%d_%H%M%S}")
+    return damaged
 
 
 def rename_files(folder: Path) -> int:
@@ -205,7 +231,7 @@ def rename_files(folder: Path) -> int:
 def index(base: Path) -> dict:
     """The list of the character folders, every one only once: a folder that was deleted by hand stays in it, and a new character can get the same name."""
     d = _read_json(base / INDEX_NAME, {"active": None, "profiles": []})
-    d["profiles"] = list({os.path.normcase(p["folder"]): p for p in d["profiles"]}.values())
+    d["profiles"] = list({os.path.normcase(p["folder"]): p for p in d.get("profiles", []) if p.get("folder")}.values())
     return d
 
 
@@ -213,13 +239,13 @@ def write_index(base: Path, d: dict) -> None:
     _write_json(base / INDEX_NAME, d)
 
 
-def set_up(base: Path, folder: str | None) -> Path:
-    """At the start: load the list (old installation: take over the character folders), find the active profile."""
-    rename_settings(base)
+def set_up(base: Path, folder: str | None, damaged: list[dict] | None = None) -> Path:
+    """At the start: load the list (old installation: take over the character folders), find the active profile. damaged: what rename_settings() found, if it has already run."""
+    damaged = rename_settings(base) if damaged is None else damaged
     for o in base.iterdir():
         if o.is_dir() and o.name not in RESERVED and (n := rename_files(o)):
             translation.report(f"Profile {o.name}: {n} files and folders now have English names, backup in archive/backups.")
-    REPAIRED[:] = [x for o in sorted(base.iterdir()) if o.is_dir() and o.name not in RESERVED and (o / "character.json").exists() for x in repair(o)]
+    REPAIRED[:] = damaged + [x for o in sorted(base.iterdir()) if o.is_dir() and o.name not in RESERVED and (o / "character.json").exists() for x in repair(o)]
     for o in base.iterdir():
         if o.is_dir() and o.name not in RESERVED and translation.exists(o / "character.json"):
             if n := convert_fields(o, FIELDS, o / "archive" / "backups" / f"before-english-fields_{datetime.now():%Y-%m-%d_%H%M%S}"):
@@ -228,9 +254,10 @@ def set_up(base: Path, folder: str | None) -> Path:
     before = json.dumps(d)
     known = {p["folder"] for p in d["profiles"]}
     here = lambda: [p["folder"] for p in d["profiles"] if (base / p["folder"]).is_dir()]  # noqa: E731
-    if not here():  # first use with profiles, or every folder of the list was renamed or deleted by hand: take over the character folders that are there
+    # First use with profiles, every folder of the list was renamed or deleted by hand, or the list is an older one from a backup: take over the character folders that are there
+    if not here() or any(x["file"] == INDEX_NAME for x in damaged):
         for o in sorted(base.iterdir()):
-            if o.is_dir() and o.name not in RESERVED and translation.exists(o / "character.json"):
+            if o.is_dir() and o.name not in RESERVED and o.name not in {*known, *d.get("deleted", [])} and translation.exists(o / "character.json"):
                 d["profiles"].append({"folder": o.name, "created": _now()})
         known = {p["folder"] for p in d["profiles"]}
     if folder:

@@ -294,7 +294,7 @@ class Answers(Demo):
 class Backup(Demo):
     def test_an_interrupted_backup_is_made_again(self):
         """It is made once a day, so half of one must not count as the backup of the day."""
-        files = {p.name: p.read_bytes() for p in server.C.dir.iterdir() if p.is_file()}
+        files = {p.name: p.read_bytes() for p in [*server.C.dir.iterdir(), *server.common_files()] if p.is_file()}
         copy, copied = shutil.copy2, []
 
         def copy_some(a, b):
@@ -316,7 +316,7 @@ class Backup(Demo):
         class End(BaseException):
             pass
         copy = shutil.copytree
-        files = {p.name: p.read_bytes() for p in server.C.dir.iterdir() if p.is_file()}
+        files = {p.name: p.read_bytes() for p in [*server.C.dir.iterdir(), *server.common_files()] if p.is_file()}
         daily = server.C.archive / "backups" / "daily"
         for at in range(1, 200):
             shutil.rmtree(daily, ignore_errors=True)
@@ -409,6 +409,63 @@ class Damaged(Demo):
         self.c.kept.write_bytes(b'{"items": [')
         self.assertEqual([(x["file"], x["backup"]) for x in self.start()], [("kept.json", None)])
         self.assertEqual((server.read_kept(), len(list(self.c.dir.glob("kept.json.damaged-*")))), ([], 1))
+
+    def test_another_shape(self):
+        """It can be read, but the app needs a list or an object at this place and did not start."""
+        for name, content in (("character.json", []), ("character.json", {"base_attributes": []}), ("skills.json", {"skills": {}}), ("skills.json", {"skills": [], "weapon": None}), ("skills.json", [1]),
+                              ("guide-gems.json", {"acts": []}), ("kept.json", {"items": ["x"]}), ("kept.json", []), ("stash.json", {"items": []}), ("stash.json", [])):
+            with self.subTest(name, content=content):
+                (self.c.dir / name).write_text(json.dumps(content), encoding="utf-8")
+                self.assertEqual([x["file"] for x in self.start()], [name])
+                server.read_char(), server.read_skills(), server.read_kept(), server.read_stash()["items"]
+        self.c.stash.write_text("{}", encoding="utf-8")
+        self.assertEqual((self.start(), server.read_stash()), ([], {"items": {}}), "nothing is wrong with it, only nothing is in it")
+
+    def test_files_from_earlier_versions(self):
+        """Their fields had German names, so the check must not take them for damaged."""
+        old = {"skills.json": {"skills": [{"name": "Entangle"}], "waffe": {"name": ""}}, "guide-gems.json": {"akte": {"1": {"skills": []}}}, "stash.json": {"items": {"Chaos Orb": {"anzahl": 3}}}}
+        for name, d in old.items():
+            (self.c.dir / name).write_text(json.dumps(d), encoding="utf-8")
+        (self.base / "armory-profiles.json").write_text(json.dumps({"aktiv": "Briarwen", "profile": [{"ordner": "Briarwen", "erstellt": ""}]}), encoding="utf-8")
+        self.assertEqual(self.start(), [])
+        self.assertEqual((server.read_stash()["items"]["Chaos Orb"]["amount"], characters.index(self.base)["active"]), (3, "Briarwen"))
+
+    def test_settings_and_list_of_the_characters(self):
+        """They started anew without a word, and with [] in them the app did not start at all."""
+        settings, listed = self.base / "armory-settings.json", self.base / "armory-profiles.json"
+        settings.write_text(json.dumps({"language": "de", "ai": {"provider": "ollama"}}), encoding="utf-8")
+        characters.set_up(self.base, None)
+        shutil.rmtree(self.c.archive / "backups")
+        server.make_backup()
+        for file, content in ((settings, b"[]"), (settings, b'{"language": "d'), (settings, b'{"ai": []}'), (listed, b"[]"), (listed, b""), (listed, b'{"profiles": ["Briarwen"]}')):
+            with self.subTest(file.name, content=content):
+                good = json.loads(file.read_text(encoding="utf-8"))
+                file.write_bytes(content)
+                found = self.start()
+                self.assertEqual([(x["character"], x["file"], bool(x["backup"])) for x in found], [("", file.name, True)])
+                self.assertEqual(json.loads(file.read_text(encoding="utf-8")), good)
+                aside = list(self.base.glob(f"{file.name}.damaged-*"))
+                self.assertEqual([p.read_bytes() for p in aside], [content])
+                aside[0].unlink()
+                self.assertEqual(self.start(), [])
+
+    def test_the_list_from_a_backup_is_older(self):
+        """A character made after the backup is not in it, but its folder is there. A deleted one does not come back."""
+        server.make_backup()
+        listed = self.base / "armory-profiles.json"
+        for name in ("New", "Gone"):
+            shutil.copytree(self.c.dir, self.base / name, ignore=shutil.ignore_patterns("archive"))
+        for backup in (True, False):
+            with self.subTest(backup=backup):
+                if backup:
+                    for p in self.c.archive.glob("backups/daily/*/armory-profiles.json"):
+                        p.write_text(json.dumps({"active": "Briarwen", "profiles": [{"folder": "Briarwen", "created": ""}], "deleted": ["Gone"]}), encoding="utf-8")
+                else:
+                    shutil.rmtree(self.base / "Gone")
+                    shutil.rmtree(self.c.archive / "backups")
+                listed.write_bytes(b"{")
+                self.assertEqual([(x["file"], bool(x["backup"])) for x in self.start()], [("armory-profiles.json", backup)])
+                self.assertEqual([p["folder"] for p in characters.index(self.base)["profiles"]], ["Briarwen", "New"])
 
     def test_no_room_for_the_copy(self):
         self.c.character.write_bytes(b"{")

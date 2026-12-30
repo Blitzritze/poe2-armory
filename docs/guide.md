@@ -584,7 +584,7 @@ Click **Self-test** in the Settings tab. The app checks the game log, the langua
 
 All files are plain text and stay in the folder of your character. Once a day the app copies them to `archive\backups\daily` and keeps the last 14 days.
 
-If a file with the ending `.json` can no longer be read, for example after a power failure, the app puts the newest backup in its place at the next start and tells you. The damaged file stays next to it, with `damaged` in its name.
+If a file with the ending `.json` can no longer be read, for example after a power failure, the app puts the newest backup in its place at the next start and tells you. The damaged file stays next to it, with `damaged` in its name. The settings and the list of the characters are treated the same way, their backups are with those of the characters.
 
 <details>
 <summary>All files</summary>

@@ -1956,7 +1956,7 @@ def read_char() -> dict:
 
 
 def read_stash() -> dict:
-    return read_json(C.stash, {"items": {}})
+    return {"items": {}, **read_json(C.stash, {})}
 
 
 def set_stash(name: str, amount: int, class_: str = "") -> None:
@@ -6186,8 +6186,13 @@ def stop_old_overlays() -> None:
 BACKUP_DAYS = 14
 
 
+def common_files() -> list[Path]:
+    """What belongs to all characters: the settings and the list of the characters."""
+    return [settings_file(), BASE / characters.INDEX_NAME]
+
+
 def make_backup() -> Path | None:
-    """Once a day: copies all data files of the character folder to archive\\backups\\daily\\<date>.
+    """Once a day: copies all data files of the character folder to archive\\backups\\daily\\<date>, and the settings and the list of the characters with them.
     The last 14 days are kept."""
     target = C.archive / "backups" / "daily" / f"{datetime.now():%Y-%m-%d}"
     mark = target.with_name(target.name + ".unfinished")  # is there as long as files are being copied
@@ -6200,7 +6205,7 @@ def make_backup() -> Path | None:
     target.parent.mkdir(parents=True, exist_ok=True)
     mark.touch()
     target.mkdir(exist_ok=True)
-    for p in C.dir.iterdir():
+    for p in [*C.dir.iterdir(), *common_files()]:
         if p.is_file() and p.suffix.lower() in (".json", ".md", ".txt") and not p.name.endswith(".tmp"):
             shutil.copy2(p, target / p.name)
     mark.unlink()
@@ -6211,12 +6216,12 @@ def make_backup() -> Path | None:
 
 
 def backup_before_update(version: str) -> None:
-    """Copies the data files of all characters to archive\\backups\\before <version>, and the settings next to them."""
+    """Copies the data files of all characters to archive\\backups\\before <version>, and what belongs to all of them next to it."""
     for p in characters.profiles(BASE):
         folder = BASE / p["folder"]
         target = folder / "archive" / "backups" / f"before {version}"
         target.mkdir(parents=True, exist_ok=True)
-        for f in [*folder.iterdir(), settings_file()]:
+        for f in [*folder.iterdir(), *common_files()]:
             if f.is_file() and f.suffix.lower() in (".json", ".md", ".txt") and not f.name.endswith(".tmp"):
                 shutil.copy2(f, target / f.name)
 
@@ -7916,12 +7921,12 @@ def main():
     args = ap.parse_args()
     CALCULATOR.file = pob_calc.COPIES / "results.json.gz"
     BASE = Path(args.base).resolve() if args.base else (Path(args.folder).resolve().parent if args.folder else APP_DIR.parent)
-    characters.rename_settings(BASE)
+    damaged = characters.rename_settings(BASE)
     watch = not args.no_logger and os.name == "nt"
     if watch:
         read_game_settings()
     language()  # before the first profile: it is created in this language
-    C = Paths(characters.set_up(BASE, args.folder))
+    C = Paths(characters.set_up(BASE, args.folder, damaged))
     global GAME_LOG
     GAME_LOG = Path(args.game_log) if args.game_log else find_game_log()
     translation.report(f"Game log: {GAME_LOG or 'not found'}", stamp=False)
@@ -7930,8 +7935,8 @@ def main():
     for x in characters.REPAIRED:
         line = translation.ls(f"{x['file']} was damaged. In its place is now the backup with the content of {x['backup']}." if x["backup"] else
                               f"{x['file']} was damaged, and there was no backup of it.")
-        translation.report(f"{x['character']}: {line}")
-        if x["character"] == C.dir.name:
+        translation.report(f"{x['character']}: {line}" if x["character"] else line)
+        if x["character"] in ("", C.dir.name):
             add_to_history(line)
 
     try:

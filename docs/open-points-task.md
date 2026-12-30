@@ -230,7 +230,7 @@ Keep this table up to date and push it with every group. State: open, done, gone
 | 69. Keys for the overlay | done | 443b667 | On Windows with the game: set the hotkey to Space in the Settings of the overlay, it has to be refused. Whoever has such a key already is told once when the overlay opens, and below the key |
 | 70. Browser that stores nothing | done | 3c7a65f | Tried with a browser whose storage is switched off: design, introduction, setup and the window with an answer work. What is chosen there lasts until the tab is closed |
 | **F** | | | Tests, numbers, push: |
-| 17. Damaged settings | open | | |
+| 17. Damaged settings | done | | Both files are in the daily backup and in the one before an update from now on. Without a backup the characters are found by their folders |
 | 59. Quitting inside a map | open | | |
 | 71. `--game-log` in the package | open | | |
 | 72. Patches behind a login page | open | | |

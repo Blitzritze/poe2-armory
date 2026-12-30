@@ -1182,7 +1182,6 @@
     "there was no backup, this part starts empty": "não havia backup, esta parte começa vazia",
     "Damaged files": "Arquivos danificados",
     "Some data files could not be read any more. This can happen if the PC is switched off while the app saves. The app has put the newest backup in their place, so what you changed after it is missing.": "Alguns arquivos de dados não podiam mais ser lidos. Isso pode acontecer se o PC for desligado enquanto o app salva. O app colocou o backup mais recente no lugar deles, então falta o que você mudou depois.",
-    "The damaged files are still in the folder of the character, with “damaged” in their names.": "Os arquivos danificados continuam na pasta do personagem, com “damaged” no nome.",
     "The update did not work": "A atualização não deu certo",
     "Version {0} did not start, so version {1} is back. Your characters and settings are unchanged.": "A versão {0} não iniciou, então a versão {1} voltou. Seus personagens e configurações não mudaram.",
     "You have the newest version ({0}).": "Você tem a versão mais nova ({0}).",
@@ -1611,7 +1610,10 @@
     "No skill gems yet. Turn on Gem mode and copy your first one in the game.": "Ainda não há Skill Gems. Ligue o modo Gemas e copie a primeira no jogo.",
     "You need this key in the game. Use an F key or combine with Ctrl/Alt/Shift.": "Você precisa desta tecla no jogo. Use uma tecla F ou combine com Ctrl/Alt/Shift.",
     "The overlay opens with {0}, but you need this key in the game. You can choose a different one in the Settings tab.": "O overlay abre com {0}, mas você precisa dessa tecla no jogo. Você pode escolher outra na aba Configurações.",
-    "You need this key in the game. Please choose a different one.": "Você precisa desta tecla no jogo. Escolha outra."
+    "You need this key in the game. Please choose a different one.": "Você precisa desta tecla no jogo. Escolha outra.",
+    "there was no backup, the app has found the characters by their folders": "não havia backup, o app encontrou os personagens pelas pastas",
+    "The damaged files are still in their folder, with “damaged” in their names.": "Os arquivos danificados continuam na pasta deles, com “damaged” no nome.",
+    "Please check at the top whether the right character is selected.": "Confira no topo se o personagem certo está selecionado."
   },
   "server": {
     "Texts of your game": "Textos do seu jogo",
