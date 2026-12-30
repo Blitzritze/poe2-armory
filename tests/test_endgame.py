@@ -32,7 +32,7 @@ class Waystone(unittest.TestCase):
 
     RED = ("Players and their Minions deal no damage for 3 out of every 10 seconds", "Players are Marked for Death for 10 seconds",
            "Players have 3% less Movement and Skill Speed for each time they've used a Skill Recently")
-    YELLOW = ("Monsters inflict 1 Grasping Vines on Hit", "Natural Rare Monsters in Area Eat the Souls of slain Monsters in their Presence", "Rare Monsters have 1 additional Modifiers",
+    YELLOW = ("Monsters inflict 1 Grasping Vines on Hit", "Monsters inflict 1 Grasping Vine on Hit", "Natural Rare Monsters in Area Eat the Souls of slain Monsters in their Presence", "Rare Monsters have 1 additional Modifiers",
               "Natural Rare Monsters in Area have 1 extra Abyssal Modifiers", "Abysses lead to an Abyssal Boss", "Area is overrun by the Abyssal", "Abyss Pits have 60(50-80)% chance to spawn all Monsters as at least Magic",
               "Abyssal Monsters have increased Difficulty and Reward for each closed Pit", "Players have 17(20-15)% less Cooldown Recovery Rate", "Monsters have 55(50-60)% increased Stun Buildup",
               "Monsters have 50% increased Area of Effect", "Monsters Break Armour equal to 18(15-20)% of Physical Damage dealt", "Monsters are Evasive", "Area has patches of Mana Siphoning Ground")

@@ -332,7 +332,12 @@ def mod_pairs(local: str, english: str) -> list:
     A line of a longer modifier is marked with “part”: it can be a modifier of its own in this language and needs another English text then."""
     def entries(page: str) -> dict:
         m = re.search(r"new ModsView\((\{.*?\})\);", page, re.S)
-        return {k: v for k, v in json.loads(m[1]).items() if isinstance(v, list)} if m else {}
+        if found := {k: v for k, v in json.loads(m[1]).items() if isinstance(v, list)} if m else {}:
+            return found
+        # The page of the waystones has tables instead, in the same order in every language. Without them only the list of the trade site was known, and that one can write a modifier in another way
+        parts = re.split(r'<div[^>]*\bid="([^"]*)"', page)
+        tables = [t for name, t in zip(parts[1::2], parts[2::2]) if name.endswith("Mods")]
+        return {str(i): [{"str": z} for z in re.findall(r"<td[^>]*>((?:(?!<td).)*)</td>\s*</tr>", t, re.S)] for i, t in enumerate(tables)}  # the last column
 
     ours, theirs, out = entries(local), entries(english), {}
     for k, v in theirs.items():

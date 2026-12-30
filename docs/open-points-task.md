@@ -217,7 +217,7 @@ Keep this table up to date and push it with every group. State: open, done, gone
 | 26. White item with quality | done | | A copied item keeps the name the game gave it. For items of earlier versions the word is put on by the rule of the game, in French with the form that fits the base. “Exceptional” had the same mistake; in German and Russian its form cannot be told from the base, so such an old item shows only the base there |
 | 54. English rewards | done | | Also in the quest window on top of the game and in the message for an area. “Two Weapon Set Passive Skill Points” is in the texts of the game, the app loads it with the names of the places |
 | 58. Names of maps after a restart | done | | Only while the app runs: what it reads at its start can be from a time when the game ran in another language. The names also help the list of deaths and the small window |
-| 60. Chinese waystone modifier | open | | |
+| 60. Chinese waystone modifier | done | | The page of the waystones has tables, which were only read in English: now both lists are known. All 126 rows of the page read and marked in nine languages. “1 Grasping Vine”, as the game writes it for one, had lost its mark in every language, English too |
 | 63. Names in the Archive | open | | |
 | **E** | | | Tests, numbers, push: |
 | 12. Setup with the keyboard, narrow windows | open | | |

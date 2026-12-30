@@ -469,6 +469,21 @@ class Lines(unittest.TestCase):
         for mods in ((one, two), (two, one)):
             self.assertEqual(gl.Patterns([], gl.mod_pairs(*self.pages(*mods))).options("튕겨낸 피해 방지 +4(3-5)%")[0], "Prevent +4(3-5)% of Damage from Deflected Hits", mods)
 
+    def test_the_modifiers_of_a_waystone_in_both_spellings(self):
+        """The page of the waystones has tables, and in the other languages nothing was read out of them. Where the trade site writes a modifier in another way, it was not known."""
+        table = lambda name, *rows: f'<div id="{name}Mods"><table><tr><th>Level</th><th>Text</th></tr>' + "".join(f"<tr><td>1</td><td><div class='x'><div class=\"explicitMod\">{r}</div></div></td></tr>" for r in rows) + "</table></div>"  # noqa: E731
+        num = '<span class="mod-value">(12<span class="ndash">—</span>25)</span>'
+        chinese = table("DesecratedWaystone", f"怪物獲得等同於最大生命{num}%的額外最大能量護盾<br>map pack size +% final from map [12]", "怪物擊中時造成1層緩速藤蔓") + table("換界石", "玩家定期受到<b>脆弱</b>詛咒") + '<div id="地圖"><table><tr><td>別的</td></tr></table></div>'
+        english = (table("DesecratedWaystone", f"Monsters gain {num}% of maximum Life as Extra maximum Energy Shield<br>map pack size +% final from map [12]", "Monsters inflict 1 Grasping Vine on Hit")
+                   + table("Waystones", "Players are periodically Cursed with Vulnerability") + '<div id="Map"><table><tr><td>Another</td></tr></table></div>')
+        pairs = gl.mod_pairs(chinese, english)
+        self.assertEqual([x[1] for x in pairs], ["Monsters gain (12-25)% of maximum Life as Extra maximum Energy Shield", "Monsters inflict 1 Grasping Vine on Hit", "Players are periodically Cursed with Vulnerability"])
+        p = gl.Patterns([["怪物獲得等同於#%最大生命的額外最大能量護盾", "Monsters gain #% of maximum Life as Extra maximum Energy Shield"]], pairs)
+        for line in ("怪物獲得等同於18(12-25)%最大生命的額外最大能量護盾", "怪物獲得等同於最大生命18(12-25)%的額外最大能量護盾"):
+            self.assertEqual(p.options(line)[:1], ["Monsters gain 18(12-25)% of maximum Life as Extra maximum Energy Shield"], line)
+        self.assertEqual(gl.mod_pairs(chinese, english.replace("Monsters inflict 1 Grasping Vine on Hit", "</td></tr><tr><td>").replace("Waystones", "Other")), [["玩家定期受到脆弱詛咒", "Players are periodically Cursed with Vulnerability"]],
+                         "a list with more rows in one language: nobody knows which belong together")
+
     def test_a_sign_in_one_language_only(self):
         p = gl.Patterns([], gl.mod_pairs(*self.pages(("(12—18)% Chance, einen Gegner zu durchbohren", "+(12—18)% Surpassing chance to Pierce a target"))))
         self.assertEqual(p.options("14(12-18)% Chance, einen Gegner zu durchbohren"), ["+14(12-18)% Surpassing chance to Pierce a target"])

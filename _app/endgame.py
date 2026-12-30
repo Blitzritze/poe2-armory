@@ -25,7 +25,7 @@ WAYSTONE_RULES = [
     (r"deal no damage for", "red", "you deal no damage for some seconds again and again"),
     (r"Marked for Death", "red", "you take far more damage after killing a rare or unique enemy"),
     (r"less Movement and Skill Speed for each", "red", "every skill you use slows you down"),
-    (r"inflict .*Grasping Vines", "yellow", "enemies slow you down with every hit"),
+    (r"inflict .*Grasping Vine", "yellow", "enemies slow you down with every hit"),
     (r"Eat the Souls", "yellow", "rare enemies grow stronger with every enemy that dies near them"),
     (r"Rare Monsters .*(additional|extra).* Modifier", "yellow", "rare enemies have one more modifier"),
     (r"Abyssal Boss", "yellow", "an additional boss"),
