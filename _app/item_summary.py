@@ -5,6 +5,8 @@ It only contains what the app has calculated. The weight of a point is a rule of
 and whether something is “mostly better” or “mostly worse”, and it is never shown as a number. The verdict on an item comes from the AI."""
 from __future__ import annotations
 
+import re
+
 import pob_calc
 from item_card import EXTRA, PARTS, SPELLS, WEAPON, unused
 
@@ -59,12 +61,27 @@ def points(va: dict, act: int, pool: float, focus: list[str] = ()) -> list[dict]
     return sorted(out, key=lambda p: -p["weight"])
 
 
+# A line that can only help, as it stands in “More stats”. Everything else could be a drawback
+_GAIN = re.compile(r"\+?x%? |(?:Adds|Gain|Leeches|Attacks|Minions|Allies) ")
+_DOUBT = re.compile(r"-x|\b(?:reduced|less|slower|lose|no|cannot|on you|requirements|charges (?:used|per use)|taken(?! recouped)|costs?(?! efficiency)|reservation(?! efficiency))\b", re.I)
+
+
+def _unsure(va: dict) -> bool:
+    """Are there lines the app cannot weigh? In an empty slot only those that could be a drawback count, there nothing is lost."""
+    if va.get("drawback"):
+        return True
+    if va.get("old_name"):
+        return bool(va.get("more") or va.get("infos"))
+    return not all(z.startswith("New: ") for z in va.get("infos") or []) or not all(
+        _GAIN.match(x["label"]) and not _DOUBT.search(x["label"]) and all(b >= a for a, b in zip(x["before"], x["after"])) for x in va.get("more") or [])
+
+
 def summary(va: dict, act: int, pool: float, focus: list[str] = ()) -> dict:
     """{"tone", "gains", "losses", "blocked", "effect", "score"}. tone: blocked, unknown (the values do not fit together), effect (another kind of charm), none, better, mostly_better, mixed, mostly_worse, worse."""
     found = points(va, act, pool, focus)
     up, down = [p for p in found if p["good"]], [p for p in found if not p["good"]]
     gain, loss = sum(p["weight"] for p in up), sum(p["weight"] for p in down)
-    unsure = bool(va.get("more") or va.get("infos"))  # lines without a value the app could weigh
+    unsure = _unsure(va)
     blocked = (va.get("blocked") or [None])[0]
     if blocked:
         tone = "blocked"

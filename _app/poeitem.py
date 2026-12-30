@@ -868,7 +868,7 @@ def compare_flask(item: dict, equip: dict, char: dict) -> list[dict]:
     infos += _fc_compare_mods(new["mods"], a.get("mods", []))
     blocked = _fc_level(warn, new, char)
     return [{"slot": slot, "slot_label": SLOT_LABEL[slot], "old_name": old_item["name"] if old_item else None,
-             "deltas": deltas, "resi": [], "warnings": warn, "infos": infos, "values": new, "blocked": blocked}]
+             "deltas": deltas, "resi": [], "warnings": warn, "infos": infos, "values": new, "blocked": blocked, "drawback": any(z not in a.get("drawbacks", []) for z in new["drawbacks"])}]
 
 
 charm_passives = lambda: ({}, [])  # noqa: E731 - set by server.py: {notable: charm slots it gives}, [allocated ones]
@@ -933,7 +933,7 @@ def compare_charm(item: dict, equip: dict, char: dict) -> list[dict]:
                         "identical charms trigger at the same time.")
         blocked = _fc_level(warn, new, char)
         variants.append({"slot": slot, "slot_label": SLOT_LABEL[slot], "old_name": old_item["name"] if old_item else None,
-                         "deltas": deltas, "resi": [], "warnings": warn, "infos": infos, "values": new, "blocked": blocked,
+                         "deltas": deltas, "resi": [], "warnings": warn, "infos": infos, "values": new, "blocked": blocked, "drawback": any(z not in a.get("drawbacks", []) for z in new["drawbacks"]),
                          **({"effect": "; ".join(new["effect"]), "effect_before": "; ".join(a["effect"])} if old and a["type"] != new["type"] else {})})
     # matching slot first: same type, otherwise an empty slot
     variants.sort(key=lambda v: (0 if v["slot"] in same else 1 if not equipped[v["slot"]] else 2))

@@ -99,6 +99,21 @@ class Summary(unittest.TestCase):
         s = answer(item("Boots", "+50 to maximum Life"), boots=item("Boots", "15% increased Rarity of Items found"))
         self.assertEqual(s["tone"], "mostly_better", "the lost line could be worth something")
 
+    def test_an_empty_slot(self):
+        """Nothing is lost there. A magic flask was only “Mostly better” because of its own line, and so was every ring with a line the app does not weigh."""
+        flask = lambda *mods: poeitem.parse("Item Class: Life Flasks\nRarity: Magic\nX\nBase\n--------\nRecovers 260 Life over 4 Seconds\nConsumes 10 of 75 Charges\n--------\nRequires: Level 20\n"  # noqa: E731
+                                            "--------\nItem Level: 30\n--------\n" + "".join(f'{{ Prefix Modifier "Y" (Tier: 1) }}\n{z}\n' for z in mods) + "--------\nRight click to drink. Can only hold charges while in belt.\n")
+        gain, drawback = "Gains 0.2 Charges per Second", "25% reduced Amount Recovered"
+        extra = "30% increased Charges gained"
+        self.assertEqual([answer(flask(*mods))["tone"] for mods in ((), (gain,), (extra,), (extra, drawback), (drawback,))], ["better", "better", "better", "mostly_better", "mostly_better"])
+        self.assertEqual([answer(flask(*new), flask1=flask(*old))["tone"] for new, old in (((gain, drawback), ()), ((gain, extra), ()), ((gain,), (extra,)))], ["mostly_better"] * 3, "a slot with a flask in it")
+        self.assertEqual([compared(flask(gain, drawback), flask1=flask(*old))["variants"][0]["drawback"] for old in ((), (drawback,))], [True, False], "the old one has it as well")
+        ring = lambda *mods: answer(item("Rings", "+50 to maximum Life", *mods))["tone"]  # noqa: E731
+        for line in ("15% increased Rarity of Items found", "Gain 5 Life per Enemy killed", "12% of Damage taken Recouped as Life", "8% increased Mana Cost Efficiency", "Attacks have 10% chance to cause Bleeding"):
+            self.assertEqual(ring(line), "better", line)
+        for line in ("10% increased Damage taken", "20% reduced Rarity of Items found", "12% increased Mana Cost of Skills", "Blood Magic", "You have no Mana Regeneration", "10% increased effect of Curses on you"):
+            self.assertEqual(ring("15% increased Rarity of Items found", line), "mostly_better", line)
+
     def test_a_tiny_change_is_left_to_the_list_of_all_numbers(self):
         s = answer(item("Boots", "+100 to maximum Life", "+4 to maximum Energy Shield"))
         self.assertEqual([p["key"] for p in s["gains"]], ["life_eq"])
