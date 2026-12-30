@@ -100,14 +100,17 @@ function load() {
   win.loadURL(baseUrl() + '/?overlay=1').catch(() => { loaded = false; });
 }
 
+// A place on a screen that is there stays, also over the taskbar: the window lies above it. Only the bar at its top has to be within reach, to move it
 function targetArea() {
-  const d = gameRect
-    ? screen.getDisplayMatching({ x: gameRect[0], y: gameRect[1], width: gameRect[2] - gameRect[0], height: gameRect[3] - gameRect[1] })
-    : screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
-  const wa = d.workArea, f = settings.window;
-  if (f && f.x < wa.x + wa.width - 100 && f.x + f.width > wa.x + 100 && f.y >= wa.y - 20 && f.y < wa.y + wa.height - 100) return f;
+  const f = settings.window, wa = gameDisplay().workArea;
+  if (f && canBeReached(f, 100, 20)) return f;
   const w = Math.round(wa.width * 0.74), h = Math.round(wa.height * 0.86);
   return { x: wa.x + Math.round((wa.width - w) / 2), y: wa.y + Math.round((wa.height - h) / 2), width: w, height: h };
+}
+function gameDisplay() {
+  return gameRect
+    ? screen.getDisplayMatching({ x: gameRect[0], y: gameRect[1], width: gameRect[2] - gameRect[0], height: gameRect[3] - gameRect[1] })
+    : screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
 }
 
 function showWindow() {
@@ -274,7 +277,8 @@ ipcMain.handle('ov:room', (e, d) => {
 // (until the next area with an open reward), never takes the focus, only visible while the game is in front.
 const TRACKER_WIDTH = 340;
 // A remembered place can be on a screen that is gone by now. On top of the taskbar is fine, the windows of the overlay lie above it
-const canBeReached = b => { const a = screen.getDisplayMatching(b).bounds; return b.x < a.x + a.width - 60 && b.x + b.width > a.x + 60 && b.y >= a.y - 10 && b.y < a.y + a.height - 40; };
+// Is the upper edge of a window on one of the screens? room: so much of its width has to be there, above: so much of it can be missing at the top
+const canBeReached = (b, room = 60, above = 10) => screen.getAllDisplays().some(({ bounds: a }) => b.x < a.x + a.width - room && b.x + b.width > a.x + room && b.y >= a.y - above && b.y < a.y + a.height - 40);
 function trackerDefault(rect) {
   const d = rect
     ? screen.getDisplayMatching({ x: rect[0], y: rect[1], width: rect[2] - rect[0], height: rect[3] - rect[1] })

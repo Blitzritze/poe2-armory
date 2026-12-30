@@ -1125,7 +1125,7 @@ class Overlay(Page):
     TRACKER = """
         const SCREENS = [{ x: 0, y: 0, width: 1920, height: 1080 }, { x: 1920, y: 0, width: 2560, height: 1440 }].slice(0, given.screens), at = (a, x, y) => x >= a.x && x < a.x + a.width && y >= a.y && y < a.y + a.height;
         const display = a => ({ bounds: a, workArea: { ...a, y: a.y + (given.taskbar === 'top' ? 40 : 0), height: a.height - 40 } });
-        const screen = { getPrimaryDisplay: () => display(SCREENS[0]), getDisplayMatching: r => display(SCREENS.find(a => at(a, r.x + r.width / 2, r.y + r.height / 2)) || SCREENS[0]) };
+        const screen = { getPrimaryDisplay: () => display(SCREENS[0]), getAllDisplays: () => SCREENS.map(display), getDisplayMatching: r => display(SCREENS.find(a => at(a, r.x + r.width / 2, r.y + r.height / 2)) || SCREENS[0]) };
         const settings = { tracker_pos: given.pos }, path = { join: String }, __dirname = '', L = x => x, baseUrl = () => ''; let trackerWin, trackerHeight = 160, made;
         class BrowserWindow { constructor(o) { made = [o.x, o.y]; this.webContents = { setWindowOpenHandler() {}, on() {} }; } setAlwaysOnTop() {} on() {} loadURL() { return Promise.resolve(); } }
         createTracker([0, 0, 1920, 1080]);
@@ -1151,6 +1151,21 @@ class Overlay(Page):
                               "Space", "Enter", "Tab", "Backspace", "Delete", "Left", "Down", "Escape", "Control+Space", "Shift+Tab", "Insert", "F12")
         no = "You need this key in the game"
         self.assertEqual(shown, [True, no, no, no, True, True, True, *[no] * 8, True, True, True, True])
+
+    def test_the_window_over_the_taskbar(self):
+        """With the taskbar at the top of the screen the window went back to the middle if you had moved it up there, and it never stayed on the second screen."""
+        places = {"over the top": (300, 0), "a little above": (300, -8), "over the left": (0, 300), "over the right": (1100, 200), "far down": (300, 1000), "second screen": (2200, 100), "between both": (1500, 100)}
+        gone = {"below": (300, 1070), "above": (300, -60), "left of it": (-1000, 200), "right of it": (4450, 200)}
+        shown = self.run_page("../overlay/main.js", ["targetArea", "gameDisplay", "canBeReached"], """
+            const SCREENS = [{ x: 0, y: 0, width: 1920, height: 1080 }, { x: 1920, y: 0, width: 2560, height: 1440 }].slice(0, given.screens), BAR = { top: [0, 48, 0, 48], bottom: [0, 0, 0, 48], left: [62, 0, 62, 0], right: [0, 0, 62, 0] }[given.bar];
+            const display = a => ({ bounds: a, workArea: { x: a.x + BAR[0], y: a.y + BAR[1], width: a.width - BAR[2], height: a.height - BAR[3] } });
+            const screen = { getAllDisplays: () => SCREENS.map(display), getDisplayMatching: () => display(SCREENS[0]), getDisplayNearestPoint: () => display(SCREENS[0]), getCursorScreenPoint: () => ({ x: 5, y: 5 }) };
+            const settings = { window: { x: given.at[0], y: given.at[1], width: 1000, height: 800 } }, gameRect = given.game ? [0, 0, 1920, 1080] : null, r = targetArea();
+            return r === settings.window || [r.x > 0 && r.x + r.width < 1920, r.y > 0 && r.y + r.height < 1080];""",
+                              *({"screens": 2, "bar": bar, "at": at, "game": game} for bar in ("top", "bottom", "left", "right") for game in (True, False) for at in (*places.values(), *gone.values())),
+                              *({"screens": 1, "bar": "top", "at": at, "game": True} for at in (places["over the top"], places["second screen"], places["between both"])))
+        self.assertEqual(shown[:-3], ([True] * len(places) + [[True, True]] * len(gone)) * 8)
+        self.assertEqual(shown[-3:], [True, [True, True], True], "the second screen is gone")
 
     def test_the_quest_tracker_on_top_of_the_taskbar(self):
         """It lies above the taskbar, so you can put it there. With the taskbar at the top of the screen it jumped away at every start."""
