@@ -9,6 +9,7 @@ import functools
 import itertools
 import math
 import re
+from collections.abc import Callable
 
 import gamedata
 import pob_code
@@ -247,51 +248,78 @@ def chances(tiers: list[dict], top: int) -> list[tuple[float, float]] | None:
     return [(t["weight"] / all_, t["weight"] / known) if t["weight"] > NOT_ESTIMATED else (0, top / (known + top)) for t in tiers]
 
 
-def chances_of_four(tiers: list[dict], top: int, room: dict[str, int], new: int) -> list[tuple[float, float]] | None:
-    """The same for an Orb of Alchemy: how likely each tier is among the new ones. One group only comes once and a kind only as often as there is room."""
-    return None if chances(tiers, top) is None else _drawn(tuple((t["kind"], frozenset(_needs(t)), frozenset(_takes(t)), t["weight"]) for t in tiers), top, tuple(room.items()), new)
+def together(draw: list[tuple[float, float]], inside: list[bool]) -> tuple[float, float]:
+    """How likely one draw brings any of these tiers. draw: chances() of all tiers, inside: whether it is one of these.
+
+    Adding up “at most” would be too much: a weight that nobody has estimated cannot be the largest for one tier and nothing for the next one at the same time.
+    If these have the weight w and u that are not estimated, the most is (w + u·top) / (known + u·top). A simulation with random weights never leaves the range and reaches both ends."""
+    w = sum(c[1] for c, i in zip(draw, inside) if i and c[0])  # as a share of everything that is estimated, like all numbers here
+    here, others = (sum(not c[0] for c, i in zip(draw, inside) if i == which) for which in (True, False))
+    if not here + others:
+        return w, w
+    if (most := next(c[1] for c in draw if not c[0])) >= 1:  # nothing that can come is estimated
+        return float(not others), float(here > 0)
+    each = most / (1 - most)
+    return w / (1 + others * each), (w + here * each) / (1 + here * each)
 
 
-@functools.lru_cache(maxsize=32)  # it takes a moment, and the page asks again and again while it waits for the numbers
-def _drawn(tiers: tuple[tuple[str, frozenset, frozenset, int], ...], top: int, places: tuple[tuple[str, int], ...], new: int) -> list[tuple[float, float]]:
+def one_draw(tiers: list[dict], top: int) -> tuple[list[tuple[float, float]] | None, Callable]:
+    """(chances(), how likely several of the tiers are together)"""
+    return (draw := chances(tiers, top)), lambda inside: together(draw, inside)
+
+
+def four_draws(tiers: list[dict], top: int, room: dict[str, int], new: int) -> tuple[list[tuple[float, float]] | None, Callable]:
+    """The same for an Orb of Alchemy: how likely a tier is among the new ones. One group only comes once and a kind only as often as there is room."""
+    def world(unknown: Callable[[int], int]) -> list[float]:
+        """If the tiers that nobody has estimated had these weights"""
+        return _drawn(tuple((t["kind"], frozenset(_needs(t)), frozenset(_takes(t)), t["weight"] if t["weight"] > NOT_ESTIMATED else unknown(n)) for n, t in enumerate(tiers)), tuple(room.items()), new)
+
+    def several(inside: list[bool]) -> tuple[float, float]:
+        """The least if all others are as heavy as possible and these are nothing, the most the other way round."""
+        found = [sum(c for c, i in zip(world(lambda n, most=most: top if inside[n] == most else 0), inside) if i) for most in (False, True)]
+        return min(found), max(found)
+    if chances(tiers, top) is None:
+        return None, several
+    return [(min(x), max(x)) for x in zip(world(lambda n: 0), world(lambda n: top))], several
+
+
+@functools.lru_cache(maxsize=256)  # it takes a moment, and the page asks again and again while it waits for the numbers
+def _drawn(tiers: tuple[tuple[str, frozenset, frozenset, int], ...], places: tuple[tuple[str, int], ...], new: int) -> list[float]:
     """One draw after the other, for everything that can be there already: {what has been drawn, as bits: [how likely, what can no longer come, the weight of the rest]}"""
-    seen, room = [], dict(places)
-    for unknown in (0, top):
-        same: dict[tuple, list] = {}
-        for n, (*alike, w) in enumerate(tiers):
-            if weight := w if w > NOT_ESTIMATED else unknown:
-                same.setdefault(tuple(alike), []).append((n, weight))
-        if not same:
-            continue
-        weights, bits = [sum(w for _, w in x) for x in same.values()], range(len(same))
-        kinds = {k: sum(1 << b for b, (kind, *_) in zip(bits, same) if kind == k) for k in room}
-        out = [1 << b | sum(1 << c for c, (_, needs, _) in zip(bits, same) if needs & takes) for b, (_, _, takes) in zip(bits, same)]  # what one of them rules out
-        weigh = lambda x: sum(weights[b] for b in bits if x >> b & 1)  # noqa: B023, E731
-        full = sum(kinds[k] for k in room if room[k] < 1)
-        states, got = {0: [1.0, full, weigh(~full)]}, [0.0] * len(weights)
-        for left in range(new - 1, -1, -1):
-            after: dict[int, list] = {}
-            for there, (likely, gone, rest) in states.items():
-                for b in bits:
-                    if gone >> b & 1:
-                        continue
-                    now, then = likely * weights[b] / rest, there | 1 << b
-                    got[b] += now
-                    if not left:
-                        continue
-                    if then in after:
-                        after[then][0] += now
-                    else:
-                        kind = next(k for k in room if kinds[k] >> b & 1)
-                        more = gone | out[b] | (kinds[kind] if bin(then & kinds[kind]).count("1") >= room[kind] else 0)
-                        after[then] = [now, more, rest - weigh(more & ~gone)]
-            states = {k: x for k, x in after.items() if x[2] > 0}
-        chance = [0.0] * len(tiers)
-        for likely, whole, entries in zip(got, weights, same.values()):
-            for n, w in entries:
-                chance[n] = likely * w / whole
-        seen.append(chance)
-    return [(min(x), max(x)) for x in zip(*seen)]
+    room, same = dict(places), {}
+    for n, (*alike, w) in enumerate(tiers):
+        if w:
+            same.setdefault(tuple(alike), []).append((n, w))
+    chance = [0.0] * len(tiers)
+    if not same:
+        return chance
+    weights, bits = [sum(w for _, w in x) for x in same.values()], range(len(same))
+    kinds = {k: sum(1 << b for b, (kind, *_) in zip(bits, same) if kind == k) for k in room}
+    out = [1 << b | sum(1 << c for c, (_, needs, _) in zip(bits, same) if needs & takes) for b, (_, _, takes) in zip(bits, same)]  # what one of them rules out
+    weigh = lambda x: sum(weights[b] for b in bits if x >> b & 1)  # noqa: E731
+    full = sum(kinds[k] for k in room if room[k] < 1)
+    states, got = {0: [1.0, full, weigh(~full)]}, [0.0] * len(weights)
+    for left in range(new - 1, -1, -1):
+        after: dict[int, list] = {}
+        for there, (likely, gone, rest) in states.items():
+            for b in bits:
+                if gone >> b & 1:
+                    continue
+                now, then = likely * weights[b] / rest, there | 1 << b
+                got[b] += now
+                if not left:
+                    continue
+                if then in after:
+                    after[then][0] += now
+                else:
+                    kind = next(k for k in room if kinds[k] >> b & 1)
+                    more = gone | out[b] | (kinds[kind] if bin(then & kinds[kind]).count("1") >= room[kind] else 0)
+                    after[then] = [now, more, rest - weigh(more & ~gone)]
+        states = {k: x for k, x in after.items() if x[2] > 0}
+    for likely, whole, entries in zip(got, weights, same.values()):
+        for n, w in entries:
+            chance[n] = likely * w / whole
+    return chance
 
 
 def span(texts: list[str]) -> str:
@@ -304,19 +332,22 @@ def span(texts: list[str]) -> str:
     return texts[0]
 
 
-def by_modifier(item: dict, tiers: list[dict], chance: list | None = None) -> list[dict]:
-    """The tiers of a pool below their modifiers, the best tier first: [{the best tier, "span", "chance", "tiers": [{…, "tier", "chance", "estimated"}]}]"""
+def by_modifier(item: dict, tiers: list[dict], chance: list | None = None, several: Callable | None = None) -> list[dict]:
+    """The tiers of a pool below their modifiers, the best tier first: [{the best tier, "span", "chance", "tiers": [{…, "tier", "chance", "estimated"}]}]
+
+    chance: of every tier. several: how likely some of them are together, as in one_draw()"""
     order, out = gamedata._index(gamedata.page_for(item))["order"], {}
-    for t, c in zip(tiers, chance or [None] * len(tiers)):
+    for at, (t, c) in enumerate(zip(tiers, chance or [None] * len(tiers))):
         key = (1 if t["kind"] == "prefix" else 2, tuple(t["groups"]), gamedata._template(t["text"]), t.get("opened", "normal"))
         levels = sorted({e[2] for e in order.get(key, [])}, reverse=True)
-        out.setdefault((*key, t.get("n")), []).append({**{k: v for k, v in t.items() if k not in ("weight", "marks")}, "chance": c, "estimated": (t["weight"] or 0) > NOT_ESTIMATED,
+        out.setdefault((*key, t.get("n")), []).append({**{k: v for k, v in t.items() if k not in ("weight", "marks")}, "chance": c, "estimated": (t["weight"] or 0) > NOT_ESTIMATED, "at": at,
                                                        "tier": levels.index(t["level"]) + 1 if t["level"] in levels else None})
     found = []
     for same in out.values():
+        its = {t.pop("at") for t in same}
         same.sort(key=lambda t: -t["level"])
         found.append({**{k: same[0][k] for k in ("kind", "name", "groups", "text", "level", "n") if k in same[0]}, "span": span([t["text"] for t in same]), "tiers": same,
-                      "chance": [sum(t["chance"][k] for t in same) for k in (0, 1)] if chance else None, "estimated": any(t["estimated"] for t in same)})
+                      "chance": [*several([k in its for k in range(len(tiers))])] if chance else None, "estimated": any(t["estimated"] for t in same)})
     return found
 
 
@@ -326,20 +357,20 @@ def outcome(step: dict, lost: dict[int, float], only: list[int] | None = None, o
     lost: what is missing without a prefix or suffix. Every one that can go is equally likely. What comes and what goes are added up, that is not exact.
     only: an omen narrows down what can go. omen: the name of one that only lets one kind come."""
     gone, tiers = step["loses"] if only is None else only, [t for m in step["mods"] for t in m.get("tiers") or [m]]
-    events = []  # (at least, at most, value, better than the worn one)
+    draws: list[tuple[float, list]] = []  # (how likely it is this draw, [(the chance, value, better than the worn one)])
     if step["do"] in ("annul", "perfect") or step["do"] == "sacrifice" and step["mods"]:
-        events = [(1 / len(gone), 1 / len(gone), (sum(m.get("value") or 0 for m in step["mods"]) if step["mods"] else 0) + lost.get(n, 0), False) for n in gone]
+        draws = [(1, [((1 / len(gone), 1 / len(gone)), sum(m.get("value") or 0 for m in step["mods"]) + lost.get(n, 0), False) for n in gone])]
     elif step["do"] == "chaos":
-        events = [(c[0] / len(gone), c[1] / len(gone), (t.get("value") or 0) + (0 if "n" in t else lost.get(n, 0)), False) for t in tiers for n in gone if (c := (t.get("after") or {}).get(n))]
+        draws = [(1 / len(gone), [(c, (t.get("value") or 0) + (0 if "n" in t else lost.get(n, 0)), False) for t in tiers if (c := (t.get("after") or {}).get(n))]) for n in gone]
     elif step["do"] in ("transmute", "augment", "regal", "exalt"):
-        events = [(*c, t.get("value") or 0, bool(t.get("better"))) for t in tiers if (c := (t.get("with") or {}).get(omen) if omen else t.get("chance"))]
-    if not events:
+        draws = [(1, [(c, t.get("value") or 0, bool(t.get("better"))) for t in tiers if (c := (t.get("with") or {}).get(omen) if omen else t.get("chance"))])]
+    if not any(d for _, d in draws):
         return None
 
     def share(which) -> list[float]:
-        yes, no = [e for e in events if which(e)], [e for e in events if not which(e)]
-        return [sum(e[0] for e in yes), max(sum(e[0] for e in yes), min(sum(e[1] for e in yes), 1 - sum(e[0] for e in no)))]
-    return {"helps": share(lambda e: e[2] >= NOTICEABLE), "worse": share(lambda e: e[2] <= -NOTICEABLE), "beats": share(lambda e: e[3])}
+        found = [(part, together([e[0] for e in d], [which(e) for e in d])) for part, d in draws if d]
+        return [sum(part * c[k] for part, c in found) for k in (0, 1)]
+    return {"helps": share(lambda e: e[1] >= NOTICEABLE), "worse": share(lambda e: e[1] <= -NOTICEABLE), "beats": share(lambda e: e[2])}
 
 
 def _lord(name: str) -> str | None:
@@ -432,7 +463,7 @@ def steps(item: dict | None, stash: dict, what_comes: bool = True) -> list[dict]
         if found:
             out.append(_step(do, sort, found, **more))
 
-    def come(do: str, sort: str, orb: str, kinds: list[str], taken: set | None = None, likely=chances, **more) -> None:
+    def come(do: str, sort: str, orb: str, kinds: list[str], taken: set | None = None, likely=one_draw, **more) -> None:
         """A step that adds random modifiers, one for each orb: a greater one has other chances."""
         if not kinds:  # some amulets have no place for one as long as they are magic
             return
@@ -444,14 +475,14 @@ def steps(item: dict | None, stash: dict, what_comes: bool = True) -> list[dict]
                 some = [t for t in tiers if t["kind"] == omen["does"]]
                 for t, c in zip(some, chances(some, top) or []):
                     t["with"][omen["name"]] = c
-            add(do, sort, [o], kinds=kinds, mods=by_modifier(item, tiers, likely(tiers, top)), omens=fits, **more)
+            add(do, sort, [o], kinds=kinds, mods=by_modifier(item, tiers, *likely(tiers, top)), omens=fits, **more)
 
     def alchemy() -> None:
         """Four modifiers. A fractured one is locked, so it stays and is one of them."""
         stay = [m for m in own if "fractured" in m["flags"]]
         room = {k: n - sum(m["kind"] == k for m in stay) for k, n in limit["Rare"].items()}
         come("alchemy", "loses" if everything else "open", "Orb of Alchemy", [k for k in KINDS if room[k] > 0], base.union(*map(_takes, stay)),
-             lambda tiers, top: chances_of_four(tiers, top, room, 4 - len(stay)), loses=everything, stays=bool(stay))
+             lambda tiers, top: four_draws(tiers, top, room, 4 - len(stay)), loses=everything, stays=bool(stay))
 
     def after_one(least: int, special: list[dict] | tuple = (), swapped: bool = False) -> list[dict]:
         """What can come if one of the own modifiers goes first. Its place is free then, and its group as well, so it can come back with another tier: "n" is its number.
@@ -472,8 +503,13 @@ def steps(item: dict | None, stash: dict, what_comes: bool = True) -> list[dict]
         for o in orbs("Chaos Orb", LEVELS["Chaos Orb"]):
             tiers = after_one(o["least"])
             known = all(c for t in tiers for c in t["after"].values())
+            draws = [[(n, t["after"][k]) for n, t in enumerate(tiers) if k in t["after"]] for k in everything]
+
+            def several(inside: list[bool], draws=draws) -> tuple[float, float]:
+                found = [together([c for _, c in d], [inside[n] for n, _ in d]) for d in draws if d]
+                return sum(c[0] for c in found) / len(everything), sum(c[1] for c in found) / len(everything)
             add("chaos", "loses", [o], kinds=[*KINDS], loses=everything, omens=omens("Chaos Orb", [*KINDS]),
-                mods=by_modifier(item, tiers, [[sum(c[k] for c in t["after"].values()) / len(everything) for k in (0, 1)] for t in tiers] if known else None))
+                mods=by_modifier(item, tiers, [[sum(c[k] for c in t["after"].values()) / len(everything) for k in (0, 1)] for t in tiers] if known else None, several))
 
     # --- what is certain
     runes = [{"kind": "rune", "groups": [], "level": 0, **r} for r in gamedata.fitting_runes(item, stash)]

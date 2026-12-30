@@ -85,18 +85,41 @@ class Rules(unittest.TestCase):
         crafts._drawn.cache_clear()
         first, again = (self.steps(text("Magic", life, level=33), "Orb of Alchemy") for life in ("life", "mana"))
         self.assertEqual(first["alchemy"]["mods"], again["alchemy"]["mods"])
-        self.assertEqual((crafts._drawn.cache_info().misses, crafts._drawn.cache_info().hits), (1, 1))
+        misses = crafts._drawn.cache_info().misses
+        self.steps(text("Magic", "life", level=33), "Orb of Alchemy")
+        self.assertEqual(crafts._drawn.cache_info().misses, misses)
 
     def test_an_orb_of_alchemy_exactly(self):
         """Three prefixes with the weights 2, 1 and 1 and one suffix with 1, two are drawn and only one prefix has room."""
         tiers = tuple((kind, frozenset(group), frozenset(group), weight) for kind, group, weight in (("prefix", "A", 200), ("prefix", "B", 100), ("prefix", "C", 100), ("suffix", "D", 100)))
-        found = crafts._drawn(tiers, 100, (("prefix", 1), ("suffix", 1)), 2)
-        for (low, high), wanted in zip(found, (.5, .25, .25, 1)):  # the suffix always comes, first or second
-            self.assertAlmostEqual(low, wanted)
-            self.assertAlmostEqual(high, wanted)
-        same = crafts._drawn(tuple(("prefix", frozenset(group), frozenset(group), weight) for group, weight in (("A", 200), ("AB", 100), ("B", 100))), 100, (("prefix", 3),), 2)
-        for (low, _), wanted in zip(same, (.5 + .25, .25, .25 + .5)):  # the middle one rules out both others, and is ruled out by them
-            self.assertAlmostEqual(low, wanted)
+        found = crafts._drawn(tiers, (("prefix", 1), ("suffix", 1)), 2)
+        for likely, wanted in zip(found, (.5, .25, .25, 1), strict=True):  # the suffix always comes, first or second
+            self.assertAlmostEqual(likely, wanted)
+        same = crafts._drawn(tuple(("prefix", frozenset(group), frozenset(group), weight) for group, weight in (("A", 200), ("AB", 100), ("B", 100))), (("prefix", 3),), 2)
+        for likely, wanted in zip(same, (.5 + .25, .25, .25 + .5), strict=True):  # the middle one rules out both others, and is ruled out by them
+            self.assertAlmostEqual(likely, wanted)
+
+    def test_the_range_with_modifiers_that_nobody_has_estimated(self):
+        """Any weight from nothing to the largest is possible. The range holds for all of them, for one draw and for the four of an Orb of Alchemy, and it is not wider than needed."""
+        rng = random.Random(28)
+        for _ in range(60):
+            tiers = [{"kind": rng.choice(crafts.KINDS), "groups": [f"G{rng.randint(0, 5)}"], "weight": rng.choice((1, 1, 250, 500, 1000))} for _ in range(rng.randint(5, 10))]
+            tiers += [{"kind": k, "groups": [k], "weight": 500} for k in crafts.KINDS]
+            inside, room = [rng.random() < .4 for _ in tiers], {"prefix": 3, "suffix": 3}
+            (one, one_of), (_, four_of) = crafts.one_draw(tiers, 1000), crafts.four_draws(tiers, 1000, room, 4)
+            ranges, seen = [one_of(inside), four_of(inside)], []
+            for n in range(12):
+                extreme = {0: lambda i: 1000 * i, 1: lambda i: 1000 * (not i)}.get(n, lambda i: rng.choice((0, rng.uniform(0, 1000), 1000)))
+                world = [{**t, "weight": extreme(i) if t["weight"] == 1 else t["weight"]} for t, i in zip(tiers, inside)]
+                four = crafts._drawn(tuple((t["kind"], frozenset(t["groups"]), frozenset(t["groups"]), t["weight"]) for t in world), tuple(room.items()), 4)
+                seen.append([sum(t["weight"] for t, i in zip(world, inside) if i) / sum(t["weight"] for t in world), sum(c for c, i in zip(four, inside) if i)])
+            for k, slack in ((0, 1e-9), (1, .02)):  # with groups, more weight on one of four draws can also make room for another one
+                low, high = ranges[k]
+                self.assertLessEqual(low, min(s[k] for s in seen) + slack)
+                self.assertGreaterEqual(high, max(s[k] for s in seen) - slack)
+                self.assertAlmostEqual(high, seen[0][k])
+                self.assertAlmostEqual(low, seen[1][k])
+            self.assertGreaterEqual(sum(c[1] for c, i in zip(one, inside) if i) + 1e-9, ranges[0][1], "it was the sum before, and too much")
 
     def test_staves_and_wands_for_one_kind_of_spells(self):
         """A Frigid Wand has no modifiers for fire spells, and on every other one a modifier for cold spells rules them out. The app listed them, with a chance."""

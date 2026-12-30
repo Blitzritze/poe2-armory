@@ -188,8 +188,8 @@ Keep this table up to date and push it with every group. State: open, done, gone
 | 62. Full disk loses an answer | done | a88f3e5 | the five checks show it in place; lists, search strings, the patch status and the build in a window with “Copy” |
 | **B** | | | Tests, numbers, push: |
 | 21. Block chance, reload time | done | | |
-| 27. Unknown modifiers | done | | lists and tiers checked against the data of PoB2, chances against a simulation; still to do before the group is pushed: a look at it in the browser |
-| 28. Range of chances with “?” | open | | |
+| 27. Unknown modifiers | done | | lists and tiers checked against the data of PoB2, chances against a simulation, looked at in the browser |
+| 28. Range of chances with “?” | done | | the same mistake the other way round at the Orb of Alchemy, whose “at most” was up to 13 points too low |
 | 31. Changed modifiers after a patch | open | | |
 | 33. Runic Ward | open | | |
 | 34. Ten minutes of calculating | open | | |
