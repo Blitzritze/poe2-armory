@@ -15,6 +15,7 @@ import gamedata
 PAGE = "Quest"
 DAYS = 14       # a patch can add quests
 FORMAT = 3      # of the stored list. A new number loads it again, the old one stays in use until then
+ENDGAME = 7     # the act of everything behind the campaign. The page says “Map” there instead of a number, or “Act 7”
 KINDS = {"Normal": "main", "Important": "main", "Optional": "side"}  # the others are no quests of the log
 PICTURES = "rewardbook|rewardspiritdraught|rewardcraftingbench"  # a card names these only with a picture. The others show what kind of thing the reward is
 AGAIN = timedelta(hours=6)  # after an attempt that did not work, like the game data
@@ -51,8 +52,9 @@ def _cards(page: str) -> list[dict]:
         text = " ".join(gamedata.plain(z) for z in re.findall(r'<div class="implicitMod">(.*?)</div>', s, re.S)).strip(" /")  # some start with a new line
         reward = next((re.sub(r"^[^:：<]*[:：]", "", z) for z in properties[2:]), "")
         pictures = re.findall(rf'<img[^>]*alt="(?:{PICTURES})"[^>]*>', "".join(properties[3:]))
+        act = gamedata.plain(properties[1]) if len(properties) > 1 else ""
         out.append({"address": _address(s), "name": names[-1] if names else "", "kind": gamedata.plain(properties[0]) if properties else "",
-                    "act": int(m[1]) if len(properties) > 1 and (m := re.search(r"(\d+)", gamedata.plain(properties[1]))) else 0,
+                    "act": int(m[1]) if (m := re.search(r"(\d+)", act)) else ENDGAME if act else 0, "map": bool(act) and not m,
                     "text": "" if "{0}" in text else text, "rewards": _items(reward), "pictures": _items("".join(pictures))})
     return out
 
@@ -90,8 +92,8 @@ def read(english: str, local: str | None = None) -> list[dict]:
     out: dict[str, dict] = {}
     for c, own in _pairs(cards, _cards(local) if local else cards):
         kind = KINDS.get(c["kind"])
-        if not kind or not c["act"] or not c["name"] or "[DNT]" in c["name"]:
-            continue
+        if not kind or not c["act"] or not c["name"] or "[DNT]" in c["name"] or c["map"] and not c["rewards"] + c["pictures"]:
+            continue  # on a map a lot counts as a quest, “Powerful Foe” for example
         rewards, mine = [], _same(c["rewards"], own["rewards"])
         pictures = [x for x in _same(c["pictures"], own["pictures"]) if x[0] not in c["rewards"]]
         if gold:

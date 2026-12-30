@@ -189,10 +189,11 @@ def page(names, gold="Gold", act="Act", missing=(), ids=True):
              ("Master", "MasterMission", 1, "", ""), ("Pick_One", "Optional", 2, "", "Complete {0}."),
              ("Bog", "Normal", 3, item("Red_Ring") + '</div><div class="property">' + picture("flasks", "Flask") + picture("spiritdraught", "Skull"), ""),
              ("Smith", "Normal", 4, link("Ore", names.get("Ore", "Ore"), "Item") + ' x30</div><div class="property">' + picture("craftingbench", "Anvil Unlock"), "")] + [
-             (f"T{n}", "Normal", 5, item("Big_Gem"), "") for n in range(70)]
+             (f"T{n}", "Normal", 5, item("Big_Gem"), "") for n in range(70)] + [
+             ("Tower", "Normal", "Map", item("Red_Ring") + " , " + item("Blue_Ring"), "Look at a tower."), ("Foe", "Normal", "Map", "", "Defeat a boss."), ("Omens", "Optional", 7, "", "")]
     return ('<div id="QuestRewards" class="tab-pane fade"><table>' + "".join(f"<tr><td>{link(a, names.get(a, a))}<div>{act} {n}</div></td><td>{', '.join(map(item, i))}</td></tr>" for a, n, i in table if a not in missing) +
             '</table></div><div id="Anything" class="tab-pane fade"><div class="row">' + f'<img src="x/rewardgold.webp" data-bs-title="{gold}&lt;br&gt;Money">' +
-            "".join(f'<div class="col">{link(a, "<img>")}{link(a, names.get(a, a))}<div class="property">{k}</div>{number("League7")}<div class="property">{act} {n}</div>' +
+            "".join(f'<div class="col">{link(a, "<img>")}{link(a, names.get(a, a))}<div class="property">{k}</div>{number("League7")}<div class="property">{n if n == "Map" else f"{act} {n}"}</div>' +
                     (f'<div class="property">Reward: {r}</div>' if r else "") + f'<div class="implicitMod">{t}</div></div>' for a, k, n, r, t in cards if a not in missing) +
             f'<div class="col">{link("End", "End")}<div class="property">Normal</div>{number("A6Beast")}<div class="property">{act} 6</div><div class="property">{picture("book", "Book") * 2}</div></div></div></div><div id="Last" class="tab-pane"></div>')
 
@@ -524,6 +525,12 @@ class AllQuests(unittest.TestCase):
         self.assertEqual((q["pick-one-2"]["rewards"], q["pick-one-2"]["text"]), ([], ""))
         self.assertNotIn("master-1", q)
         self.assertEqual(quests.read(ENGLISH), quests.read(page({"Pick_One": "Pick One"}, ids=False)), "poe2db.tw put an “Id” into every card. Quests moved to other acts, and “Act 1” was their reward")
+
+    def test_the_endgame(self):
+        """Its quests have no act. Only three were in the list, because the website calls them “Act 7”."""
+        for own in (None, page({"Tower": "Turm", "Red_Ring": "Roter Ring", "Blue_Ring": "Ring, blau"}, act="Akt")):
+            found = [(q["id"], q["name"], q["rewards"]) for q in quests.read(ENGLISH, own) if q["act"] > 6]
+            self.assertEqual(found, [("tower-7", "Turm" if own else "Tower", [[["Red Ring", "Roter Ring" if own else "Red Ring"]], [["Blue Ring", "Ring, blau" if own else "Blue Ring"]]]), ("omens-7", "Omens", [])])
 
     def test_what_was_ticked_off_in_the_wrong_act(self):
         q = [{"id": x} for x in ("tidal-omens-4", "pick-one-1", "pick-one-2", "bog-3")]
