@@ -245,17 +245,17 @@ Keep this table up to date and push it with every group. State: open, done, gone
 | 44. Damaged files of the tree and no network | done | `16499a6` |  |
 | 45. The pictures of the tree | done | `62b568c` |  |
 | **D** | | | |
-| 46. Five digits | open | | |
-| 47. “Lesser Charging Rune” | open | | |
-| 48. Six names differ | open | | |
-| 49. 31 quests of the endgame | open | | |
-| 50. A pasted search string | open | | |
-| 51. “At least 1” | open | | |
-| 52. Skills of unique items | open | | |
-| 53. Your own searches | open | | |
-| 54. What killed me? | open | | |
-| 55. A higher maximum | open | | |
-| 56. The Endgame tab | open | | |
+| 46. Five digits | done | `3107093` | The arrows of the number field were the reason, they are gone since point 1. The padding is smaller now, six digits fit in both designs |
+| 47. “Lesser Charging Rune” | done | `fbd1451` | Five more pages of poe2db.tw are loaded once with every new dictionary. 26 items and 172 skills were missing in every language. 43 bases that are not in the game yet and 138 skills have no source and stay English |
+| 48. Six names differ | done | `c52983b` | A second name is only understood when reading, what is shown stays. Also twelve unique items that were missing. Not tried by copying an item in the running app, only by script with the real pages |
+| 49. 31 quests of the endgame | done | `d13e837` | 18 of them have a reward and stand under the endgame, folded. Those without a reward are left out. Also 5d2cd9f: poe2db.tw has changed its quest page, so 1.19.0 shows wrong acts at the moment |
+| 50. A pasted search string | done | `f04b56c` | Strict: “ring” or “rare” alone stay text, modifiers have the words as well. 0 of 2,998 random pieces are different, before 20 of 599 |
+| 51. “At least 1” | done | `fd899c4` | Also for modifiers that are always negative |
+| 52. Skills of unique items | done | `b345b7a` | “Spirits of Ngamahu” is the line on the item, the skill has another name. Six such names stand in the code for English. Only one pair really has the same name (Chinese) |
+| 53. Your own searches | done | `a7119a8` |  |
+| 54. What killed me? | done | `afdf55a` | Only made-up windows. With another brightness 1 of 1,000 was wrong instead of 129, and that one is read as well now. No change at the usual brightness. Pictures shrunk to about 250 pixels: a quarter is refused as before, about 1 of 300 says that a bar cannot be read. To try: a real picture with another brightness |
+| 55. A higher maximum | done | `27c575a` | The other weapon sets are named, but do not count for “passed” |
+| 56. The Endgame tab | done | `83d2fe7` |  |
 | **E** | | | |
 | 57. A model with less context | open | | |
 | 58. A typed key that is not saved | open | | |
