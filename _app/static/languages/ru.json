@@ -2370,7 +2370,6 @@
     "Run Install.cmd once, or use the complete package from the download page.": "Запусти один раз Install.cmd или возьми полный пакет со страницы загрузки.",
     "Running, but another program uses the key {0}.": "Работает, но клавишу {0} использует другая программа.",
     "Running, key {0}.": "Работает, клавиша {0}.",
-    "Start the game once. If it is installed in an unusual folder, start the app with --game-log and the path of Client.txt.": "Запусти игру один раз. Если она в необычной папке, запусти приложение с --game-log и путём к Client.txt.",
     "The app does not watch the clipboard.": "Приложение не следит за буфером обмена.",
     "The app was started with --offline.": "Приложение запущено с --offline.",
     "The last attempt failed, the app uses the last loaded data: {0}": "Последняя попытка не удалась, приложение использует последние загруженные данные: {0}",
@@ -2468,7 +2467,8 @@
     "Your PC has too little free memory for Path of Building 2. Close a few programs. The app tries again by itself.": "На твоём ПК слишком мало свободной памяти для Path of Building 2. Закрой несколько программ. Приложение само попробует ещё раз.",
     "The app was restarted in the meantime. Please ask again.": "Приложение за это время перезапустилось. Задай вопрос ещё раз.",
     "Delirium Drop": "Добыча из Delirium",
-    "Grants a Passive Skill Point": "Даёт очко пассивных умений"
+    "Grants a Passive Skill Point": "Даёт очко пассивных умений",
+    "Start the game once. If it is installed in an unusual folder, start the app like this in a command prompt in its folder: \"Start Armory.cmd\" --game-log \"D:\\Games\\Path of Exile 2\\logs\\Client.txt\"": "Запусти игру один раз. Если она в необычной папке, запусти приложение в командной строке, открытой в его папке, так: \"Start Armory.cmd\" --game-log \"D:\\Games\\Path of Exile 2\\logs\\Client.txt\""
   },
   "_same_as_game": {
     "texts": {

@@ -232,7 +232,7 @@ Keep this table up to date and push it with every group. State: open, done, gone
 | **F** | | | Tests, numbers, push: |
 | 17. Damaged settings | done | | Both files are in the daily backup and in the one before an update from now on. Without a backup the characters are found by their folders |
 | 59. Quitting inside a map | done | | Tried with a log written by hand, in the browser. The running map was already left out of the average, there is a test for it now. In the game: quit it inside a map, start it again, the timer in the Endgame tab has to stand at the time of quitting |
-| 71. `--game-log` in the package | open | | |
+| 71. `--game-log` in the package | done | | On Windows: start the app in a cmd window with a path that has spaces, brackets and &, then look at the game log in the self-test. The start with Windows keeps the path now too |
 | 72. Patches behind a login page | open | | |
 | 73. Old Armory on another port | open | | |
 | 74. “All quests” waits | open | | |

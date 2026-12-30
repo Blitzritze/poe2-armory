@@ -346,12 +346,13 @@ Nothing else is left. An AI program you installed for the app, for example Claud
 <details>
 <summary><b>Areas or levels are not recognised</b></summary>
 
-The app did not find the game log. Start it with the path to the file:
+The app did not find the game log. Open the folder of the app in the Explorer, type `cmd` into the address bar and press `Enter`. Then start the app with the path to the file, with the quotation marks:
 
 ```
-cd _app
-python server.py --game-log "D:\Games\Path of Exile 2\logs\Client.txt"
+"Start Armory.cmd" --game-log "D:\Games\Path of Exile 2\logs\Client.txt"
 ```
+
+If you want the app to start with Windows, switch that on afterwards. Then it keeps the path.
 </details>
 
 <details>

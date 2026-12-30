@@ -6462,6 +6462,8 @@ def set_autostart(on: bool) -> bool:
         return False
     pyw = updates.python_of(MAIN_DIR)
     args = f'-X utf8 "{APP_DIR / "server.py"}" --base "{BASE}" --no-browser'
+    if GAME_LOG and GAME_LOG != find_game_log():
+        args += f' --game-log "{GAME_LOG}"'  # the app would not find it by itself
     ps = ("$s = (New-Object -ComObject WScript.Shell).CreateShortcut($env:TARGET); $s.TargetPath = $env:PROG; "
           "$s.Arguments = $env:ARGS; $s.WorkingDirectory = $env:FOLDER; $s.Description = 'PoE 2 Armory'; $s.Save()")
     environment = {**os.environ, "TARGET": str(AUTOSTART_LNK), "PROG": str(pyw), "ARGS": args, "FOLDER": str(APP_DIR)}

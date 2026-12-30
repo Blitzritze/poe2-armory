@@ -618,7 +618,7 @@ Next to the character folders are `armory-profiles.json` (list of characters) an
 
 ## Command line
 
-Run `python server.py` in `_app` with these options:
+Open the folder of the app in the Explorer, type `cmd` into the address bar and press `Enter`. Then run `"Start Armory.cmd"` with these options, for example `"Start Armory.cmd" --game-log "D:\Games\Path of Exile 2\logs\Client.txt"`. Paths need the quotation marks. `"Start Armory (console).cmd"` takes the same options and shows all messages.
 
 | Option | Effect |
 |---|---|

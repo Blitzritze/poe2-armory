@@ -2369,7 +2369,6 @@
     "Run Install.cmd once, or use the complete package from the download page.": "執行一次 Install.cmd，或使用下載頁面的完整套件。",
     "Running, but another program uses the key {0}.": "執行中，但 {0} 鍵被其他程式佔用。",
     "Running, key {0}.": "執行中，按鍵 {0}。",
-    "Start the game once. If it is installed in an unusual folder, start the app with --game-log and the path of Client.txt.": "請先啟動一次遊戲。如果裝在特別的資料夾，請用 --game-log 加上 Client.txt 的路徑啟動 App。",
     "The app does not watch the clipboard.": "App 沒有在監看剪貼簿。",
     "The app was started with --offline.": "App 是以 --offline 啟動的。",
     "The last attempt failed, the app uses the last loaded data: {0}": "上次嘗試失敗，應用程式使用最後載入的資料：{0}",
@@ -2467,7 +2466,8 @@
     "Your PC has too little free memory for Path of Building 2. Close a few programs. The app tries again by itself.": "你的電腦可用記憶體不足，無法執行 Path of Building 2。請關閉一些程式。應用程式會自動重試。",
     "The app was restarted in the meantime. Please ask again.": "程式在此期間已重新啟動。請再問一次。",
     "Delirium Drop": "Delirium 戰利品",
-    "Grants a Passive Skill Point": "獲得 1 點天賦點"
+    "Grants a Passive Skill Point": "獲得 1 點天賦點",
+    "Start the game once. If it is installed in an unusual folder, start the app like this in a command prompt in its folder: \"Start Armory.cmd\" --game-log \"D:\\Games\\Path of Exile 2\\logs\\Client.txt\"": "請先啟動一次遊戲。如果裝在特別的資料夾，請在 App 資料夾中開啟的命令提示字元這樣啟動 App：\"Start Armory.cmd\" --game-log \"D:\\Games\\Path of Exile 2\\logs\\Client.txt\""
   },
   "_same_as_game": {
     "texts": {

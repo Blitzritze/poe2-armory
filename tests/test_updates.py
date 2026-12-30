@@ -133,6 +133,25 @@ class Starter(unittest.TestCase):
                 with self.subTest(f"{f.name}: {line}"):
                     self.assertNotRegex(re.sub('"[^"]*"', "", line), "%(~dp0|PYTHON%)")
 
+    def test_options_are_handed_on(self):
+        """The package has no “python” that could start server.py, so “Start Armory.cmd” takes the options. Outside of ( ) a bracket in a path is only a letter."""
+        starters = list(ROOT.glob("Start Armory*.cmd"))
+        self.assertEqual(len(starters), 2)
+        for f in starters:
+            lines = f.read_text(encoding="utf-8").splitlines()
+            self.assertEqual([z.split("server.py")[1] for z in lines if "server.py" in z], [" --no-browser %*"], f.name)
+            self.assertFalse([z for z in lines if z.rstrip().endswith("(")], f.name)
+        for f in ("README.md", "docs/guide.md", "_app/self_test.py"):
+            self.assertNotIn("python server.py", (ROOT / f).read_text(encoding="utf-8"), f)
+
+    def test_the_start_with_windows_keeps_the_game_log(self):
+        """If the app does not find it by itself, it would be missing after every start of the PC."""
+        for found, given in ((None, 'D:\\R & D (2)\\Client.txt'), (Path("C:/Client.txt"), "")):
+            with mock.patch.object(server, "GAME_LOG", Path(given) if given else found), mock.patch.object(server, "find_game_log", lambda f=found: f), mock.patch.object(server.subprocess, "run") as run, \
+                 mock.patch.object(server, "AUTOSTART_LNK", Path(tempfile.gettempdir()) / "none.lnk"), mock.patch.object(server, "NO_WINDOW", 0):
+                server.set_autostart(True)
+            self.assertEqual(run.call_args.kwargs["env"]["ARGS"].split("--no-browser")[1], f' --game-log "{given}"' if given else "")
+
 
 class Installing(unittest.TestCase):
     def setUp(self):

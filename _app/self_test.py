@@ -16,7 +16,7 @@ def point(name: str, ok: bool | None, result: str, advice: str = "") -> dict:
 
 def game(f: dict) -> list[dict]:
     log = point("Game log", True, f"Found. Last entry: {f['log']}.") if f["log"] else \
-        point("Game log", False, "Not found.", "Start the game once. If it is installed in an unusual folder, start the app with --game-log and the path of Client.txt.")
+        point("Game log", False, "Not found.", 'Start the game once. If it is installed in an unusual folder, start the app like this in a command prompt in its folder: "Start Armory.cmd" --game-log "D:\\Games\\Path of Exile 2\\logs\\Client.txt"')
     if not f["logger"]:
         items = point("Copying items", False, "The app does not watch the clipboard.", "Restart the app: tray icon → “Quit Armory”, then “Start Armory.cmd”.")
     elif f["last_item"]:
