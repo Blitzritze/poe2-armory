@@ -558,6 +558,15 @@ class PassiveTree(unittest.TestCase):
             gl.tree_texts(d, self.OURS, "1.0.0", True, self.files(self.THEIRS))
             self.assertEqual(gl.tree_texts(d, self.OURS, "1.0.0")["nodes"]["1"][0], "Kritische Überlastung")
 
+    def test_the_folders_of_the_website(self):
+        """poe2db.tw has moved its Spanish pages from /sp/ to /es/ and the Portuguese ones from /pt/ to /br/, but not the files of the tree."""
+        for code, folder, tree in (("es", "es", "sp"), ("pt", "br", "pt"), ("ko", "kr", "kr")):
+            asked = []
+            gl._both({"code": code}, "Items", lambda url: asked.append(url) or "")
+            with mock.patch.object(gamedata, "_read", lambda name, default: default):
+                gl.tree_texts(gl.Dictionary({**json.loads(json.dumps(DATA["dictionary"])), "code": code}), self.OURS, "1.0.0", True, lambda url: asked.append(url) or "{")
+            self.assertEqual({u.removeprefix(gl.DB_URL) for u in asked if "us" not in u}, {f"{folder}/Items", f"data/passive-skill-tree/1.0/data_{tree}.json"})
+
     def test_loading_once(self):
         old, gamedata.DIR = gamedata.DIR, Path(tempfile.mkdtemp())
         calls = []

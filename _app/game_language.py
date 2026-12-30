@@ -39,12 +39,12 @@ FORMAT = 2            # raise this when the structure of the stored dictionary c
 RELOAD_DAYS = 7       # patches add items and change texts
 RETRY_HOURS = 24      # an unknown line reloads an older dictionary at most this often
 
-# start: first words of a copied item. code: folder at Exiled Exchange 2, db: folder at poe2db
+# start: first words of a copied item. code: folder at Exiled Exchange 2, db: folder at poe2db, tree: its name in the files of the tree if that is another one
 LANGUAGES = {
     "de": {"name": "Deutsch", "english": "German", "code": "de", "db": "de", "start": "Gegenstandsklasse"},
     "fr": {"name": "Français", "english": "French", "code": "fr", "db": "fr", "start": "Classe d'objet"},
-    "es": {"name": "Español", "english": "Spanish", "code": "es", "db": "sp", "start": "Clase de objeto"},
-    "pt": {"name": "Português (Brasil)", "english": "Portuguese", "code": "pt", "db": "pt", "start": "Classe do Item"},
+    "es": {"name": "Español", "english": "Spanish", "code": "es", "db": "es", "tree": "sp", "start": "Clase de objeto"},
+    "pt": {"name": "Português (Brasil)", "english": "Portuguese", "code": "pt", "db": "br", "tree": "pt", "start": "Classe do Item"},
     "ru": {"name": "Русский", "english": "Russian", "code": "ru", "db": "ru", "start": "Класс предмета"},
     "th": {"name": "ไทย", "english": "Thai", "code": "th", "db": "th", "start": "ชนิดไอเทม"},
     "ko": {"name": "한국어", "english": "Korean", "code": "ko", "db": "kr", "start": "아이템 종류"},
@@ -599,7 +599,7 @@ def _load_tree(d: "Dictionary", ours: dict, version: str, name: str, source) -> 
     if fits and (datetime.now() - datetime.strptime(known["loaded"], gamedata.TIME_FORMAT)).days < (1 if known.get("behind") else RELOAD_DAYS):
         return None
     try:
-        files = [source(f"{DB_URL}data/passive-skill-tree/{'.'.join(version.split('.')[:2])}/data_{x}.json") for x in (LANGUAGES[d.code]["db"], "us")]
+        files = [source(f"{DB_URL}data/passive-skill-tree/{'.'.join(version.split('.')[:2])}/data_{x}.json") for x in (LANGUAGES[d.code].get("tree") or LANGUAGES[d.code]["db"], "us")]
         found = read_tree(files[0], ours, files[1])
         for part, mine in ((found["nodes"], ours["nodes"]), *((x, ours["by_class"][own]) for own, x in found["by_class"].items())):
             for k, (_, values) in part.items():  # what is still English there can be in the dictionary
