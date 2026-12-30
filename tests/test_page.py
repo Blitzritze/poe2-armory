@@ -1258,7 +1258,7 @@ class OverlayPanel(Page):
         const box = () => { const on = {}, classes = new Set(); return { on, classes, innerHTML: '', textContent: '', setAttribute() {}, ...hears(on),
           classList: { toggle: (c, yes) => (yes ? classes.add(c) : classes.delete(c)), add: c => classes.add(c), remove: c => classes.delete(c), contains: c => classes.has(c) } }; };
         const boxes = {}, $ = s => boxes[s] ??= box(), $$ = () => [], page = {}, { addEventListener, removeEventListener } = hears(page), click = s => $(s).on.click?.forEach(f => f());
-        const L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), esc = String, poll = () => {}, showTab = () => {}, wait = () => new Promise(done => setTimeout(done, 5));
+        const L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), esc = String, poll = () => {}, showTab = t => t === 'settings' && window.readOverlay?.(), wait = () => new Promise(done => setTimeout(done, 5));
         const api = async (path, d) => (path === '/api/game-keys' ? { windows: [{ id: 'inventory', keys: ['I'] }], close: ['Space'] } : { on: windows = d ? d.on : windows });
         const { keyShown } = require(KEYS);
         let windows = false; const program = { hotkey: 'F2', opacity: 1, pinned: false, tracker: true, room: false, room_windows: ['inventory'], gameSeen: false }, asked = [];
@@ -1273,11 +1273,19 @@ class OverlayPanel(Page):
         shown = self.run_page("overlay.js", [], self.WORLD + r"""
             return wait().then(async () => {
               Object.assign(program, { pinned: true, tracker: false, room: true, gameSeen: true }); windows = true;
-              if (given) click(given); else opened();
+              if (given === 'link') showTab('settings'); else if (given) click(given); else opened();
               await wait();
               return [$('#ov-pin').classes.has('on'), $('#ov-tracker').checked, $('#ov-status').innerHTML.includes('Game detected'), $('#ov-room-more').innerHTML.includes('data-room="inventory"'), $('#ov-autostart').checked];
-            });""", "", '#tabs [data-tab="settings"]', "#ov-settings")
+            });""", "", "#ov-settings", "link")
         self.assertEqual(shown, [[True, False, True, True, True]] * 3)
+
+    def test_every_way_into_the_settings_reads_them(self):
+        """Only the tab and the button of the overlay did. After a change in the menu next to the clock, a link such as the line with the AI in the Advisor showed the old state."""
+        shown = self.run_page("app.js", ["showTab"], """
+            const asked = [], TABS = ['character', 'settings'], $$ = () => [], tip = { style: {} }, history = { replaceState() {} };
+            globalThis.window = { loadSettings: () => asked.push('page'), readOverlay: () => asked.push('overlay') };
+            showTab(given); return asked;""", "settings", "character")
+        self.assertEqual(shown, [["page", "overlay"], []])
 
     def test_a_hotkey_from_an_earlier_version(self):
         """Whoever has Space keeps it, is told once, and below the key it always stands."""

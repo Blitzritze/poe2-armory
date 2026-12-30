@@ -182,6 +182,7 @@ function showTab(t) {
   tip.style.display = 'none';
   if (t === 'advisor') loadAdvisor();
   if (t === 'settings' && window.loadSettings) window.loadSettings();
+  if (t === 'settings' && window.readOverlay) window.readOverlay();  // only in the overlay
   if (t === 'archive') loadArchive();
   if (t === 'tree' && window.showTree) window.showTree();
   if (t === 'skills' && window.loadSkills) window.loadSkills();

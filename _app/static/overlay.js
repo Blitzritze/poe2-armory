@@ -37,8 +37,8 @@
   // Pinned, the quest tracker and the start with Windows can also be changed in the menu next to the clock, and only the program knows whether it has seen the game and got the hotkey
   const showAutostart = () => api('/api/autostart').then(r => { $('#ov-autostart').checked = r.on; }).catch(() => {});
   const again = async () => { showAutostart(); settings = await ov.settings(); show(); if (settings.room) drawRoom(); };
-  $('#ov-settings').addEventListener('click', () => { showTab('settings'); again(); });
-  $('#tabs [data-tab="settings"]').addEventListener('click', again);
+  window.readOverlay = again;  // showTab calls it, whatever leads to the settings
+  $('#ov-settings').addEventListener('click', () => showTab('settings'));
   $('#ov-opacity').addEventListener('input', e => document.documentElement.style.setProperty('--glass', e.target.value));
   $('#ov-opacity').addEventListener('change', async e => { settings = await ov.setOpacity(+e.target.value); show(); });
   $('#ov-browser').addEventListener('click', () => ov.browser());
