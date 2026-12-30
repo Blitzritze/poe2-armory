@@ -62,7 +62,7 @@ function pobShort(p, digits = 0, lines = false) {  // lines: a list instead of o
 const pobNote = () => L('<div class="quiet small pob-note">Calculated by Path of Building 2: a good estimate, not a fact. <button class="button mini" data-pob-about>What is not included?</button></div>');
 async function pobAbout() {
   const d = await api('/api/pob-calc/ignored'), list = rows => rows.map(r => `<div class="about-row"><b>${esc(r.name)}</b> <span>${r.lines.map(esc).join('<br>')}</span></div>`).join('');
-  const all = d.passives || [], mine = all.filter(r => r.mine), lines = all.reduce((n, r) => n + r.lines.length, 0);
+  const all = (d.passives || []).sort(byName(r => r.name)), mine = all.filter(r => r.mine), lines = all.reduce((n, r) => n + r.lines.length, 0);
   const own = [...mine.map(r => ({ ...r })), ...(d.gear || []).map(x => ({ name: L('Gear'), lines: [G(x)] })), ...(d.gems || []).map(x => ({ name: L('Gem'), lines: [G(x)] })),
     ...(d.jewels ? [{ name: (d.jewels > 1 ? d.jewels + '× ' : '') + L('Jewel socket'), lines: [L('The app does not record jewels.')] }] : [])];
   await runDialog('<div class="about-content">' + L`<p>These numbers are calculations, not facts</p>

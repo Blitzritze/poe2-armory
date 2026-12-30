@@ -113,6 +113,11 @@ function namesOfGame(t) {
   return t.replace(NAMES_RX, n => NAMES[n.replace(/’/g, "'")] ?? n);
 }
 const G = text => (Object.hasOwn(IN_GAME, text) ? IN_GAME[text] : text);
+// For lists of names: in the order of what is shown, with the rules of the language of the game. shown: what a row is called there
+function byName(shown) {
+  const { compare } = new Intl.Collator(Language.tag(gameLanguage || 'en'), { numeric: true });
+  return (a, b) => compare(shown(a), shown(b));
+}
 // Words of the character panel are English like in an English game. If game and app have the same language, they are in that language
 const panelWord = t => (!window.LANGUAGE.key.endsWith('+game') ? t : L(t) !== t ? L(t) : LS(t));
 const gameWord = t => (G(t) === t ? panelWord(t) : G(t)); // any word that stands in the game as well: always as it is there
@@ -647,7 +652,7 @@ function looseItems() {
   // Whatever is not in the layout, also things that are newer than the app. They stand below the tabs, because nobody can say which slot of the game they are in
   const fixed = new Set();
   LAYOUT.tabs.forEach(t => t.slots.forEach(s => s.item && fixed.add(s.item)));
-  return Object.keys(S.stash.items || {}).filter(n => !fixed.has(n) && stashAmount(n) > 0).sort();
+  return Object.keys(S.stash.items || {}).filter(n => !fixed.has(n) && stashAmount(n) > 0).sort(byName(G));
 }
 function stashHtml(t) {
   const inGrid = Math.min(stashAmount(wombChoice), GRID_MAX);
@@ -691,7 +696,7 @@ const LIST_GROUPS = [
 ];
 function listHtml() {
   const groups = LIST_GROUPS.map(([name]) => [name, []]);
-  for (const [n, v] of Object.entries(S.stash.items || {}).sort()) if (v.amount) groups[LIST_GROUPS.findIndex(([, f]) => f(n))][1].push([n, v]);
+  for (const [n, v] of Object.entries(S.stash.items || {}).sort(byName(([n]) => G(n)))) if (v.amount) groups[LIST_GROUPS.findIndex(([, f]) => f(n))][1].push([n, v]);
   return '<div class="list">' + groups.filter(([, l]) => l.length).map(([name, l]) => `<h4>${name}</h4>` + l.map(([n, v]) =>
     `<div class="list-row">${stashIcon(n)}<span>${esc(G(n))}</span><input type="text" inputmode="numeric" value="${esc(v.amount)}" data-stash="${esc(n)}" aria-label="${esc(G(n))}"></div>`).join('')).join('') + '</div>';
 }

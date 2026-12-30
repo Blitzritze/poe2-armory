@@ -649,6 +649,11 @@ $('#tree-status').addEventListener('click', async e => {
 
 // ---------- Sidebar ----------
 const treeNote = k => { const t = treeOf('target').notes?.[k]; return t ? `<span class="small">${esc(t)}</span>` : ''; };  // note in the build file
+// Notables and keystones first, by their names
+function byNode(list) {
+  const small = k => !['notable', 'keystone'].includes(TREE.K[k].t), order = byName(k => TREE.K[k].name);
+  return (list || []).slice().sort((a, b) => small(a) - small(b) || order(a, b));
+}
 function nodeRow(k, withButton) {
   const n = TREE.K[k], s = n.values[0] || '';
   return `<div class="tree-row" data-node="${k}"><span class="tree-point ${n.t}${n.a ? ' asc' : ''}"></span>` +
@@ -711,8 +716,8 @@ function renderTreePage() {
       `</span>${log ? treeLogLimits() : ''}</div>`;
   }).join('') + L`<details class="small tree-limits" ${stayOpen('tree-screenshot')}><summary>How a screenshot works</summary><div class="quiet">Open the tree in the game (P), then Win+Shift+S. Or paste an image here with Ctrl+V. The app recognises the paths that glow gold.</div></details>`;
   drawAgain($('#tree-diff'), targetEmpty ? L('<div class="quiet small">There is no comparison without a target tree.</div>') :
-    L`<h4>Still missing (${(info.missing || []).length})</h4>${(info.missing || []).map(k => nodeRow(k)).join('') || L('<div class="quiet small">nothing</div>')}` +
-    L`<h4>Not in target (${(info.extra || []).length})</h4>${(info.extra || []).map(k => nodeRow(k)).join('') || L('<div class="quiet small">nothing</div>')}`);
+    L`<h4>Still missing (${(info.missing || []).length})</h4>${byNode(info.missing).map(k => nodeRow(k)).join('') || L('<div class="quiet small">nothing</div>')}` +
+    L`<h4>Not in target (${(info.extra || []).length})</h4>${byNode(info.extra).map(k => nodeRow(k)).join('') || L('<div class="quiet small">nothing</div>')}`);
   if (window.pobTree) window.pobTree();
   searchTree();
   $('#tree-asc').textContent = [info.class, info.ascendancy?.name].filter(Boolean).map(n => TREE.classes?.[n] || n).join(' · ');

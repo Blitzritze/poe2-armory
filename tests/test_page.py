@@ -2302,6 +2302,22 @@ class WordsOfTheGame(Page):
         self.assertEqual(shown, "Base: Rusted Cuirass (from level 1: Rüstung 20, Ausweichwert 15). For your level there is Mail Vestments (from level 26: Rüstung 80, Ausweichwert 70, 4% increased Movement Speed).")
 
 
+class InOrder(Page):
+    SHOWN = {"Chaos Orb": "Chaossphäre", "Orb of Chance": "Sphäre der Möglichkeiten", "Exalted Orb": "Erhabene Sphäre", "Orb of Alchemy": "Änderungssphäre", "Simulacrum (Level 10)": "Zerrbild (Stufe 10)", "Simulacrum (Level 9)": "Zerrbild (Stufe 9)"}
+
+    def test_lists_follow_the_names_that_are_shown(self):
+        """The list of the stash stood in the order of the English names, whatever the language of the game."""
+        for file, names, call in (("app.js", ["byName", "looseItems"], "looseItems().map(G)"), ("app.js", ["byName", "listHtml"], "[...listHtml().matchAll(/<span>(.*?)</g)].map(m => m[1])"),
+                                  ("tree.js", ["app.js:byName", "byNode"], "byNode(Object.keys(given.shown)).map(k => TREE.K[k].name)")):
+            r = self.run_page(file, names, r"""
+                const Language = { tag: x => x }, gameLanguage = given.lang, G = n => given.shown[n], stashAmount = () => 1, stashIcon = () => '', esc = String, LAYOUT = { tabs: [] }, LIST_GROUPS = [['Orbs', () => true]];
+                const S = { stash: { items: Object.fromEntries(Object.keys(given.shown).map(n => [n, { amount: 1 }])) } }, TREE = { K: Object.fromEntries(Object.entries(given.shown).map(([n, name]) => [n, { name, t: 'normal' }])) };
+                return """ + call, {"lang": "de", "shown": self.SHOWN}, {"lang": "en", "shown": {n: n for n in self.SHOWN}}, {"lang": "es", "shown": {"a": "Orbe", "b": "Ópalo", "c": "Zafiro", "d": "Ñandú", "e": "Nuez"}})
+            with self.subTest(call):
+                self.assertEqual(r, [["Änderungssphäre", "Chaossphäre", "Erhabene Sphäre", "Sphäre der Möglichkeiten", "Zerrbild (Stufe 9)", "Zerrbild (Stufe 10)"],
+                                     ["Chaos Orb", "Exalted Orb", "Orb of Alchemy", "Orb of Chance", "Simulacrum (Level 9)", "Simulacrum (Level 10)"], ["Nuez", "Ñandú", "Ópalo", "Orbe", "Zafiro"]])
+
+
 class Stash(Page):
     def test_the_tool_that_draws_the_tabs_knows_the_kinds_of_slots(self):
         """tools/build_frames.py still asked for the kind “zelle”, the layout has called it “cell” since it is in English. The tool broke off at the wombgifts."""
@@ -2326,7 +2342,8 @@ class Stash(Page):
 
     def test_what_has_no_slot_stands_below_the_tabs(self):
         """165 things that stack are in no tab of the app. The first 14 were in the spare slots of the currency tab, of the others there was only the name, and nobody could change their amount."""
-        html = self.run_page("app.js", ["iconImg", "stashAmount", "ICON_ALT", "stashIcon", "looseItems", "looseHtml"], r"""
+        html = self.run_page("app.js", ["iconImg", "stashAmount", "ICON_ALT", "stashIcon", "byName", "looseItems", "looseHtml"], r"""
+            const Language = { tag: x => x }, gameLanguage = 'en';
             const items = { 'Chaos Orb': { amount: 5 }, 'Gone': { amount: 0 } }, S = { stash: { items } }, LAYOUT = { tabs: [{ id: 'currency', slots: [{ kind: 'item', item: 'Chaos Orb' }, { kind: 'reserve' }] }] };
             const L = x => x, esc = x => x, G = x => 'the ' + x, iconUrl = n => n[0];
             for (let i = 0; i < given; i++) items['New ' + i] = { amount: i + 1 };
