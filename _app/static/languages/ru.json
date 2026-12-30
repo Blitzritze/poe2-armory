@@ -2314,6 +2314,7 @@
     "Passive tree: 1 point read from the game log": "Дерево пассивок: считано 1 очко из лога игры",
     "Quest reward ticked off (from the game log): {0}": "Награда за задание отмечена (из лога игры): {0}",
     "The game log has no passive points of this character.": "В логе игры нет очков пассивных умений этого персонажа.",
+    "The game log only has {0} passive point{1} without a connection to the start of the class {2}. The beginning is missing in the log, or the class of this character is another one. Your tree stays as it is.": "В логе игры есть только очки пассивных умений без связи со стартом класса {2}: {0}. В логе нет начала, или у этого персонажа другой класс. Твоё дерево остаётся как есть.",
     "Ticked off: you got {0} passive points.": "Отмечено: получено очков пассивных умений: {0}.",
     "You got {0} passive points. From which quest? Please answer in the Campaign tab.": "Получено очков пассивных умений: {0}. За какое задание? Ответь на вкладке «Кампания».",
     "You took back {0} point{1} and set {2}. Did you confirm that in the game? Please answer in the Passive Tree tab.": "Очков убрано: {0}, вложено: {2}. Это подтверждено в игре? Ответь на вкладке «Дерево пассивок».",

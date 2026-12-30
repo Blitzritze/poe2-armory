@@ -2314,6 +2314,7 @@
     "Passive tree: 1 point read from the game log": "Passivbaum: 1 Punkt aus dem Spiel-Log gelesen",
     "Quest reward ticked off (from the game log): {0}": "Quest-Belohnung abgehakt (aus dem Spiel-Log): {0}",
     "The game log has no passive points of this character.": "Das Spiel-Log enthält keine Passivpunkte dieses Charakters.",
+    "The game log only has {0} passive point{1} without a connection to the start of the class {2}. The beginning is missing in the log, or the class of this character is another one. Your tree stays as it is.": "Das Spiel-Log enthält nur {0} Passivpunkt{1?e} ohne Verbindung zum Start der Klasse {2}. Im Log fehlt der Anfang, oder der Charakter hat eine andere Klasse. Dein Baum bleibt, wie er ist.",
     "Ticked off: you got {0} passive points.": "Abgehakt: du hast {0} Passivpunkte bekommen.",
     "You got {0} passive points. From which quest? Please answer in the Campaign tab.": "Du hast {0} Passivpunkte bekommen. Von welcher Quest? Bitte im Tab Kampagne antworten.",
     "You took back {0} point{1} and set {2}. Did you confirm that in the game? Please answer in the Passive Tree tab.": "Du hast {0} Punkt{1?e} zurückgenommen und {2} gesetzt. Hast du das im Spiel übernommen? Bitte im Tab Passivbaum antworten.",

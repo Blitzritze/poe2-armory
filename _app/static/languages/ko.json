@@ -2313,6 +2313,7 @@
     "Passive tree: 1 point read from the game log": "패시브 트리: 게임 로그에서 1포인트를 읽음",
     "Quest reward ticked off (from the game log): {0}": "퀘스트 보상 체크됨(게임 로그): {0}",
     "The game log has no passive points of this character.": "게임 로그에 이 캐릭터의 패시브 포인트가 없습니다.",
+    "The game log only has {0} passive point{1} without a connection to the start of the class {2}. The beginning is missing in the log, or the class of this character is another one. Your tree stays as it is.": "게임 로그에는 {2} 직업의 시작점과 이어지지 않은 패시브 포인트 {0}개만 있습니다. 로그의 앞부분이 없거나 이 캐릭터의 직업이 다릅니다. 트리는 그대로 유지됩니다.",
     "Ticked off: you got {0} passive points.": "체크됨: 패시브 포인트 {0}개를 받았습니다.",
     "You got {0} passive points. From which quest? Please answer in the Campaign tab.": "패시브 포인트 {0}개를 받았습니다. 어느 퀘스트인가요? 캠페인 탭에서 답해 주세요.",
     "You took back {0} point{1} and set {2}. Did you confirm that in the game? Please answer in the Passive Tree tab.": "포인트 {0}개를 회수하고 {2}개를 찍었습니다. 게임에서 확정했나요? 패시브 트리 탭에서 답해 주세요.",

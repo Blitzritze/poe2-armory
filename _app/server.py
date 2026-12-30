@@ -1298,7 +1298,13 @@ def tree_from_log() -> dict:
         f.follow(clicks)
         b = status["current"]
         if not b["nodes"]:
-            raise RuntimeError("The game log has no passive points of this character.")
+            set_ = {k: sign for _, sign, k, _ in clicks}
+            if not (apart := sum(sign == "+" for sign in set_.values())):
+                raise RuntimeError("The game log has no passive points of this character.")
+            if not (class_ := tree.find_class(char.get("class", ""))[0]):
+                raise RuntimeError("The class of your character is not known yet.")
+            raise RuntimeError(f"The game log only has {apart} passive point{'' if apart == 1 else 's'} without a connection to the start of the class {class_['name']}. "
+                               "The beginning is missing in the log, or the class of this character is another one. Your tree stays as it is.")
         f.choose(old["attributes"])  # nor the attributes
         b.update(changed=now(), from_log=now(), source="the game log")
         b["log"]["until"] = tree_log.last_key(GAME_LOG)

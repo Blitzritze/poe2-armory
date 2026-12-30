@@ -544,6 +544,26 @@ class Saving(Case):
         self.assertEqual((self.tree("current")["nodes"], self.tree("current")["attributes"]), ({"2": "set1", "3": "set2", "4": "main"}, {"3": "dex"}))
         self.assertEqual((r["before"], r["added"], r["removed"]), ({"nodes": {"2": "set1", "3": "set2", "5": "main"}, "attributes": {"3": "dex"}}, ["4"], ["5"]))
 
+    def test_a_game_log_without_a_tree(self):
+        """“The game log has no passive points of this character” also stood there if it had some without a connection to the start: the log had begun later."""
+        log = self.dir / "Client.txt"
+        log.write_text("", encoding="utf-8")
+        self.addCleanup(translation.activate, translation.code())
+        translation.activate("en")
+        server.save_tree("current", {"2": "main"}, {})
+        before, char = server.tree.read(server.C.tree), server.read_char()
+        no_start = " without a connection to the start of the class Druid. The beginning is missing in the log, or the class of this character is another one. Your tree stays as it is."
+        for clicks, class_, said in (("", "Druid / Oracle", "The game log has no passive points of this character."), ("+4 +5", "Druid / Oracle", "The game log only has 2 passive points" + no_start),
+                                     ("+4", "Druid / Oracle", "The game log only has 1 passive point" + no_start), ("+2 -2", "Druid / Oracle", "The game log has no passive points of this character."),
+                                     ("+2 +3", "", "The class of your character is not known yet.")):
+            found = [(f"2026-12-20 10:00:00 {n:012d}", c[0], f"id{c[1:]}", "1") for n, c in enumerate(clicks.split())]
+            server.write_json(server.C.character, {**char, "class": class_})
+            with self.subTest(clicks), mock.patch.object(server, "GAME_LOG", log), mock.patch.object(server, "read_game_log", lambda *a: {"clicks": found}):
+                with self.assertRaises(RuntimeError) as e:
+                    server.tree_from_log()
+                self.assertEqual(translation.ls(str(e.exception)), said)
+                self.assertEqual(server.tree.read(server.C.tree), before)
+
     def test_the_tree_from_the_game_log_with_a_question(self):
         """The last change in the log was a rebuild, and the app asks whether you have confirmed it. It forgot what you had chosen for its points."""
         clicks = [(f"2026-12-20 10:00:00 {n:012d}", c[0], f"id{c[1:]}", str(n // 2)) for n, c in enumerate(("+2", "+9", "-9", "+3"))]

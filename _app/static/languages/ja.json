@@ -2313,6 +2313,7 @@
     "Passive tree: 1 point read from the game log": "パッシブツリー：ゲームログから1ポイントを読み取り",
     "Quest reward ticked off (from the game log): {0}": "クエスト報酬をチェック（ゲームログより）：{0}",
     "The game log has no passive points of this character.": "ゲームログにこのキャラクターのパッシブポイントがありません。",
+    "The game log only has {0} passive point{1} without a connection to the start of the class {2}. The beginning is missing in the log, or the class of this character is another one. Your tree stays as it is.": "ゲームログには、クラス「{2}」のスタート地点とつながっていないパッシブポイントが{0}個あるだけです。ログの最初の部分がないか、このキャラクターのクラスが違います。ツリーはそのまま残ります。",
     "Ticked off: you got {0} passive points.": "チェックしました：パッシブポイントを{0}個獲得。",
     "You got {0} passive points. From which quest? Please answer in the Campaign tab.": "パッシブポイントを{0}個獲得しました。どのクエストですか？キャンペーンタブで答えてください。",
     "You took back {0} point{1} and set {2}. Did you confirm that in the game? Please answer in the Passive Tree tab.": "{0}ポイントを戻し、{2}ポイントを割り当てました。ゲーム内で確定しましたか？パッシブツリータブで答えてください。",

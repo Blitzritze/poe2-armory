@@ -2314,6 +2314,7 @@
     "Passive tree: 1 point read from the game log": "Pasif ağacı: oyun günlüğünden 1 puan okundu",
     "Quest reward ticked off (from the game log): {0}": "Görev ödülü işaretlendi (oyun günlüğünden): {0}",
     "The game log has no passive points of this character.": "Oyun günlüğünde bu karaktere ait pasif puan yok.",
+    "The game log only has {0} passive point{1} without a connection to the start of the class {2}. The beginning is missing in the log, or the class of this character is another one. Your tree stays as it is.": "Oyun günlüğünde yalnızca {2} sınıfının başlangıcına bağlı olmayan {0} pasif puan var. Günlüğün başı eksik ya da bu karakterin sınıfı farklı. Ağacın olduğu gibi kalıyor.",
     "Ticked off: you got {0} passive points.": "İşaretlendi: {0} pasif puan aldın.",
     "You got {0} passive points. From which quest? Please answer in the Campaign tab.": "{0} pasif puan aldın. Hangi görevden? Lütfen Hikâye sekmesinde yanıtla.",
     "You took back {0} point{1} and set {2}. Did you confirm that in the game? Please answer in the Passive Tree tab.": "{0} puanı geri aldın ve {2} puan koydun. Bunu oyunda onayladın mı? Lütfen Pasif ağacı sekmesinde yanıtla.",

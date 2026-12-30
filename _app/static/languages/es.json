@@ -2313,6 +2313,7 @@
     "Passive tree: 1 point read from the game log": "Árbol de pasivas: 1 punto leído del registro del juego",
     "Quest reward ticked off (from the game log): {0}": "Recompensa de misión marcada (del registro del juego): {0}",
     "The game log has no passive points of this character.": "El registro del juego no tiene puntos de pasiva de este personaje.",
+    "The game log only has {0} passive point{1} without a connection to the start of the class {2}. The beginning is missing in the log, or the class of this character is another one. Your tree stays as it is.": "El registro del juego solo tiene {0} punto{1?s} de pasiva sin conexión con el inicio de la clase {2}. Falta el principio en el registro o la clase de este personaje es otra. Tu árbol se queda como está.",
     "Ticked off: you got {0} passive points.": "Marcada: recibiste {0} puntos de pasiva.",
     "You got {0} passive points. From which quest? Please answer in the Campaign tab.": "Recibiste {0} puntos de pasiva. ¿De qué misión? Responde en la pestaña Campaña.",
     "You took back {0} point{1} and set {2}. Did you confirm that in the game? Please answer in the Passive Tree tab.": "Quitaste {0} punto{1?s} y pusiste {2}. ¿Lo confirmaste en el juego? Responde en la pestaña Árbol de pasivas.",
