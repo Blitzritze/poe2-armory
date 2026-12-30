@@ -181,7 +181,7 @@ Keep this table up to date and push it with every group. State: open, done, gone
 | 36. Passives to give up | done | | |
 | 40. Another tier of a support | done | | |
 | 43. “What next?” and ascendancy points | done | | |
-| 46. Editor of the tree | open | | |
+| 46. Editor of the tree | done | | |
 | 47. Many changes without closing the tree | open | | |
 | 48. Ascendancy out of the name of a build | open | | |
 | 52. Quest instead of boss in a guide | open | | |

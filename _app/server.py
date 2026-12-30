@@ -4687,6 +4687,8 @@ def pob_character(char: dict | None = None) -> dict:
         raise RuntimeError("The class of your character is not known yet.")
     status = tree.read(C.tree)
     current = {"nodes": status["current"]["nodes"], "attributes": status["current"]["attributes"]}
+    if apart := tree.apart(current["nodes"], {x.get("start") for x in (cl, asc) if x}):
+        current["apart"] = apart
     k = tree.compact()
     act = lambda n: poeitem.penalty(char, min(int(n), 7))  # noqa: E731
     skills = []

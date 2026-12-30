@@ -1598,7 +1598,9 @@
     "The app is loading the passive tree and the data of the game. The tour begins by itself.": "O app está carregando a árvore passiva e os dados do jogo. O tour começa sozinho.",
     "your level {0} stays": "seu nível {0} é mantido",
     "Cannot be compared": "Não dá para comparar",
-    "Your first weapon set is empty, so this is compared with set {0}.": "Seu primeiro conjunto de armas está vazio, então isto é comparado com o conjunto {0}."
+    "Your first weapon set is empty, so this is compared with set {0}.": "Seu primeiro conjunto de armas está vazio, então isto é comparado com o conjunto {0}.",
+    "Keystones and jewel sockets always count for both weapon sets. Allocate them as main points.": "Keystones e encaixes de joia sempre contam para os dois conjuntos de armas. Aloque-os como pontos principais.",
+    "Behind a point of one weapon set the game only allows points of the same set.": "Depois de um ponto de um conjunto de armas, o jogo só permite pontos do mesmo conjunto."
   },
   "server": {
     "Texts of your game": "Textos do seu jogo",
@@ -2443,7 +2445,8 @@
     "Life and resistances come before more damage.": "Vida e resistências vêm antes de mais dano.",
     "Cannot be compared: with Way of the Stonefist the gloves you wear have changed modifiers. The text of the ones you wear shows the changed ones, the text of all others the original ones.": "Não dá para comparar: com Way of the Stonefist, as luvas que você usa têm mods alterados. O texto das que você usa mostra os alterados, o de todas as outras mostra os originais.",
     "Saved for {0}, the character you had when you copied it.": "Salvo em {0}, o personagem que você tinha ao copiar.",
-    "{0}: not saved, its character is deleted.": "{0}: não salvo, o personagem foi excluído."
+    "{0}: not saved, its character is deleted.": "{0}: não salvo, o personagem foi excluído.",
+    "Behind a point of one weapon set your tree has other points, which the game does not allow: {0}. Please correct your tree.": "Depois de um ponto de um conjunto de armas, sua árvore tem outros pontos, o que o jogo não permite: {0}. Corrija sua árvore."
   },
   "_same_as_game": {
     "texts": {

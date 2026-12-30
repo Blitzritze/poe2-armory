@@ -160,9 +160,17 @@ const needed = (k, nodes) => (TREE.K[k].u || []).filter(x => !nodes[x]);
 // Is it there in the tree you are looking at? In the comparison one of the two is enough
 const isThere = k => !TREE.K[k].u || k === TREE.marked || (TREE.mode === 'comparison' ? ['current', 'target'] : [TREE.mode]).some(kind => { const { nodes } = treeOf(kind); return nodes[k] || !needed(k, nodes).length; });
 
-function pathTo(kind, target) {
+// Rules of the game for the points of one weapon set: a keystone and a jewel socket count for both, and behind a point of one set there are only points of the same set
+const forBoth = k => ['keystone', 'jewel'].includes(TREE.K[k].t);
+const holds = (before, after) => !before || before === 'main' || before === after;
+// What a new point counts for. like: the tree that says it, otherwise it is what you have chosen for editing
+const newKind = (k, like) => TREE.K[k].a ? 'main' : like ? !forBoth(k) && like.nodes[k] || 'main' : TREE.kind;
+
+function pathTo(kind, target, as = null) {
   // shortest path from the allocated tree (or the start) to the node, via nodes that are not allocated. Not via one that is not there yet. If you say that you have such a one, more is missing in this tree
+  // as: what a new point counts for, then it is a path the game allows
   const kn = treeOf(kind).nodes, any = needed(target, kn).length;
+  const allowed = (x, y) => !as || holds(x in kn ? kn[x] : x === TREE.start || x === TREE.ascStart ? 'main' : as(x), as(y)) && (as(y) === 'main' || !forBoth(y));
   const isAsc = !!TREE.K[target].a;
   const sources = Object.keys(kn).filter(k => !!TREE.K[k].a === isAsc).concat(isAsc ? [TREE.ascStart] : [TREE.start]);
   const previous = new Map(sources.map(q => [q, null]));
@@ -171,7 +179,7 @@ function pathTo(kind, target) {
     const x = queue.shift();
     if (x === target) break;
     for (const y of TREE.nb.get(x) || []) {
-      if (previous.has(y) || TREE.K[y].t === 'start' || TREE.K[y].t === 'asc-start' || !any && needed(y, kn).length) continue;
+      if (previous.has(y) || TREE.K[y].t === 'start' || TREE.K[y].t === 'asc-start' || !any && needed(y, kn).length || !allowed(x, y)) continue;
       previous.set(y, x); queue.push(y);
     }
   }
@@ -181,14 +189,14 @@ function pathTo(kind, target) {
   return path.reverse();
 }
 
-function connected(kn) {
+function connected(kn, loose = false) {  // loose: no matter for which weapon set
   const ok = new Set();
   for (const s of [TREE.start, TREE.ascStart]) {
     if (!s) continue;
     const q = [s];
     while (q.length) {
       const x = q.shift();
-      for (const y of TREE.nb.get(x) || []) if (kn[y] && !ok.has(y)) { ok.add(y); q.push(y); }
+      for (const y of TREE.nb.get(x) || []) if (kn[y] && !ok.has(y) && (loose || holds(kn[x], kn[y]))) { ok.add(y); q.push(y); }
     }
   }
   return ok;
@@ -219,31 +227,40 @@ $('#tree-undo').addEventListener('click', undoLast);
 function changeTree(kind, fn) {
   const b = treeOf(kind), before = { nodes: { ...b.nodes }, attributes: { ...b.attributes } }, id = kind === 'target' ? targetKey() : kind;
   fn(b);
+  if (TREE.message === TREE.refused) TREE.message = '';
   setTree(kind, b);
   rememberUndo(id, before, b);
   saveSoon(id, difference(before, b));
   renderTreePage(); draw();
 }
 
+// Why the game does not allow this point, although there is a way. Empty if it does
+function whyNot(kind, k, like) {
+  const way = pathTo(kind, k, x => newKind(x, like)).length ? [] : pathTo(kind, k);
+  return !way.length ? '' : newKind(k, like) !== 'main' && way.some(forBoth) ? L('Keystones and jewel sockets always count for both weapon sets. Allocate them as main points.')
+    : L('Behind a point of one weapon set the game only allows points of the same set.');
+}
 // like: the tree that says which weapon set and which attribute it is, otherwise it is the weapon set you have chosen for editing
 function allocate(kind, k, like) {
-  const path = pathTo(kind, k);
-  if (!path.length) return;
+  const path = pathTo(kind, k, x => newKind(x, like)), why = whyNot(kind, k, like);
+  if (why) { TREE.message = TREE.refused = `<span class="warning">⚠ ${why}</span>`; renderTreePage(); }
+  if (!path.length) return !why;
   changeTree(kind, b => {
     for (const x of path) {
-      b.nodes[x] = TREE.K[x].a ? 'main' : like ? like.nodes[x] || 'main' : TREE.kind;
+      b.nodes[x] = newKind(x, like);
       if (like?.attributes[x]) b.attributes[x] = like.attributes[x];
     }
   });
+  return true;
 }
 
 function removeNode(kind, k) {
   changeTree(kind, b => {
-    const there = new Set(Object.keys(b.nodes).filter(x => !needed(x, b.nodes).length));
+    const there = new Set(Object.keys(b.nodes).filter(x => !needed(x, b.nodes).length)), right = connected(b.nodes);
     for (let gone = [k]; gone.length;) {
       for (const x of gone) delete b.nodes[x];
-      const ok = connected(b.nodes);
-      gone = Object.keys(b.nodes).filter(x => !ok.has(x) || there.has(x) && needed(x, b.nodes).length);  // with a passive also go those that need it
+      const ok = connected(b.nodes), beside = connected(b.nodes, true);
+      gone = Object.keys(b.nodes).filter(x => !beside.has(x) || right.has(x) && !ok.has(x) || there.has(x) && needed(x, b.nodes).length);  // with a passive also go those that need it
     }
     for (const x of Object.keys(b.attributes)) if (!b.nodes[x]) delete b.attributes[x];
   });
@@ -463,7 +480,9 @@ function nodeTip(k) {
   const { attributes: { [k]: choice }, nodes } = TREE.edit ? treeOf(TREE.edit) : currentNodes, missing = needed(k, nodes);
   if (missing.length) st.push(L`Only appears with ${missing.map(x => TREE.K[x].name).join(', ')}`);
   if (n.t === 'attribute' && choice) st.push(L('Chosen: ') + ATTR_NAME[choice]);
-  if (TREE.edit) st.push(n.t === 'attribute' ? L('Click: allocate/remove · Right-click: choose attribute') : L('Click: allocate/remove'));
+  const no = TREE.edit && !nodes[k] ? whyNot(TREE.edit, k) : '';
+  if (no) st.push('⚠ ' + no);
+  else if (TREE.edit) st.push(n.t === 'attribute' ? L('Click: allocate/remove · Right-click: choose attribute') : L('Click: allocate/remove'));
   else st.push(...(currentNodes.nodes[k] || missing.length ? [] : [L('Click: what the way there costs')]), L('Right-click: open in wiki'));
   return `<div class="tt tree-tt ${n.t}${n.a ? ' asc' : ''}"><div class="tt-header"><div class="tt-name">${esc(n.name)}</div>` +
     (type ? `<div class="tree-type">${type}</div>` : '') + `</div><div class="tt-body">${rows}` +
@@ -507,7 +526,7 @@ addEventListener('mouseup', e => {
     if (!treeOf('current').nodes[k]) chooseWay(TREE.way?.at(-1) === k ? null : wayTo(k));
     return;
   }
-  if (treeOf(TREE.edit).nodes[k]) removeNode(TREE.edit, k); else allocate(TREE.edit, k);
+  if (treeOf(TREE.edit).nodes[k]) removeNode(TREE.edit, k); else if (!allocate(TREE.edit, k)) return;  // the tooltip says why and stays
   TREE.preview = []; tip.style.display = 'none';
 });
 cv.addEventListener('mousemove', e => {
@@ -515,7 +534,7 @@ cv.addEventListener('mousemove', e => {
   const r = cv.getBoundingClientRect(), k = nodeAt(e.clientX - r.left, e.clientY - r.top);
   if (k !== TREE.hover) {
     TREE.hover = k;
-    TREE.preview = TREE.edit && k && !treeOf(TREE.edit).nodes[k] ? pathTo(TREE.edit, k) : [];
+    TREE.preview = TREE.edit && k && !treeOf(TREE.edit).nodes[k] ? pathTo(TREE.edit, k, x => newKind(x)) : [];
     hoverWay(k);
   }
   TREE.mouse = e;

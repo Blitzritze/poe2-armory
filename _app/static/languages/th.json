@@ -1597,7 +1597,9 @@
     "The app is loading the passive tree and the data of the game. The tour begins by itself.": "แอปกำลังโหลดตารางพาสซีฟและข้อมูลเกม ทัวร์จะเริ่มเอง",
     "your level {0} stays": "เลเวล {0} ของคุณคงเดิม",
     "Cannot be compared": "เปรียบเทียบไม่ได้",
-    "Your first weapon set is empty, so this is compared with set {0}.": "ชุดอาวุธแรกของคุณว่างอยู่ จึงเทียบกับชุดที่ {0}"
+    "Your first weapon set is empty, so this is compared with set {0}.": "ชุดอาวุธแรกของคุณว่างอยู่ จึงเทียบกับชุดที่ {0}",
+    "Keystones and jewel sockets always count for both weapon sets. Allocate them as main points.": "Keystone และรูจิวเวลมีผลกับชุดอาวุธทั้งสองเสมอ ให้ใส่เป็นแต้มหลัก",
+    "Behind a point of one weapon set the game only allows points of the same set.": "ต่อจากแต้มของชุดอาวุธหนึ่ง เกมอนุญาตเฉพาะแต้มของชุดเดียวกันเท่านั้น"
   },
   "server": {
     "Texts of your game": "ข้อความของเกม",
@@ -2442,7 +2444,8 @@
     "Life and resistances come before more damage.": "พลังชีวิตและค่าต้านทานมาก่อนความเสียหายที่มากขึ้น",
     "Cannot be compared: with Way of the Stonefist the gloves you wear have changed modifiers. The text of the ones you wear shows the changed ones, the text of all others the original ones.": "เปรียบเทียบไม่ได้: เมื่อมี Way of the Stonefist ถุงมือที่คุณสวมจะมีม็อดที่ถูกเปลี่ยน ข้อความของคู่ที่สวมอยู่แสดงม็อดที่เปลี่ยนแล้ว ส่วนข้อความของคู่อื่นแสดงม็อดเดิม",
     "Saved for {0}, the character you had when you copied it.": "บันทึกไว้ให้ {0} ตัวละครที่คุณใช้ตอนคัดลอก",
-    "{0}: not saved, its character is deleted.": "{0}: ไม่ได้บันทึก เพราะตัวละครถูกลบแล้ว"
+    "{0}: not saved, its character is deleted.": "{0}: ไม่ได้บันทึก เพราะตัวละครถูกลบแล้ว",
+    "Behind a point of one weapon set your tree has other points, which the game does not allow: {0}. Please correct your tree.": "ต่อจากแต้มของชุดอาวุธหนึ่ง ต้นไม้ของคุณมีแต้มอื่นอยู่ ซึ่งเกมไม่อนุญาต: {0} กรุณาแก้ต้นไม้ของคุณ"
   },
   "_same_as_game": {
     "texts": {

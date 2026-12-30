@@ -1598,7 +1598,9 @@
     "The app is loading the passive tree and the data of the game. The tour begins by itself.": "Приложение загружает дерево пассивок и данные игры. Обзор начнётся сам.",
     "your level {0} stays": "твой уровень {0} остаётся",
     "Cannot be compared": "Сравнить нельзя",
-    "Your first weapon set is empty, so this is compared with set {0}.": "Твой первый набор оружия пуст, поэтому сравнение идёт с набором {0}."
+    "Your first weapon set is empty, so this is compared with set {0}.": "Твой первый набор оружия пуст, поэтому сравнение идёт с набором {0}.",
+    "Keystones and jewel sockets always count for both weapon sets. Allocate them as main points.": "Keystone и гнёзда для самоцветов всегда действуют для обоих наборов оружия. Бери их основными очками.",
+    "Behind a point of one weapon set the game only allows points of the same set.": "За очком одного набора оружия игра разрешает только очки того же набора."
   },
   "server": {
     "Texts of your game": "Тексты твоей игры",
@@ -2443,7 +2445,8 @@
     "Life and resistances come before more damage.": "Здоровье и сопротивления важнее, чем больше урона.",
     "Cannot be compared: with Way of the Stonefist the gloves you wear have changed modifiers. The text of the ones you wear shows the changed ones, the text of all others the original ones.": "Сравнить нельзя: с Way of the Stonefist у надетых перчаток изменённые моды. В тексте надетых указаны изменённые, в тексте всех остальных — исходные.",
     "Saved for {0}, the character you had when you copied it.": "Сохранено для персонажа {0}, который был выбран при копировании.",
-    "{0}: not saved, its character is deleted.": "{0}: не сохранено, персонаж удалён."
+    "{0}: not saved, its character is deleted.": "{0}: не сохранено, персонаж удалён.",
+    "Behind a point of one weapon set your tree has other points, which the game does not allow: {0}. Please correct your tree.": "За очком одного набора оружия в твоём дереве стоят другие очки, а игра этого не разрешает: {0}. Исправь своё дерево."
   },
   "_same_as_game": {
     "texts": {

@@ -1598,7 +1598,9 @@
     "The app is loading the passive tree and the data of the game. The tour begins by itself.": "Die App lädt den Passivbaum und die Daten des Spiels. Der Rundgang beginnt dann von selbst.",
     "your level {0} stays": "dein Level {0} bleibt",
     "Cannot be compared": "Lässt sich nicht vergleichen",
-    "Your first weapon set is empty, so this is compared with set {0}.": "Dein erstes Waffenset ist leer, deshalb ist das der Vergleich mit Set {0}."
+    "Your first weapon set is empty, so this is compared with set {0}.": "Dein erstes Waffenset ist leer, deshalb ist das der Vergleich mit Set {0}.",
+    "Keystones and jewel sockets always count for both weapon sets. Allocate them as main points.": "Keystones und Juwel-Sockel zählen immer für beide Waffensets. Setze sie als Hauptpunkte.",
+    "Behind a point of one weapon set the game only allows points of the same set.": "Hinter einem Punkt für ein Waffenset erlaubt das Spiel nur Punkte für dasselbe Set."
   },
   "server": {
     "Texts of your game": "Texte deines Spiels",
@@ -2443,7 +2445,8 @@
     "Life and resistances come before more damage.": "Leben und Resistenzen kommen vor mehr Schaden.",
     "Cannot be compared: with Way of the Stonefist the gloves you wear have changed modifiers. The text of the ones you wear shows the changed ones, the text of all others the original ones.": "Kein Vergleich möglich: Mit Way of the Stonefist haben getragene Handschuhe veränderte Mods. Im Text deiner getragenen stehen die veränderten, im Text aller anderen die ursprünglichen.",
     "Saved for {0}, the character you had when you copied it.": "Bei {0} gespeichert, dem Charakter, den du beim Kopieren hattest.",
-    "{0}: not saved, its character is deleted.": "{0}: nicht gespeichert, der Charakter dazu ist gelöscht."
+    "{0}: not saved, its character is deleted.": "{0}: nicht gespeichert, der Charakter dazu ist gelöscht.",
+    "Behind a point of one weapon set your tree has other points, which the game does not allow: {0}. Please correct your tree.": "Hinter einem Punkt für ein Waffenset hat dein Baum andere Punkte, das erlaubt das Spiel nicht: {0}. Bitte korrigiere deinen Baum."
   },
   "_same_as_game": {
     "texts": {

@@ -81,7 +81,8 @@ _DIRECTION = re.compile(r"%? (?:increased|reduced|more|less)\b")  # behind a val
 # Sentences with lines of an item in them: of the comparison, and what Path of Building 2 does not have or count
 _COMPARED = [re.compile(x) for x in (r"(?:New|Lost|Drawback|Drawback no longer applies): (.+)$", r"New effect: (.+) · so far: (.+)$", r"Effect: (.+) → (.+)$",
                                      r"Trigger: (.+) \(so far: (.+)\)$", r"Different charm: (.+) → (.+) \(different", r"[^:]+: Path of Building 2 does not have “(.+)”\.$",
-                                     r"Lines of your (?:gear|passives) that Path of Building 2 does not count: (.+)$", r"Path of Building 2 does not know these gems, they are not counted: (.+)\.$")]
+                                     r"Lines of your (?:gear|passives) that Path of Building 2 does not count: (.+)$", r"Path of Building 2 does not know these gems, they are not counted: (.+)\.$",
+                                     r"Behind a point of one weapon set your tree has other points, which the game does not allow: (.+)\. Please correct your tree\.$")]
 _COLON = re.compile(r"\s*[:：]\s*")
 _TAGS = re.compile(r"\s*[,、，]\s*")
 

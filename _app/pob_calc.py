@@ -373,6 +373,9 @@ def missing_parts(c: dict, answer: dict) -> list[str]:
     """Passives, class and ascendancy that Path of Building 2 does not have."""
     given, _ = rewards(c["quests"])
     lost, problems = [k for k in [*c["tree"]["nodes"], *given] if k not in answer["passives"]], []
+    if apart := list(dict.fromkeys(name for k, name in c["tree"].get("apart", {}).items() if k in lost)):
+        problems.append(f"Behind a point of one weapon set your tree has other points, which the game does not allow: {'; '.join(apart[:5])}. Please correct your tree.")
+        lost = [k for k in lost if k not in c["tree"]["apart"]]
     if lost:
         problems.append(f"Path of Building 2 does not know {len(lost)} of your passives.")
     for own, there in ((c["class"], answer.get("class")), (c["ascendancy"], answer.get("ascendancy"))):

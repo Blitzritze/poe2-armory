@@ -355,10 +355,22 @@ def connected_nodes(nodes: set, start: str, asc_start: str | None) -> set:
     return ok
 
 
-def next_nodes(current: set, target: set, start: str, asc_start: str | None, n: int = 8, steps: dict | None = None, free: int = 0) -> list[str]:
+def apart(nodes: dict, begin: set) -> dict[str, str]:
+    """Passives the game does not allow where they are, with their names: behind a point of one weapon set and not of the same set. Path of Building 2 leaves them out."""
+    K = compact()["nodes"]
+    return {k: K[k]["n"] for k in sorted(connected(set(nodes), begin) - connected(set(nodes), begin, nodes), key=lambda k: K[k]["t"] == "attribute")}
+
+
+def _holds(kinds: dict, x: str, y: str) -> bool:
+    """Whether y can hang on x: behind a point of one weapon set there are only points of the same set."""
+    return kinds.get(x, "main") in ("main", kinds.get(y, "main"))
+
+
+def next_nodes(current: set, target: set, start: str, asc_start: str | None, n: int = 8, steps: dict | None = None, free: int = 0, kinds: dict | None = None) -> list[str]:
     """Order of the target nodes that are still missing: always only nodes next to the current tree;
     first those that lead to the next missing notable the fastest. steps: order of the guide, if it gives one.
     free: ascendancy points that can be used now. As many of the ascendancy come first and the others last, every level-up brings a point for the tree.
+    kinds: what the passives of both trees count for. A main point does not hang on one of a weapon set, unless nothing else is left.
     What is not there yet comes last, because something else of the target makes it appear."""
     nb, K = graph(), compact()["nodes"]
     missing = target - current
@@ -381,7 +393,8 @@ def next_nodes(current: set, target: set, start: str, asc_start: str | None, n: 
     owned = set(current) | {start} | ({asc_start} if asc_start else set())
     order = []
     while missing - set(order) and len(order) < n:
-        border = [k for k in missing - set(order) if any(y in owned for y in nb.get(k, ()))]
+        beside = {k: {y for y in nb.get(k, ()) if y in owned} for k in missing - set(order)}
+        border = [k for k, ys in beside.items() if any(_holds(kinds or {}, y, k) for y in ys)] or [k for k, ys in beside.items() if ys]
         if not border:
             break
         now = [k for k in border if K[k].get("a") and points([k]) <= free]
@@ -412,9 +425,8 @@ def connected(nodes: set, begin: set, kinds: dict | None = None) -> set:
     nb, kinds, reached, q = graph(), kinds or {}, set(begin), deque(begin)
     while q:
         x = q.popleft()
-        only = kinds.get(x, "main")
         for y in nb.get(x, ()):
-            if y not in reached and y in nodes and only in ("main", kinds.get(y, "main")):
+            if y not in reached and y in nodes and _holds(kinds, x, y):
                 reached.add(y)
                 q.append(y)
     return reached
@@ -783,7 +795,7 @@ def overview(status: dict, class_text: str, target_key: str = "final", level: in
     current, target = status["current"]["nodes"], get_target(status, target_key)["nodes"]
     due, later, over = at_level(get_target(status, target_key), level)
     later = {k: v for k, v in later.items() if k not in current}
-    order = lambda wanted, n: next_nodes(set(current), wanted, start, asc_start, n, steps_at(get_target(status, target_key), level), free) if start and wanted else []  # noqa: E731
+    order = lambda wanted, n: next_nodes(set(current), wanted, start, asc_start, n, steps_at(get_target(status, target_key), level), free, {**due, **current}) if start and wanted else []  # noqa: E731
     missing = sorted((x for x in set(due) - set(current) if K[x]["t"] in ("notable", "keystone")), key=lambda x: K[x]["n"])
     extra = sorted((x for x in set(current) - (set(target) - over) if target), key=lambda x: (K[x]["t"] != "notable", K[x]["n"]))
     return {

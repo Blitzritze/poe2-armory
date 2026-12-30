@@ -1598,7 +1598,9 @@
     "The app is loading the passive tree and the data of the game. The tour begins by itself.": "L’application charge l’arbre des talents et les données du jeu. La visite commencera d’elle-même.",
     "your level {0} stays": "ton niveau {0} reste",
     "Cannot be compared": "Comparaison impossible",
-    "Your first weapon set is empty, so this is compared with set {0}.": "Ton premier ensemble d’armes est vide : la comparaison se fait donc avec l’ensemble {0}."
+    "Your first weapon set is empty, so this is compared with set {0}.": "Ton premier ensemble d’armes est vide : la comparaison se fait donc avec l’ensemble {0}.",
+    "Keystones and jewel sockets always count for both weapon sets. Allocate them as main points.": "Les keystones et les châsses de joyau comptent toujours pour les deux ensembles d’armes. Alloue-les comme points principaux.",
+    "Behind a point of one weapon set the game only allows points of the same set.": "Derrière un point d’un ensemble d’armes, le jeu n’autorise que des points du même ensemble."
   },
   "server": {
     "Texts of your game": "Textes de ton jeu",
@@ -2443,7 +2445,8 @@
     "Life and resistances come before more damage.": "La vie et les résistances passent avant plus de dégâts.",
     "Cannot be compared: with Way of the Stonefist the gloves you wear have changed modifiers. The text of the ones you wear shows the changed ones, the text of all others the original ones.": "Comparaison impossible : avec Way of the Stonefist, les gants que tu portes ont des mods modifiés. Le texte de ceux que tu portes montre les mods modifiés, celui de tous les autres les mods d’origine.",
     "Saved for {0}, the character you had when you copied it.": "Enregistré pour {0}, le personnage que tu avais au moment de la copie.",
-    "{0}: not saved, its character is deleted.": "{0} : non enregistré, son personnage est supprimé."
+    "{0}: not saved, its character is deleted.": "{0} : non enregistré, son personnage est supprimé.",
+    "Behind a point of one weapon set your tree has other points, which the game does not allow: {0}. Please correct your tree.": "Derrière un point d’un ensemble d’armes, ton arbre a d’autres points, ce que le jeu n’autorise pas : {0}. Corrige ton arbre."
   },
   "_same_as_game": {
     "texts": {

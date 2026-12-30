@@ -659,7 +659,7 @@ class Tree(Page):
         cases = [{"current": "1", "target": "129", "mode": m} for m in ("current", "comparison", "target")] + [{"current": "19", "target": "", "mode": "current"}, {"current": "145", "target": "", "mode": "comparison"},
                  {"current": "12", "target": "", "mode": "current"}, {"current": "1", "target": "", "mode": "current", "marked": "2"}]
         cases += [{"current": all_, "target": "", "mode": "current", "remove": k} for all_, k in (("12345679", "9"), ("12345679", "4"), ("126", "6"), ("1269", "1"))]
-        r = self.run_page("tree.js", ["needed", "isThere", "pathTo", "connected", "removeNode", "wayTo", "searchTree", "RADIUS", "radius", "toTree", "nodeAt", "nodeTip"], """
+        r = self.run_page("tree.js", ["needed", "isThere", "holds", "forBoth", "newKind", "pathTo", "whyNot", "connected", "removeNode", "wayTo", "searchTree", "RADIUS", "radius", "toTree", "nodeAt", "nodeTip"], """
             const node = (u, a) => ({ t: 'normal', n: 'xx', name: 'xx', s: [], values: [], u, a }), K = { 0: { ...node(), t: 'start' }, 1: node(), 2: node(['9']), 3: node(), 4: node(), 5: node(), 6: node(['9']), 7: node(['4', '5']), 8: { ...node(null, 'D'), t: 'asc-start' }, 9: { ...node(null, 'D'), name: 'Path' } };
             const all = Object.keys(K), tree = s => ({ nodes: Object.fromEntries([...s].map(k => [k, 'main'])), attributes: {} }), both = { current: tree(given.current), target: tree(given.target) }, GRID = 400, tip = {}, KIND_NAME = {}, ATTR_NAME = {};
             const L = (x, ...v) => typeof x === 'string' ? x : String.raw({ raw: x }, ...v), esc = x => x, gameWord = x => x, $ = () => ({}), window = {}, treeOf = kind => both[kind], changeTree = (kind, f) => f(both[kind]), size = () => ({ w: 0, h: 0 });
@@ -676,18 +676,37 @@ class Tree(Page):
         self.assertEqual(r[7:], ["13457", "123569", "12", "9"], "with a passive go those that need it, unless it was missing in this tree before")
 
     def test_a_point_you_have_taken(self):
-        """“✓” at “What next?” took the weapon set of the last editing, and no attribute. 1 is there, 2 to 5 follow it, 6 is of the ascendancy."""
-        r = self.run_page("tree.js", ["pathTo", "needed", "allocate"], """
+        """“✓” at “What next?” took the weapon set of the last editing, and no attribute. 1 is there, 2 to 5 follow it, 6 is of the ascendancy. 3 counts for both sets, so it cannot hang on 2."""
+        r = self.run_page("tree.js", ["holds", "forBoth", "newKind", "pathTo", "whyNot", "needed", "allocate"], """
             const K = Object.fromEntries('0123456'.split('').map(k => [k, { t: k === '0' ? 'start' : 'normal', a: k === '6' ? 'D' : undefined }])), trees = { current: { nodes: { 1: 'main' }, attributes: {} }, target: { nodes: { 1: 'main', 2: 'set1', 3: 'main', 5: 'set2', 6: 'main' }, attributes: { 2: 'int' } } };
-            const TREE = { K, start: '0', ascStart: '0', kind: 'set2', nb: new Map([['0', ['1', '6']], ['1', ['0', '2']], ['2', ['1', '3']], ['3', ['2', '4']], ['4', ['3', '5']], ['5', ['4']], ['6', ['0']]]) }, treeOf = kind => trees[kind], changeTree = (kind, f) => f(trees[kind]);
+            const TREE = { K, start: '0', ascStart: '0', kind: 'set2', nb: new Map([['0', ['1', '6']], ['1', ['0', '2']], ['2', ['1', '3']], ['3', ['2', '4']], ['4', ['3', '5']], ['5', ['4']], ['6', ['0']]]) }, treeOf = kind => trees[kind], changeTree = (kind, f) => f(trees[kind]), L = x => x, renderTreePage = () => {};
             const taken = code.match(/if \\(take\\) \\{ (.*?;)/)[1], targetNow = eval(code.match(/^const targetNow = (.*);$/m)?.[1]);
             TREE.info = given.info;
             for (const node of given.taken) new Function('allocate', 'treeOf', 'targetNow', 'take', taken)(allocate, treeOf, targetNow, { dataset: { take: node } });
             allocate('target', '4');
             return [Object.values(trees.current.nodes).join(' '), trees.current.attributes, trees.target.nodes[4]];""",
                           {"taken": ["2"]}, {"taken": ["2", "3"]}, {"taken": ["2", "3", "5", "6"], "info": {"kinds": {}}}, {"taken": ["2", "3"], "info": {"kinds": {"2": "main", "3": "set2"}}})
-        self.assertEqual(r, [["main set1", {"2": "int"}, "set2"], ["main set1 main", {"2": "int"}, "set2"], ["main set1 main main set2 main", {"2": "int"}, "set2"], ["main main set2", {"2": "int"}, "set2"]],
+        self.assertEqual(r, [["main set1", {"2": "int"}, "set2"], ["main set1", {"2": "int"}, "set2"], ["main set1 main", {"2": "int"}, "set2"], ["main main set2", {"2": "int"}, "set2"]],
                          "a guide with level ranges can have another weapon set at your level than at the end")
+
+    def test_points_the_game_does_not_allow(self):
+        """The editor took a keystone (5) and a jewel socket (6) for one weapon set, and main points behind a point of one set. Path of Building 2 leaves out everything behind it.
+        0 - 1 - 2 - 3 - 4, 5 and 6 on 1, 7 on 6, and a long way round from 0 to 3 over 8 and 9."""
+        r = self.run_page("tree.js", ["holds", "forBoth", "newKind", "pathTo", "whyNot", "needed", "connected", "allocate", "removeNode"], """
+            const all = [...'0123456789'], K = Object.fromEntries(all.map(k => [k, { t: { 0: 'start', 5: 'keystone', 6: 'jewel' }[k] || 'normal' }])), trees = { current: { nodes: given.tree, attributes: {} } };
+            const TREE = { K, start: '0', ascStart: null, kind: given.kind || 'main', message: '', nb: new Map(all.map(k => [k, []])) }, treeOf = kind => trees[kind], changeTree = (kind, f) => f(trees[kind]), L = x => x, renderTreePage = () => {};
+            for (const [a, b] of ['01', '12', '23', '34', '15', '16', '67', '08', '89', '93']) { TREE.nb.get(a).push(b); TREE.nb.get(b).push(a); }
+            const why = given.add ? whyNot('current', given.add).slice(0, 9) : '';
+            if (given.add) allocate('current', given.add); else removeNode('current', given.remove);
+            return [Object.entries(trees.current.nodes).map(([k, v]) => k + v.slice(-1)).join(' '), why, !!TREE.message];""",
+                          {"tree": {"1": "main"}, "add": "5", "kind": "set1"}, {"tree": {"1": "main"}, "add": "5"}, {"tree": {"1": "main"}, "add": "6", "kind": "set2"}, {"tree": {"1": "main"}, "add": "7", "kind": "set2"},
+                          {"tree": {"1": "main", "2": "set1"}, "add": "3"}, {"tree": {"1": "main", "2": "set1", "3": "set1"}, "add": "4"}, {"tree": {"1": "main", "2": "set1", "3": "set1"}, "add": "4", "kind": "set2"},
+                          {"tree": {"1": "main", "2": "set1"}, "add": "4", "kind": "set1"}, {"tree": {"1": "set1"}, "add": "5"},
+                          {"tree": {"1": "main", "2": "main", "3": "main", "4": "set1"}, "remove": "2"}, {"tree": {"1": "main", "2": "set1", "3": "main", "8": "main", "9": "main"}, "remove": "9"},
+                          {"tree": {"1": "main", "2": "set1", "3": "main", "5": "main"}, "remove": "5"})
+        self.assertEqual(r[:4], [["1n", "Keystones", True], ["1n 5n", "", False], ["1n", "Keystones", True], ["1n", "Keystones", True]])
+        self.assertEqual(r[4:9], [["1n 21 3n 8n 9n", "", False], ["1n 21 31", "Behind a ", True], ["1n 21 31", "Behind a ", True], ["1n 21 31 41", "", False], ["11", "Behind a ", True]], "over 8 and 9, if there is another way")
+        self.assertEqual(r[9:], [["1n", "", False], ["1n 21 8n", "", False], ["1n 21 3n", "", False]], "what was wrong before stays, otherwise a click would take back more than it says")
 
     def test_more_points_than_possible(self):
         """Two passives of an Oracle bring a passive point each, in the tree that has them. The app warned about the points of the target."""

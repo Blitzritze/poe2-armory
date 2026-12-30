@@ -1598,7 +1598,9 @@
     "The app is loading the passive tree and the data of the game. The tour begins by itself.": "Uygulama pasif ağacını ve oyun verilerini yüklüyor. Tur kendiliğinden başlar.",
     "your level {0} stays": "seviyen {0} olarak kalır",
     "Cannot be compared": "Karşılaştırılamaz",
-    "Your first weapon set is empty, so this is compared with set {0}.": "İlk silah setin boş, bu yüzden set {0} ile karşılaştırılıyor."
+    "Your first weapon set is empty, so this is compared with set {0}.": "İlk silah setin boş, bu yüzden set {0} ile karşılaştırılıyor.",
+    "Keystones and jewel sockets always count for both weapon sets. Allocate them as main points.": "Keystone’lar ve Jewel soketleri her zaman iki silah seti için de geçerlidir. Onları ana puan olarak dağıt.",
+    "Behind a point of one weapon set the game only allows points of the same set.": "Bir silah setinin puanının arkasında oyun yalnızca aynı setin puanlarına izin verir."
   },
   "server": {
     "Texts of your game": "Oyununun metinleri",
@@ -2443,6 +2445,7 @@
     "Life and resistances come before more damage.": "Can ve dirençler daha fazla hasardan önce gelir.",
     "Cannot be compared: with Way of the Stonefist the gloves you wear have changed modifiers. The text of the ones you wear shows the changed ones, the text of all others the original ones.": "Karşılaştırılamaz: Way of the Stonefist ile giydiğin eldivenlerin modları değişir. Giydiklerinin metninde değişmiş modlar, diğerlerinin metninde özgün modlar yazar.",
     "Saved for {0}, the character you had when you copied it.": "{0} için kaydedildi: kopyaladığında seçili olan karakter.",
-    "{0}: not saved, its character is deleted.": "{0}: kaydedilmedi, karakteri silinmiş."
+    "{0}: not saved, its character is deleted.": "{0}: kaydedilmedi, karakteri silinmiş.",
+    "Behind a point of one weapon set your tree has other points, which the game does not allow: {0}. Please correct your tree.": "Ağacında bir silah setinin puanının arkasında başka puanlar var, oyun buna izin vermez: {0}. Lütfen ağacını düzelt."
   }
 }

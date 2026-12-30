@@ -382,6 +382,18 @@ class Ways(unittest.TestCase):
         nodes["d"]["u"] = ["Y"]
         self.assertEqual(server.tree.ways({"1"}, "start", 3)["N"], [["b", "N"]], "nor in the middle of a way")
 
+    def test_points_behind_one_of_a_weapon_set(self):
+        """Path of Building 2 leaves out a main point there, and the app said that it “does not know 5 of your passives”."""
+        nodes = {"1": "main", "a": "set1", "N": "main", "X": "main", "c": "set1"}
+        self.assertEqual(set(server.tree.apart(nodes, {"start"})), {"N", "X"})
+        self.assertEqual(server.tree.apart({**nodes, "b": "main"}, {"start"}), {}, "there is another way")
+        c = {**CHARACTER, "quests": [], "tree": {"nodes": {**nodes, "Q": "main"}, "apart": {"N": "Big One", "X": "Other"}}}
+        there = {"passives": ["1", "a", "c"], "class": "Druid", "ascendancy": "Oracle"}
+        self.assertEqual(pob_calc.missing_parts(c, there), ["Behind a point of one weapon set your tree has other points, which the game does not allow: Big One; Other. Please correct your tree.",
+                                                            "Path of Building 2 does not know 1 of your passives."])
+        go = lambda current: server.tree.next_nodes(set(current), {"1", "a", "N", "X", "b"}, "start", "Z", kinds={**dict.fromkeys(("1", "N", "X", "b"), "main"), "a": "set1"})  # noqa: E731
+        self.assertEqual((go({"1", "a"}), go({"1", "a", "b"})), (["b", "N", "X"], ["N", "X"]), "“What next?” does not name one that cannot be there")
+
     def test_next_points_that_are_not_there_yet(self):
         go = lambda *current, free=1: server.tree.next_nodes(set(current), {"1", "a", "N", "c", "d", "Y"}, "start", "Z", free=free)  # noqa: E731
         self.assertEqual((go("1"), go("1", free=0)), (["Y", "a", "N", "d", "c"], ["a", "N", "d", "c", "Y"]))
