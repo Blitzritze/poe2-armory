@@ -271,21 +271,21 @@ Keep this table up to date and push it with every group. State: open, done, gone
 | 67. Names of keys | done | `aa7661e` | Also the menu next to the clock, the tour and the messages. To try on Windows: the menu next to the clock |
 | 68. Uneven translations | done | `b644019` | 26 Japanese texts instead of 14. A test keeps one word for the app |
 | 69. The palette button of the overlay | done | `8c70a88` | The palette button is already hidden in the overlay in 1.19.0. Other ways into the settings had the same gap. To try on Windows: in the real overlay |
-| 70. “Check game data” | done | `4b7071f,`, `e4bb7e7` | Was not gone. The names of the modifiers come from two pages of poe2db.tw per type of item, loaded once. A name that is not known is left out in the list of changes |
+| 70. “Check game data” | done | `4b7071f`, `e4bb7e7` | Was not gone. The names of the modifiers come from two pages of poe2db.tw per type of item, loaded once. A name that is not known is left out in the list of changes |
 | 71. The settings file of the game is not found | done | `0e11421` | For all words that differ, not only the slots. Whoever has loot already has told the app the language |
 | 72. The example character | done | `e96e4b2` | Item level 24 instead of 20 (poe2db.tw). All 106 modifiers of both examples checked, the numbers stay the same. Found on the way: `e75aa14`, an answer of Path of Building 2 from before it was switched off could be kept |
 | **G** | | | |
-| 73. “Start with Windows” | open | | |
-| 74. A character folder copied into the folder of the app | open | | |
-| 75. Wrong options at the start | open | | |
-| 76. Pictures | open | | |
-| 77. A game that is not in English | open | | |
-| 78. Technical messages | open | | |
-| 79. A character deleted while the disk is full | open | | |
-| 80. The self-test and its text for a bug report | open | | |
-| 81. Two apps with the same characters | open | | |
+| 73. “Start with Windows” | done | `eebcf79` | Also a base in the root of a drive (“D:\”), and a Python that is gone. A shortcut of another Armory on this PC is left alone and the switch shows off. Checked with made-up shortcuts and a stand-in for PowerShell. **Windows:** move the folder, start the app, look at the shortcut in the autostart folder, also in the root of a drive |
+| 74. A character folder copied into the folder of the app | done | `1d65eaf` | “Found in the app folder (n) …” at the end of the list of characters, with a button. Nothing is taken over without a click, and the app stays with its character |
+| 75. Wrong options at the start | done | `ea9acec` | Also `--base` that does not exist, unknown options and `--port abc`. The bare name of a folder works now. **Windows:** the message window appears through what 1.19.0 has already, not tried |
+| 76. Pictures | done | `eec9e2c` | The picture that was loaded although it is never shown is the one of the gem from the wiki. After a failure one picture is tried after 30 s, 1, 2, 5, 15, 30 and 60 minutes. Also the portrait and the symbol of weapon skills |
+| 77. A game that is not in English | done | `5f83bdd` | The cause: the page asks for nine things at once, and each question read the texts of the game on its own. First answers with six questions at a time in French 1.1 instead of 1.9 s (Thai 1.05 instead of 1.8, English 0.75), memory at most 111 instead of 128 MB |
+| 78. Technical messages | done | `1043363`, `966d034` | One file (`trouble.py`) for all of them: no connection, no answer in time, refused, unexpected, disk full, file in use, gone or not readable, a mistake of the app. Also three windows that did not open and said nothing when the app was gone. A damaged picture of the tree is named with its folder, the app does not replace it by itself |
+| 79. A character deleted while the disk is full | done | `7a937d4` | The list was right after a start already. If it is the active character and the disk is full, nothing is deleted |
+| 80. The self-test and its text for a bug report | done | `86b96df` | 60,000 made-up paths without a leak. Whatever is written while an error is being handled is remembered now, the same message only once. Marauder and Templar as well |
+| 81. Two apps with the same characters | done | `76b5b23` | Not gone: another `--port`, or two starts at the same moment. The app marks the folder as long as it runs (a file in the folder for temporary files). Two PCs with one shared folder are still not noticed. **Windows:** start twice quickly, and once with `--port 9000` |
 | 82. The form for a bug report | gone | | in 1.19.0 already |
-| 83. `CONTRIBUTING.md` | open | | |
+| 83. `CONTRIBUTING.md` | done | `2afb13c` | Also `trouble.py`, which is new. No other names for the scopes, only the ones in use |
 | **H** | | | |
 | 84. The first start after an update ends early for another reason | open | | |
 | 85. A file with the state of the update stays in use | open | | |
