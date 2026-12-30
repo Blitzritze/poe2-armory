@@ -959,6 +959,14 @@ class Dictionary:
             self.seen[text] = self._shown(text)
         return self.seen[text]
 
+    def after(self, z: str, k: str) -> str | None:
+        """Text behind a fixed beginning, None if the line begins differently."""
+        plain = lambda t: re.sub(r"\s+(?=[:：])", "", t.replace("’", "'")).casefold()  # noqa: E731
+        begin = plain(squeeze(self.words.get(k) or "\0"))
+        if not plain(z).startswith(begin):
+            return None
+        return _COLON.split(z, maxsplit=1)[1].strip() if begin.endswith((":", "：")) else z[len(begin):].strip()
+
     def about_corruption(self, line: str) -> bool:
         """Whether the word for it is in this line. The game has it in several forms, “Verderbt” and “Verderbnis-Verstärkung”, so what they have in common counts."""
         a, b = (squeeze(self.words.get(k) or "").casefold() for k in ("CORRUPTED", "CORRUPTED_MODIFIER"))
@@ -1074,14 +1082,7 @@ def english(text: str, d: Dictionary, gem_page=gem_lines, sure: str = "") -> dic
         elif z.strip():
             sections[-1].append(squeeze(z))
 
-    def after(z: str, k: str) -> str | None:
-        """Text behind a fixed beginning, None if the line begins differently."""
-        plain = lambda t: re.sub(r"\s+(?=[:：])", "", t.replace("’", "'")).casefold()  # noqa: E731
-        begin = plain(squeeze(w.get(k) or "\0"))
-        if not plain(z).startswith(begin):
-            return None
-        return _COLON.split(z, maxsplit=1)[1].strip() if begin.endswith((":", "：")) else z[len(begin):].strip()
-
+    after = d.after
     # What is it? The same name can stand for several bases, then the class and what it requires decide
     class_local, rarity, names = after(sections[0][0], "ITEM_CLASS") or "", "", []
     for z in sections[0][1:]:
@@ -1484,16 +1485,23 @@ def _gem_head(d: Dictionary, s: list[str], after, corrupted: bool) -> list[str]:
     if not all(tags):
         return []
     out = [", ".join(tags)]
-    if len(s) < 2 or (v := after(s[1], "GEM_LEVEL")) is None or not (level := re.match(r"\d+", v)):
+    if len(s) < 2 or (v := after(s[1], "GEM_LEVEL")) is None:
         return out
-    parts = []
+    levels = _gem_levels(d, s, v, corrupted)
+    return out + ([f"Level: {v}", *levels] if levels else [])
+
+
+def _gem_levels(d: Dictionary, s: list[str], v: str, corrupted: bool) -> list[str]:
+    """Where the level comes from, the lines below the first two of s. v: “12 (augmented)”"""
+    if not (level := re.match(r"\d+", v)):
+        return []
+    out, parts = [], []
     for z in s[2:]:
         numbers = re.findall(r"[+-]?\d+", z)
         if _COLON.search(z) or len(numbers) != 1:
             break
         parts.append((numbers[0], "(augmented)" in z))
     if parts and sum(int(n) for n, _ in parts) == int(level[0]):
-        out.append(f"Level: {v}")
         for i, (n, mark) in enumerate(parts):
             corruption = corrupted and i == 1 and (n == "-1" or n == "+1" and (len(parts) > 2 or d.about_corruption(s[2 + i])))
             source = "Corruption" if corruption else "Global Modifiers" if n[0] in "+-" else "Gem"
@@ -1504,6 +1512,33 @@ def _gem_head(d: Dictionary, s: list[str], after, corrupted: bool) -> list[str]:
 def unclear_level(text: str) -> bool:
     """A corrupted gem, from english(), with one “+1” of which nobody knows whether it comes from the corruption or from the gear."""
     return "\nCorrupted" in text and bool(_ONE_MORE.search(text))
+
+
+def read_again(text: str, d: Dictionary, lines: list) -> str:
+    """A recorded gem, from english(), whose other lines are still in the language of the game: an earlier version did not know them yet. lines: from gem_lines()
+
+    What is English stays exactly as it is, and so does everything that is still unknown."""
+    extra, known = Patterns(samples=lines), {_key(b) for _, b in lines}
+    # The label counts as well: German calls the tier of a support “Level”, so “Level: 12” would become “Tier: 12”
+    english = lambda z: _key(z) in known or _key(z) in d.to_local.by_key or _COLON.split(z, maxsplit=1)[0] in d.local_labels and ":" in z  # noqa: E731
+    sections = [s.split("\n") for s in text.replace("\r\n", "\n").split(f"\n{poeitem.SEP}\n")]
+    for s in sections[1:]:
+        i = 0
+        while i < len(s):
+            plain = [squeeze(z.removesuffix(f" {UNKNOWN}")) for z in s[i:i + 6]]
+            for n in range(next((k for k, z in enumerate(plain) if not z or english(z)), len(plain)), 0, -1):
+                if (found := d.line("\n".join(plain[:n]), extra)) and found[0] != "\n".join(plain[:n]):
+                    s[i:i + n] = found[0].split("\n")
+                    i += len(found[0].split("\n"))
+                    break
+            else:
+                if plain[0] and not english(plain[0]) and (found := _fixed(d, plain[0], d.after) or _gem_line(d, plain[0], lines, d.after)):
+                    s[i] = found
+                i += 1
+    if len(sections) > 1 and len(s := sections[1]) > 2 and s[1].startswith("Level: ") and not re.match(r"\d+ Levels? from ", s[2]):
+        levels = _gem_levels(d, s, s[1][7:], "\nCorrupted" in text)
+        s[2:2 + len(levels)] = levels
+    return f"\n{poeitem.SEP}\n".join("\n".join(s) for s in sections)
 
 
 def from_corruption(text: str) -> str:

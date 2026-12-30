@@ -2489,11 +2489,29 @@ def prepare_language(pause: float = 0.5) -> None:
             if what and what not in d.data["pages"] and (what not in d.data["gems"] or what in d.data.get("gems_old", ())):
                 job(d, what)
                 time.sleep(pause)
+        read_gems_again()
     except Exception as e:  # noqa: BLE001 - tried again with the first copied item
         failed = True
         translation.report(f"Language of the game: {e}")
     finally:
         LOADING.done("language", failed)
+
+
+def read_gems_again() -> None:
+    """The gems recorded by an earlier version, or while there was no network, have lines the app did not know then. Once for each gem and reader."""
+    d = dictionary()
+    if not d or C is None or not translation.exists(C.skills):
+        return
+    mark = f"{d.code}{game_language.GEM_READER}"
+    with LOCK:
+        skills, changed = read_skills(), False
+        for x in [x for g in gem_groups(skills) for x in (g, *g.get("supports", []))]:
+            lines = d.data["gems"].get(x.get("name"))
+            if x.get("text") and lines and x.get("read") != mark and x["name"] not in d.data.get("gems_old", ()):
+                x.update(text=game_language.read_again(x["text"], d, lines), read=mark)
+                changed = True
+        if changed:
+            write_json(C.skills, skills)
 
 
 def no_downloads(url: str) -> str:
@@ -4329,6 +4347,7 @@ def record_gem(item: dict, text: str) -> str:
             s = next((s for s in d["skills"] if s["name"].lower() == item["name"].lower()), None)
             if s:
                 s.update({"text": text, "recorded": now()})
+                s.pop("read", None)  # see read_gems_again()
             else:
                 s = {"id": secrets.token_hex(4), "name": item["name"], "text": text, "recorded": now(), "supports": []}
                 d["skills"].append(s)
@@ -7879,6 +7898,10 @@ def switch_profile(folder: str, reason: str = "", new: bool = False) -> None:
         add_quests_from_guide()
     except Exception as e:  # noqa: BLE001
         translation.report(f"Quest rewards from the guide not added: {e}")
+    try:
+        read_gems_again()
+    except Exception as e:  # noqa: BLE001 - they stay as they are
+        translation.report(f"Language of the game: {e}")
     name = read_char().get("name") or folder
     translation.report(f"Profile: {name}" + (f" ({translation.ls(reason)})" if reason else ""))
     set_notification("profile", f"Character: {name}", reason or "Profile switched.")

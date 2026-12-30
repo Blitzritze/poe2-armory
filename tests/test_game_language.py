@@ -226,6 +226,39 @@ class Dictionary(unittest.TestCase):
                     server.take_foreign("de", text.format(line, flag))
                     self.assertEqual((taken[-1], "from the corruption or from your gear" in str(note.call_args)), (level, said))
 
+    def test_a_gem_recorded_by_an_earlier_version_is_read_again(self):
+        """Its lines stayed in the language of the game until the gem was copied again."""
+        german, right = (z.strip() for z in DATA["gem"])
+        lines, name = DATA["dictionary"]["gems"]["Accelerated Growth"], "Accelerated Growth"
+        before = gl.english(german, self.d, lambda d, n: [])["text"]
+        self.assertIn("Explosionsradius beträgt 1.8 Meter", before)
+        plain = lambda t: [z.strip() for z in t.split("\n")]  # noqa: E731
+        self.assertEqual(plain(gl.read_again(before, self.d, lines)), plain(right))
+        self.assertEqual(gl.read_again(right, self.d, lines), right)  # what is English stays
+        strange = before.replace("Explosionsradius beträgt", "Etwas ganz Neues mit")
+        self.assertIn("Etwas ganz Neues mit 1.8 Meter", gl.read_again(strange, self.d, lines))
+        level = "Item Class: Skill Gems\nRarity: Gem\nEntangle\n--------\nSpell, Physical\nLevel: 12 (augmented)\n10 Stufen A\n+2 Stufen B (augmented)\n--------\nMana Cost: 9"
+        self.assertEqual(server.gem_data(gl.read_again(level, self.d, lines))["level"], 10)
+
+        folder = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, folder, True)
+        with mock.patch.object(server, "C", server.Paths(folder)), mock.patch.object(server, "dictionary", lambda: self.d):
+            old = {"skills": [{"id": "1", "name": "Entangle", "text": "Entangle\n--------\nUnbekannt", "supports": [{"name": name, "text": before, "recorded": "2026-01-01"}]}], "weapon": {"skill": "Mace Strike", "supports": []}}
+            server.write_json(server.C.skills, old)
+            self.d.data["gems_old"] = [name]  # its page is not loaded again yet
+            server.read_gems_again()
+            self.assertEqual(server.read_json(server.C.skills, {}), old)
+            self.d.data["gems_old"] = []
+            server.read_gems_again()
+            new = server.read_json(server.C.skills, {})
+            support = new["skills"][0]["supports"][0]
+            self.assertEqual((plain(support["text"]), support["recorded"], new["weapon"]["skill"]), (plain(right), "2026-01-01", "Mace Strike"))
+            self.assertEqual(new["skills"][0]["text"], old["skills"][0]["text"])
+            support["text"] = before
+            server.write_json(server.C.skills, new)
+            server.read_gems_again()
+            self.assertEqual(server.read_json(server.C.skills, {}), new, "only once")
+
     def test_effect_of_a_gem_is_only_a_text(self):
         """Two lines with the same value cannot be told apart. The effect is only there to read, so nobody is told that something is missing from the comparison."""
         text = ("Gegenstandsklasse: Unterstützungsgemmen\nSeltenheit: Gemme\nUmschlingung\n--------\nZauber, Physisch\nStufe: 12\n--------\nErfordert: Stufe 41, 86 Int\n--------\n"
