@@ -22,6 +22,7 @@ import re
 import secrets
 import shutil
 import socket
+import struct
 import subprocess
 import tempfile
 import sys
@@ -6745,30 +6746,76 @@ def backup_loop() -> None:
 AUTOSTART_LNK = Path(os.environ.get("APPDATA", "")) / "Microsoft" / "Windows" / "Start Menu" / "Programs" / "Startup" / "PoE 2 Armory.lnk"
 
 
+def read_shortcut(content: bytes) -> tuple[str, str]:
+    """(program, arguments) of a .lnk, see [MS-SHLLINK]. Empty: it does not say."""
+    try:
+        flags, at, texts = struct.unpack_from("<I", content, 20)[0], 0x4C, {}
+        if content[:4] != b"\x4c\0\0\0" or not flags & 0x80:  # Windows writes its texts as UTF-16
+            return "", ""
+        if flags & 1:  # a list of ids
+            at += 2 + struct.unpack_from("<H", content, at)[0]
+        program = ""
+        if flags & 2:
+            size, head, kinds, _, path, _, rest, *_ = struct.unpack_from("<7I", content, at)
+            if kinds & 1:  # on a drive of this PC
+                wide = head >= 0x24
+                path, rest = struct.unpack_from("<2I", content, at + 28) if wide else (path, rest)
+                info = content[at:at + size]
+                program = "".join(info[x:].decode("utf-16-le", "ignore").split("\0")[0] if wide else info[x:].split(b"\0")[0].decode("mbcs" if os.name == "nt" else "latin-1", "replace") for x in (path, rest))
+            at += size
+        for bit in (4, 8, 0x10, 0x20):  # description, relative path, folder, arguments
+            if flags & bit:
+                n = 2 * struct.unpack_from("<H", content, at)[0]
+                texts[bit] = content[at + 2:at + 2 + n].decode("utf-16-le", "replace")
+                at += 2 + n
+        return program, texts.get(0x20, "")
+    except (struct.error, ValueError):
+        return "", ""
+
+
+def autostart_leads_to() -> tuple[str, str, str]:
+    """(“ours”, “other” or “gone”, program, arguments) of the shortcut that is there. “other”: another Armory on this PC, “gone”: nothing is there any more.
+    One that does not name a server.py was made by hand and counts as ours."""
+    program, arguments = read_shortcut(AUTOSTART_LNK.read_bytes())
+    app = m[1] if (m := re.search(r'"([^"]*server\.py)"', arguments)) else ""
+    if not app:
+        return "ours", program, arguments
+    if not os.path.exists(app):
+        return "other" if "?" in app else "gone", program, arguments  # letters that could not be written. It would be the same after every start
+    return "ours" if os.path.samefile(app, APP_DIR / "server.py") else "other", program, arguments
+
+
+def autostart_on() -> bool:
+    return AUTOSTART_LNK.exists() and autostart_leads_to()[0] == "ours"
+
+
 def set_autostart(on: bool) -> bool:
     """Shortcut in the startup folder: starts the app invisibly (pythonw) when you sign in, without a browser."""
     if not on:
-        AUTOSTART_LNK.unlink(missing_ok=True)
+        if AUTOSTART_LNK.exists() and autostart_leads_to()[0] != "other":
+            AUTOSTART_LNK.unlink(missing_ok=True)
         return False
     pyw = updates.python_of(MAIN_DIR)
-    args = f'-X utf8 "{APP_DIR / "server.py"}" --base "{BASE}" --no-browser'
+    quoted = lambda path: '"' + re.sub(r"\\$", r"\\\\", str(path)) + '"'  # noqa: E731 - “D:\”: a single one would take the quotation mark behind it as a letter
+    args = f'-X utf8 {quoted(APP_DIR / "server.py")} --base {quoted(BASE)} --no-browser'
     if GAME_LOG and GAME_LOG != find_game_log():
         args += f' --game-log "{GAME_LOG}"'  # the app would not find it by itself
     ps = ("$s = (New-Object -ComObject WScript.Shell).CreateShortcut($env:TARGET); $s.TargetPath = $env:PROG; "
           "$s.Arguments = $env:ARGS; $s.WorkingDirectory = $env:FOLDER; $s.Description = 'PoE 2 Armory'; $s.Save()")
     environment = {**os.environ, "TARGET": str(AUTOSTART_LNK), "PROG": str(pyw), "ARGS": args, "FOLDER": str(APP_DIR)}
     subprocess.run(["powershell", "-NoProfile", "-Command", ps], env=environment, capture_output=True, timeout=30, creationflags=NO_WINDOW)
-    return AUTOSTART_LNK.exists()
+    return autostart_on()
 
 
 def refresh_autostart() -> None:
-    """An update can bring another Python in another folder. Then the shortcut for starting with Windows has to follow."""
-    if os.name != "nt" or updates.kind(MAIN_DIR) != "package" or not AUTOSTART_LNK.exists():
+    """The shortcut follows the app: after its folder was moved, and after an update that brings another Python in another folder. One of another Armory stays as it is."""
+    if not AUTOSTART_LNK.exists():
         return
-    programs = str(MAIN_DIR / updates.PROGRAMS).lower()
-    content = AUTOSTART_LNK.read_bytes()
-    text = (content.decode("utf-16-le", "ignore") + content[1:].decode("utf-16-le", "ignore") + content.decode("latin-1")).lower()
-    if programs in text and (updates.current_programs(MAIN_DIR) or "") not in text:
+    leads_to, program, arguments = autostart_leads_to()
+    programs, now = str(MAIN_DIR / updates.PROGRAMS).lower(), (updates.current_programs(MAIN_DIR) or "").lower()
+    old = program.lower().startswith(programs) and now not in program.lower() or program and "?" not in program and not os.path.exists(program)
+    broken = re.search(r'--base "[^"]*[^"\\]\\" ', arguments)  # in the root of a drive, up to 1.19.0
+    if leads_to == "gone" or leads_to == "ours" and (old or broken):
         set_autostart(True)
 
 
@@ -7320,7 +7367,7 @@ class Handler(BaseHTTPRequestHandler):
                 load_missing_supports()
                 return self._json(skills_answer())
             if u.path == "/api/autostart":
-                return self._json({"on": AUTOSTART_LNK.exists()})
+                return self._json({"on": autostart_on()})
             if u.path == "/api/tracker":
                 return self._json(tracker_answer())
             if u.path == "/api/endgame":
@@ -8343,7 +8390,7 @@ def main():
     try:
         updates.tidy_up(MAIN_DIR)
         refresh_autostart()
-    except OSError as e:
+    except (OSError, subprocess.SubprocessError) as e:
         translation.report(f"Cleaning up after the update: {e}")
     if not args.offline:
         threading.Thread(target=update_loop, daemon=True).start()

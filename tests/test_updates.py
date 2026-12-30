@@ -7,6 +7,7 @@ import os
 import re
 import shutil
 import socket
+import struct
 import subprocess
 import sys
 import tempfile
@@ -125,6 +126,18 @@ class Looking(unittest.TestCase):
         self.assertIsNone(updates.look("1.0.0", source))
 
 
+def shortcut(program: Path, arguments: str) -> bytes:
+    """A .lnk like the one Windows writes, see [MS-SHLLINK]: a list of ids, the place on the drive, the description, the folder and the arguments."""
+    text = lambda x: struct.pack("<H", len(x)) + x.encode("utf-16-le")  # noqa: E731
+    path, wide = str(program).encode("latin-1", "replace") + b"\0", str(program).encode("utf-16-le") + b"\0\0"
+    volume = struct.pack("<4I", 17, 3, 0, 16) + b"\0"
+    at = 0x24 + len(volume)
+    place = struct.pack("<8I", 0x24, 1, 0x24, at, 0, at + len(path) - 1, at + len(path), at + len(path) + len(wide) - 2) + volume + path + wide
+    ids = struct.pack("<H", 4) + b"\x1f\x50" + b"\0\0"
+    return (struct.pack("<I", 0x4C) + bytes.fromhex("0114020000000000c000000000000046") + struct.pack("<I", 0x1 | 0x2 | 0x4 | 0x10 | 0x20 | 0x80) + bytes(52)
+            + struct.pack("<H", len(ids)) + ids + struct.pack("<I", len(place) + 4) + place + text("PoE 2 Armory") + text(str(program.parent)) + text(arguments) + bytes(4))
+
+
 class Starter(unittest.TestCase):
     def test_a_folder_with_special_characters(self):
         """In “D:\\Games & Tools” everything behind the & would be a command of its own, and nothing would start. Between quotes it belongs to the name."""
@@ -151,6 +164,68 @@ class Starter(unittest.TestCase):
                  mock.patch.object(server, "AUTOSTART_LNK", Path(tempfile.gettempdir()) / "none.lnk"), mock.patch.object(server, "NO_WINDOW", 0):
                 server.set_autostart(True)
             self.assertEqual(run.call_args.kwargs["env"]["ARGS"].split("--no-browser")[1], f' --game-log "{given}"' if given else "")
+
+    def written(self, base: str) -> dict:
+        with mock.patch.object(server, "GAME_LOG", None), mock.patch.object(server, "find_game_log", lambda: None), mock.patch.object(server.subprocess, "run") as run, \
+             mock.patch.object(server, "BASE", base), mock.patch.object(server, "AUTOSTART_LNK", Path(tempfile.gettempdir()) / "none.lnk"), mock.patch.object(server, "NO_WINDOW", 0):
+            server.set_autostart(True)
+        return run.call_args.kwargs["env"]
+
+    def test_the_start_with_windows_in_the_root_of_a_drive(self):
+        """Windows reads \\" as a quotation mark that belongs to the text: the folder was “D:" --no-browser”."""
+        for base, there in (("D:\\", '--base "D:\\\\" --no-browser'), ("D:\\Armory", '--base "D:\\Armory" --no-browser')):
+            self.assertTrue(self.written(base)["ARGS"].endswith(there), self.written(base)["ARGS"])
+
+    def test_the_start_with_windows_after_the_folder_was_moved(self):
+        """The switch still showed on, and the shortcut led nowhere."""
+        folder = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, folder, ignore_errors=True)
+        for name in ("here", "other"):
+            (folder / name / "_app").mkdir(parents=True)
+            (folder / name / "_app/server.py").write_text("")
+            (folder / name / "pythonw.exe").write_text("")
+        lnk, here, other, gone = folder / "PoE 2 Armory.lnk", folder / "here", folder / "other", folder / "gone"
+        arguments = lambda x, base=None: f'-X utf8 "{x / "_app/server.py"}" --base "{base or x}" --no-browser'  # noqa: E731
+        for name, content, on, renewed in (
+                ("ours", shortcut(here / "pythonw.exe", arguments(here)), True, False),
+                ("the folder was moved", shortcut(gone / "pythonw.exe", arguments(gone)), False, True),
+                ("another Armory that is there", shortcut(other / "pythonw.exe", arguments(other)), False, False),
+                ("ours, with a Python that is gone", shortcut(gone / "pythonw.exe", arguments(here)), True, True),
+                ("another one with a Python that is gone", shortcut(gone / "pythonw.exe", arguments(other)), False, False),
+                ("ours, written in the root of a drive up to 1.19.0", shortcut(here / "pythonw.exe", arguments(here, "D:\\")), True, True),
+                ("letters that Windows could not write", shortcut(folder / "???/pythonw.exe", arguments(folder / "???")), False, False),
+                ("made by hand for Start Armory.cmd", shortcut(here / "pythonw.exe", ""), True, False),
+                ("not a shortcut", b"nonsense", True, False)):
+            with self.subTest(name), mock.patch.object(server, "AUTOSTART_LNK", lnk), mock.patch.object(server, "APP_DIR", here / "_app"), mock.patch.object(server, "MAIN_DIR", here), \
+                 mock.patch.object(server, "set_autostart") as write:
+                lnk.write_bytes(content)
+                self.assertEqual(server.autostart_on(), on)
+                server.refresh_autostart()
+                self.assertEqual(write.call_args_list, [mock.call(True)] if renewed else [])
+        lnk.write_bytes(shortcut(other / "pythonw.exe", arguments(other)))
+        with mock.patch.object(server, "AUTOSTART_LNK", lnk), mock.patch.object(server, "APP_DIR", here / "_app"):
+            server.set_autostart(False)
+            self.assertTrue(lnk.exists(), "it belongs to the other one")
+            lnk.write_bytes(shortcut(here / "pythonw.exe", arguments(here)))
+            server.set_autostart(False)
+            self.assertFalse(lnk.exists())
+            self.assertFalse(server.autostart_on())
+
+    def test_the_start_with_windows_after_an_update(self):
+        folder = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, folder, ignore_errors=True)
+        (folder / "_app").mkdir()
+        (folder / "_app/server.py").write_text("")
+        for n in ("aaa", "bbb"):
+            (folder / f"_programs/{n}/python").mkdir(parents=True)
+            (folder / f"_programs/{n}/python/pythonw.exe").write_text("")
+        (folder / "_programs/current.txt").write_text("bbb")
+        for n, renewed in (("aaa", True), ("bbb", False)):
+            with self.subTest(n), mock.patch.object(server, "AUTOSTART_LNK", folder / "x.lnk"), mock.patch.object(server, "APP_DIR", folder / "_app"), mock.patch.object(server, "MAIN_DIR", folder), \
+                 mock.patch.object(server, "set_autostart") as write:
+                (folder / "x.lnk").write_bytes(shortcut(folder / f"_programs/{n}/python/pythonw.exe", f'-X utf8 "{folder / "_app/server.py"}" --base "{folder}" --no-browser'))
+                server.refresh_autostart()
+                self.assertEqual(bool(write.call_count), renewed)
 
     def test_the_python_from_before_the_update(self):
         """Tried with the cmd of Wine. If the PC was switched off right after an update, nobody was there to go back, and a Python that Windows refuses could not do it either."""
