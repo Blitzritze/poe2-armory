@@ -191,6 +191,12 @@ function tooltipArea(el, find) {
   el.addEventListener('mouseover', e => { const html = find(e.target); if (html) showTip(e, html); else tip.style.display = 'none'; });
   el.addEventListener('mousemove', e => { if (tip.style.display === 'block') tipPos(e); });
   el.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
+  // Slots you reach with the keyboard show it as well, see arrowKeys()
+  el.addEventListener('focusin', e => {
+    const html = e.target.matches('[data-place]:focus-visible') && find(e.target), r = e.target.getBoundingClientRect();
+    if (html) showTip({ clientX: r.right - 14, clientY: r.bottom - 10 }, html);
+  });
+  el.addEventListener('focusout', e => { if (e.target.dataset.place) tip.style.display = 'none'; });
 }
 const rarityClass = it => ({ Normal: 'rar-normal', Magic: 'rar-magic', Rare: 'rar-rare', Unique: 'rar-unique', Currency: 'rar-currency' }[it?.rarity] || 'rar-normal');
 const withRange = t => esc(t).replace(/(\d)\((-?[\d.,]+)-(-?[\d.,]+)\)/g, '$1<span class="range">($2–$3)</span>');
@@ -378,11 +384,12 @@ function renderInventory() {
   for (const [place, [x, y, w, hh]] of Object.entries(INVENTORY.slots)) {
     const slot = inSet(place);
     const locked = slot.startsWith('charm') && +slot.slice(5) > S.charm_slots.count, it = S.equip[slot], pos = `left:${x}%;top:${y}%;width:${w}%;height:${hh}%`;
-    if (it) h += `<div class="islot" style="${pos}" data-slot="${slot}">${iconImg(it.icon_names)}</div>`;
-    else if (place === 'offhand' && twoHanded && !S.equip[slot]) h += `<div class="islot ghost" style="${pos}" data-slot="${inSet('weapon')}">${iconImg(weapon.icon_names)}</div>`;
-    else h += `<div class="islot empty${locked ? ' locked' : ''}" ${locked ? `title="${esc(L('This charm slot is not unlocked yet.'))}"` : ''} style="${pos};--outline:url('/static/frames/slot-${place.replace(/\d/, '')}.svg')" data-label="${esc(S.slot_label?.[slot] || slot)}"></div>`;
+    const named = (role, name) => `data-place="${place}" tabindex="-1" role="${role}" aria-label="${esc(`${LS(S.slot_label?.[slot] || slot)}: ${name}`)}"`;
+    if (it) h += `<div class="islot" ${named('button', G(it.name))} style="${pos}" data-slot="${slot}">${iconImg(it.icon_names)}</div>`;
+    else if (place === 'offhand' && twoHanded && !S.equip[slot]) h += `<div class="islot ghost" ${named('button', G(weapon.name))} style="${pos}" data-slot="${inSet('weapon')}">${iconImg(weapon.icon_names)}</div>`;
+    else h += `<div class="islot empty${locked ? ' locked' : ''}" ${named('img', L('none'))} ${locked ? `title="${esc(L('This charm slot is not unlocked yet.'))}"` : ''} style="${pos};--outline:url('/static/frames/slot-${place.replace(/\d/, '')}.svg')" data-label="${esc(S.slot_label?.[slot] || slot)}"></div>`;
   }
-  $('#inventory').innerHTML = `<div class="inv-area">${h}</div>`;
+  drawAgain($('#inventory'), `<div class="inv-area">${h}</div>`);
   renderWeaponSet();
   renderCharmSlots();
 }
@@ -413,6 +420,7 @@ function renderCharmSlots() {
     (c.worn > c.count ? L`<div class="warning small">You are wearing ${c.worn} charms. Please choose the right number.</div>` : '');
 }
 $('#charm-slots').addEventListener('change', async e => { e.target.blur(); if (!await saveChar({ charm_slots: +e.target.value || null })) renderCharmSlots(); });
+arrowKeys($('#inventory'));
 tooltipArea($('#inventory'), t => { const el = t.closest('[data-slot]'); return el ? itemHtml(S.equip[el.dataset.slot]) + L('<div class="tip-note">Click: open in wiki</div>') : ''; });
 $('#inventory').addEventListener('click', e => { const b = e.target.closest('[data-set]'); if (b) { chooseWeaponSet(+b.dataset.set); return; } const el = e.target.closest('[data-slot]'); const it = el && S.equip[el.dataset.slot]; if (it) window.open(wikiUrl(wikiName(it)), '_blank', 'noopener'); });
 
@@ -646,17 +654,18 @@ function stashHtml(t) {
   // Empty slots show their item dimmed, existing ones in normal colours. Frames: plain, bronze, gold as in the game.
   const FRAMES = ['', ' bronze', ' gold'];
   const rank = n => t.id !== 'currency' ? '' : /^Greater /.test(n) ? '<span class="rank">II</span>' : /^Perfect /.test(n) ? '<span class="rank">III</span>' : '';
-  const slots = t.slots.map(s => {
+  const slots = t.slots.map((s, i) => {
     const position = `style="left:${s.x}%;top:${s.y}%;width:${s.w}%;height:${s.h}%"`;
+    const named = name => `data-name="${esc(name)}" data-place="${i}" tabindex="-1" role="button" aria-label="${esc(`${G(name)}: ${stashAmount(name)}`)}"`;
     if (s.kind === 'recess') return `<div class="sslot recess" ${position}></div>`;
     if (s.kind === 'choice') {
       const n = stashAmount(s.item);
-      return `<div class="sslot choice bronze ${n ? 'full' : 'empty'} ${s.item === wombChoice ? 'active' : ''}" ${position} data-name="${esc(s.item)}" data-choice="1">${stashIcon(s.item)}${n ? `<span class="amount">${amountHtml(n)}</span>` : ''}</div>`;
+      return `<div class="sslot choice bronze ${n ? 'full' : 'empty'} ${s.item === wombChoice ? 'active' : ''}" ${position} ${named(s.item)} data-choice="1">${stashIcon(s.item)}${n ? `<span class="amount">${amountHtml(n)}</span>` : ''}</div>`;
     }
-    if (s.kind === 'cell') return cell++ < inGrid ? `<div class="sslot full cell" ${position} data-name="${esc(wombChoice)}">${stashIcon(wombChoice)}</div>` : `<div class="sslot cell" ${position}></div>`;
+    if (s.kind === 'cell') return cell++ < inGrid ? `<div class="sslot full cell" ${position} ${named(wombChoice)}>${stashIcon(wombChoice)}</div>` : `<div class="sslot cell" ${position}></div>`;
     if (s.kind === 'reserve') return `<div class="sslot reserve" ${position}></div>`;
     const name = s.item, n = stashAmount(name);
-    return `<div class="sslot ${n ? 'full' : 'empty'}${FRAMES[s.tier || 0]}" ${position} data-name="${esc(name)}">${stashIcon(name)}${rank(name)}${n ? `<span class="amount">${amountHtml(n)}</span>` : ''}</div>` +
+    return `<div class="sslot ${n ? 'full' : 'empty'}${FRAMES[s.tier || 0]}" ${position} ${named(name)}>${stashIcon(name)}${rank(name)}${n ? `<span class="amount">${amountHtml(n)}</span>` : ''}</div>` +
       (s.mark ? `<div class="omen-mark" style="left:${s.x}%;top:${s.y}%">${stashIcon(s.mark)}</div>` : '');
   }).join('');
   return `<div class="stash" style="aspect-ratio:${t.aspect_ratio};background-image:url('/static/frames/stash-${t.id}.webp')">${slots}</div>`;
@@ -703,7 +712,7 @@ function renderStash() {
     `data-tab="${h.first}">${esc(LS(h.title))}</button>`).join('');
   $('#stash-subtabs').innerHTML = !stashAsList && active.group ? LAYOUT.tabs.filter(t => t.group === active.group)
     .map(t => `<button class="stab sub ${t.id === active.id ? 'active' : ''}" data-tab="${t.id}">${esc(LS(t.title))}</button>`).join('') : '';
-  $('#stash').innerHTML = stashAsList ? listHtml() : stashHtml(active) + looseHtml();
+  if (stashAsList) $('#stash').innerHTML = listHtml(); else drawAgain($('#stash'), stashHtml(active) + looseHtml());
   $('#stash-view').textContent = stashAsList ? L('As stash') : L('As list');
   $('#stash-info').textContent = stashAsList ? L('All items you have. Change the amount directly.')
     : L('Click a slot to change the amount. Whatever has no slot in these tabs is listed below them.');
@@ -721,6 +730,7 @@ const switchStash = e => { const b = e.target.closest('[data-tab]'); if (b) { st
 $('#stash-tabs').addEventListener('click', switchStash);
 $('#stash-subtabs').addEventListener('click', switchStash);
 $('#stash-view').addEventListener('click', () => { stashAsList = !stashAsList; renderStash(); });
+arrowKeys($('#stash'));
 tooltipArea($('#stash'), t => {
   const el = t.closest('.sslot, .loose-item');
   if (!el || !el.dataset.name) return '';

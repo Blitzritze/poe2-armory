@@ -389,6 +389,7 @@ input[type=checkbox] { accent-color: #b8914e; }
 .help-button { display: inline-grid; place-items: center; flex: none; width: 18px; height: 18px; padding: 0; border: 1px solid #ffffff33; border-radius: 50%; background: none; color: var(--quiet); font-size: 11px; font-weight: 600; line-height: 1; cursor: pointer; } .help-button:hover, .help-button[aria-expanded="true"] { color: var(--text); border-color: currentColor; }
 .tree-edit-bar:not([hidden]) { display: flex; flex-wrap: wrap; gap: 8px; flex-basis: 100%; }
 @container (max-width: 400px) { .tree-left, .tree-right { flex-wrap: wrap; } #tree-edit-bar .segment { flex: 0 1 auto; height: auto; min-height: 32px; white-space: normal; } }  /* a very narrow window: several lines instead of buttons nobody can see */
+[data-place]:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 3px; }  /* reached with the keyboard */
 .tree-row { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 3px 4px; border-radius: 3px; cursor: pointer; }
 .tree-row:hover { background: #ffffff0f; }
 .tree-name { display: grid; line-height: 1.25; min-width: 0; }

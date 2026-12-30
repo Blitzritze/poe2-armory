@@ -84,6 +84,7 @@ You find the tour again in the Settings tab under **Version and data**, with **S
 ## Overlay
 
 - `F2` opens and closes it. `Esc` or a click into the game closes it too, unless it is pinned. The game gets the keyboard back immediately.
+- The keyboard is enough: `Tab` goes from part to part, the arrow keys move in the inventory, in the stash and in the lists of the Passive Tree tab, and `Enter` or `Space` is a click.
 - The key is only taken while Path of Exile 2 is in front. Change it in the **Settings** tab of the overlay. `F1`, `F8` and single letters are not accepted, because the game uses them.
 - **The result in the game:** after `Ctrl+Alt+C` a small card shows for a few seconds what gets better and what gets worse, your resistances now and in the next act, and warnings. Waystones show their dangerous modifiers. Clicks go through the card into the game. In the settings of the overlay you can switch it off and choose where it appears and how long it stays.
 - 📌 pins the overlay, so it stays open when you click into the game. If you change to another program, for example your browser, it disappears and comes back with the game. Move it by its header and resize it at the edges. It remembers both.

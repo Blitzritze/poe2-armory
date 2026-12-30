@@ -545,7 +545,7 @@ class Calculating(Page):
 
     def test_a_list_is_only_drawn_if_something_is_new(self):
         """While Path of Building 2 calculated, the crafting list was drawn every second. A click that began on the old line and ended on the new one was lost."""
-        r = self.run_page("fold.js", ["drawn", "redraw", "letGo", "placeIn", "atPlace"], """
+        r = self.run_page("fold.js", ["drawn", "redraw", "letGo", "placeIn", "atPlace", "placeOf", "oneStop"], """
             let html = '', times = 0, later = [];
             const document = { activeElement: null }, setTimeout = f => later.push(f), line = {};
             const box = { set innerHTML(x) { html = x; times++; }, get firstChild() { return html; }, contains: x => x === line, querySelectorAll: () => [] };
@@ -559,6 +559,36 @@ class Calculating(Page):
             step(() => { later.forEach(f => f()); });
             return [seen, html];""", 0)[0]
         self.assertEqual(r, [[1, 1, 1, 2, 2, 2, 3], "4"], "the end of the click comes first, then the newest answer")
+
+    # A box with places at [x, y, width]: every one is 10 high
+    PLACES = """
+        const document = { activeElement: null }, on = {};
+        const place = ([id, x, y, w = 10]) => ({ dataset: { place: id }, tabIndex: 9, isConnected: true, getBoundingClientRect: () => ({ left: x, top: y, right: x + w, bottom: y + 10, width: w, height: 10 }),
+            focus() { document.activeElement = this; on.focusin({ target: this }); }, blur() { document.activeElement = null; }, click() { clicked.push(id); }, closest: () => null });
+        const clicked = [], box = { places: [], querySelectorAll: () => box.places, addEventListener(e, f) { on[e] = f; }, contains: x => box.places.includes(x) };
+        const at = () => document.activeElement?.dataset.place, stops = () => box.places.filter(x => x.tabIndex === 0).map(x => x.dataset.place);
+    """
+
+    def test_slots_and_rows_with_the_keyboard(self):
+        """Only the mouse reached them. Now Tab leads into the box once, and the arrow keys go to the nearest one, also over a gap."""
+        shown = self.run_page("fold.js", ["drawn", "placeOf", "oneStop", "nextPlace", "arrowKeys"], self.PLACES + """
+            box.places = [['a', 0, 0], ['b', 12, 0], ['c', 0, 12], ['wide', 40, 11, 30], ['d', 0, 60]].map(place);
+            arrowKeys(box); oneStop(box); const before = stops(), out = [];
+            box.places[0].focus();
+            for (const key of given) { let stopped = false; on.keydown({ key, target: document.activeElement, repeat: false, preventDefault() { stopped = true; } }); out.push(at() + (stopped ? '' : ' -')); }
+            const mine = document.activeElement; on.click({ detail: 1 });
+            return [before, out, clicked, stops(), at() ?? null];""",
+                              ["ArrowRight", "ArrowRight", "ArrowLeft", "ArrowDown", "ArrowDown", "ArrowUp"], ["End", "ArrowDown", "Home", "Enter", " ", "x"])
+        self.assertEqual(shown, [[["a"], ["b", "wide", "b", "c", "d", "c"], [], ["c"], None], [["a"], ["d", "d -", "a", "a", "a", "a -"], ["a", "a"], ["a"], None]])
+
+    def test_the_focus_after_drawing_again(self):
+        """It stays on the same slot. If that one is gone, for example a point you have just marked as taken, it goes to the next."""
+        shown = self.run_page("fold.js", ["drawn", "placeIn", "atPlace"], self.PLACES + """
+            box.places = ['1', '2', '3'].map(x => place([x, 0, 0]));
+            const was = placeIn(box, box.places[given.at]);
+            box.places = given.then.map(x => place([x, 0, 0]));
+            return atPlace(box, was).dataset.place;""", {"at": 1, "then": ["new", "1", "2", "3"]}, {"at": 1, "then": ["1", "3"]}, {"at": 2, "then": ["1", "2"]})
+        self.assertEqual(shown, ["2", "3", "2"])
 
     def test_one_question_per_passive(self):
         """Every move of the mouse draws the tooltip again. Each time another question was asked, and all of them went on."""
@@ -1959,9 +1989,9 @@ class PathOfBuilding(Page):
         self.assertEqual(shown, [["1 ascendancy point", "1 point", "With the way there, 1 point", "You can only get 1 more point"],
                                  ["3 ascendancy points", "3 points", "With the way there, 3 points", "You can only get 3 more points"]])
         shown = self.run_page("tree.js", [], """
-            const L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), box = { innerHTML: '' }, $ = () => box, info = { later: { amount: given, level: 41 } };
-            eval(code.match(/if \\(info\\.later\\) [^]*?`;$/m)[0]);
-            return box.innerHTML.replace(/<[^>]*>/g, '');""", 1, 3)
+            const L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), info = { later: { amount: given, level: 41 } };
+            let next = ''; eval(code.match(/if \\(info\\.later\\) [^]*?`;$/m)[0]);
+            return next.replace(/<[^>]*>/g, '');""", 1, 3)
         self.assertEqual(shown, ["According to the guide, one more point follows, from level 41.", "According to the guide, 3 more points follow, the first from level 41."])
 
     def test_no_minus_in_front_of_nothing(self):

@@ -92,7 +92,7 @@ function renderPobNear() {
       <label class="tree-follow" title="Nothing that makes the skill cost more"><input type="checkbox" id="near-cheap" ${cheap ? 'checked' : ''}> <span>No extra cost</span></label></div>` +
     best.map(x => {
       const n = TREE.K[x.id];
-      return `<div class="tree-row near-row${TREE.way?.at(-1) === x.id ? ' chosen' : ''}" data-node="${x.id}" data-way="${x.way.join(',')}"><span class="tree-point notable"></span><span class="tree-name"><b>${esc(n.name)}${x.target ? L(' <span class="near-target" title="Is in your target tree">★</span>') : ''}</b>` +
+      return `<div class="tree-row near-row${TREE.way?.at(-1) === x.id ? ' chosen' : ''}" data-node="${x.id}" data-way="${x.way.join(',')}"><span class="tree-point notable"></span><span class="tree-name" data-place="${x.id}" tabindex="-1" role="button" aria-pressed="${TREE.way?.at(-1) === x.id}"><b>${esc(n.name)}${x.target ? L(' <span class="near-target" title="Is in your target tree">★</span>') : ''}</b>` +
         `<span class="quiet small" title="${esc(n.values.join('\n'))}">${esc(n.values.join(' · '))}</span>${nearSide(x.effect, chosen)}${pobOneSet(x.set)}${x.full ? pobFull() : ''}${pobPartly(x.ignored, x.way)}</span>` +
         `<span class="near-value">${percentSpan(Math.round(x.value * 10) / 10)}<span class="quiet small">${x.way.length === 1 ? L('1 point') : L`${x.way.length} points`}</span></span></div>`;
     }).join('') + (best.length ? '' : d.pending ? '' : L`<div class="quiet small">Nothing within ${d.reach} points makes a difference here.</div>`) +
@@ -133,7 +133,7 @@ function renderWay() {
   if (!way) return;
   const goal = TREE.K[way.at(-1)], count = {};
   let r = L`<div class="way-title"><b>${esc(goal.name)}</b><button class="button mini" data-way-close title="Close" aria-label="Close">×</button></div>`;
-  if (!d || d.error) { box.innerHTML = r + (d ? `<div class="error small">${esc(LS(d.error))}</div>` : ''); return; }
+  if (!d || d.error) { drawAgain(box, r + (d ? `<div class="error small">${esc(LS(d.error))}</div>` : '')); return; }
   r += L`<div class="small">Costs <b>${pointsText(d.need, d.kind)}</b>. You have <b>${d.free}</b> free now and can still get ${Math.max(0, d.left - d.free)} more (at most ${d.most}).</div>`;
   if (d.over) r += L`<div class="warning small">⚠ That is ${d.over} more than possible, even at level 100. Something has to go.</div>`;
   else if (d.missing && d.level) r += L`<div class="small">Without taking anything back you have enough from level <b>${d.level}</b> on, or earlier with points from quests.</div>`;
@@ -145,14 +145,14 @@ function renderWay() {
       r += d.remove.map(g => {
         const names = {};
         for (const k of g.nodes) names[TREE.K[k].name] = (names[TREE.K[k].name] || 0) + 1;
-        return `<div class="tree-row way-back" data-node="${g.nodes[0]}" data-back="${g.nodes.join(',')}"><span class="tree-point ${TREE.K[g.nodes[0]].t}"></span><span class="tree-name"><b>${Object.entries(names).map(([n, c]) => (c > 1 ? c + '× ' : '') + esc(n)).join(', ')}</b>` +
+        return `<div class="tree-row way-back" data-node="${g.nodes[0]}" data-back="${g.nodes.join(',')}"><span class="tree-point ${TREE.K[g.nodes[0]].t}"></span><span class="tree-name" data-place="${g.nodes[0]}" tabindex="-1" role="button"><b>${Object.entries(names).map(([n, c]) => (c > 1 ? c + '× ' : '') + esc(n)).join(', ')}</b>` +
           `${pobShort(g.effect, 1)}${g.hidden.length ? `<span class="quiet small">${L`The numbers do not show: ${esc(asInTree(g.hidden, g.nodes).join('; '))}`}</span>` : ''}</span></div>`;
       }).join('');
       r += L('<div class="way-head">What is left of it all in all:</div>') + `<div class="way-sum small">${pobShort(d.effect, 1, true).map(z => `<div>${z}</div>`).join('') || L('No change to damage and largest hits')}</div>`;
       if (d.too_few?.length) r += L`<div class="warning small">⚠ Then you would not have enough ${d.too_few.map(a => ATTR_NAME[a]).join(', ')} for your gear or your gems. An attribute on the way can make up for it.</div>`;
     }
   }
-  box.innerHTML = r + (d.remove ? pobNote() : '');
+  drawAgain(box, r + (d.remove ? pobNote() : ''));
 }
 $('#tree-way').addEventListener('click', e => { if (e.target.closest('[data-way-close]')) chooseWay(null); });
 

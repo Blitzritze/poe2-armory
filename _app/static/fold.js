@@ -36,20 +36,56 @@ function redraw(box, html) {
   if (focus) atPlace(box, focus)?.focus({ preventScroll: true });
   const now = anchor && atPlace(box, anchor);
   if (now && Math.abs(top(now) - before) >= 1) scrolling(box).scrollTop += top(now) - before;  // the list above it has become longer or shorter
+  oneStop(box);
 }
+// The same for something that is filled in later: it is drawn again in any case
+function drawAgain(box, html) { drawn.delete(box); redraw(box, html); }
 // Where an element is, so that it is found again after drawing: its id, or the how manyth it is in what can be unfolded around it
 function placeIn(box, x) {
   const part = x.closest('[data-open]'), inside = part && part !== box && box.contains(part), from = inside ? part : box;
-  return { id: x.id, key: inside ? part.dataset.open : null, n: x === part ? -1 : [...from.querySelectorAll(FOCUSABLE)].indexOf(x) };
+  return { id: x.id, place: x.dataset.place, key: inside ? part.dataset.open : null, n: x === part ? -1 : [...from.querySelectorAll(FOCUSABLE)].indexOf(x) };
 }
 function atPlace(box, p) {
   if (p.id) return document.getElementById(p.id);
   const from = p.key === null ? box : [...box.querySelectorAll('[data-open]')].find(x => x.dataset.open === p.key);
-  return from && (p.n < 0 ? from : from.querySelectorAll(FOCUSABLE)[p.n]);
+  const same = from && p.place && [...from.querySelectorAll('[data-place]')].find(x => x.dataset.place === p.place), all = from?.querySelectorAll(FOCUSABLE);
+  return same || from && (p.n < 0 ? from : all[p.place ? Math.min(p.n, all.length - 1) : p.n]);  // a row that is gone: the next one
 }
 function scrolling(x) {
   for (let p = x.parentElement; p; p = p.parentElement) if (p.scrollHeight > p.clientHeight && /auto|scroll/.test(getComputedStyle(p).overflowY)) return p;
   return document.scrollingElement;
+}
+// Slots and rows, each with data-place: Tab leads into a box of them once, to the one where you were last. The arrow keys, Home and End move in it, Enter and Space click
+const placeOf = new WeakMap(), ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+function oneStop(box) {
+  const all = [...box.querySelectorAll('[data-place]')], here = all.find(x => x.dataset.place === placeOf.get(box)) || all[0];
+  for (const x of all) x.tabIndex = x === here ? 0 : -1;
+}
+// The next one in this direction: the nearest, and what is not in the same line counts as further away
+function nextPlace(all, x, [dx, dy]) {
+  const middle = r => [r.left + r.width / 2, r.top + r.height / 2], from = x.getBoundingClientRect(), [x0, y0] = middle(from);
+  let best = null, least = Infinity;
+  for (const y of all) {
+    const r = y.getBoundingClientRect(), [x1, y1] = middle(r), ahead = (x1 - x0) * dx + (y1 - y0) * dy;
+    const aside = dx ? Math.max(0, r.top - from.bottom, from.top - r.bottom) + Math.abs(y1 - y0) / 10 : Math.max(0, r.left - from.right, from.left - r.right) + Math.abs(x1 - x0) / 10;
+    if (r.width && ahead > 1 && ahead + 4 * aside < least) { best = y; least = ahead + 4 * aside; }
+  }
+  return best;
+}
+function arrowKeys(box) {
+  box.addEventListener('focusin', e => { if (e.target.dataset.place) { placeOf.set(box, e.target.dataset.place); oneStop(box); } });
+  box.addEventListener('keydown', e => {
+    const x = e.target;
+    if (!x.dataset.place || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
+    const click = e.key === 'Enter' || e.key === ' ', all = [...box.querySelectorAll('[data-place]')];
+    const to = ARROWS[e.key] ? nextPlace(all, x, ARROWS[e.key]) : e.key === 'Home' ? all[0] : e.key === 'End' ? all.at(-1) : null;
+    if (!click && !to) return;
+    e.preventDefault();
+    if (to) to.focus();
+    else if (!e.repeat) { held.by = null; x.click(); }  // the click is over, so nothing has to wait for the key to come up
+  });
+  // After a click with the mouse no frame for the keyboard, it would come back with every window that is closed
+  box.addEventListener('click', e => { if (e.detail && document.activeElement?.dataset.place) document.activeElement.blur(); }, true);
 }
 function letGo() {
   if (!held.by) return;
