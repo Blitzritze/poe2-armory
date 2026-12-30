@@ -42,7 +42,8 @@ class Page(unittest.TestCase):
     def run_page(self, file: str, names: list[str], scenario: str, *cases):
         """What the scenario prints. With cases: what it returns for each of them, as “given”. A name can be from another file: “app.js:fmt”."""
         if asks := [n for n in names if n in ("api", "app.js:api", "saveOnLeaving")]:  # they say for which character they ask
-            names, scenario = ["sending" if asks == ["api"] else "app.js:sending", *names], "globalThis.TOUR ??= null; globalThis.SETUP ??= { profileStart: 'Übung 1' };" + scenario
+            where = "" if asks == ["api"] else "app.js:"
+            names, scenario = [f"{where}sending", *([f"{where}asksAi"] if asks != ["saveOnLeaving"] else []), *names], "globalThis.TOUR ??= null; globalThis.SETUP ??= { profileStart: 'Übung 1' };" + scenario
         r = subprocess.run(["node", "-e", RUN, str(STATIC / file), json.dumps(names), scenario, *([json.dumps(cases, ensure_ascii=False)] if cases else [])], capture_output=True, text=True, encoding="utf-8", timeout=20)
         self.assertEqual(r.returncode, 0, r.stderr)
         return json.loads(r.stdout)
@@ -124,6 +125,44 @@ class Patches(Page):
             renderPatch();
             return [$('#settings-new').textContent, $('#patch-evaluate').hidden];""", None, "1.0.0c")
         self.assertEqual(shown, [["", False], ["!", False]])
+
+
+class QuestionsInLine(Page):
+    HERE = r"""
+        const window = { TOKEN: 't' }, WHOSE = {}, L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), LS = x => `translated: ${x}`, aiReady = async () => true, poll = {}, out = [], asked = [];
+        let running = 0, gameTexts = 'en', IN_GAME = {}, NAMES = {}, round = 0;
+        const thinking = { html: 'The AI is thinking', set innerHTML(x) { this.html = x; }, get innerHTML() { return this.html; }, matches: s => s.includes('.thinking') }, box = { id: 'answer', matches: () => false, querySelector: () => thinking };
+        const document = { getElementById: () => null }, setTimeout = f => { globalThis.setImmediate(() => { out.push(thinking.html); f(); }); };
+        const reply = (status, d) => ({ ok: status < 300, status, json: async () => d });"""
+
+    def test_waiting(self):
+        """Six questions took all connections of the browser, and nothing else on the page worked until one of them had its answer."""
+        done = self.run_page("app.js", ["api", "LINE", "inLine", "askLine", "showPlace"], self.HERE + r"""
+            let n = 0; const answers = { a: reply(500, { error: 'no' }), b: reply(200, { answer: 'yes' }) };
+            const fetch = async (path, o) => {
+              asked.push(path + (o?.headers['X-In-Line'] ? ' in line' : ''));
+              if (path.startsWith('/api/ai/line')) { round++; return reply(200, { ahead: Object.fromEntries([...path.matchAll(/id=(\w)/g)].map(m => [m[1], [{ a: 2, b: 0 }, { a: 1, b: null }, { a: 0 }, { a: null }][round - 1][m[1]]])) }); }
+              return path.startsWith('/api/ai/answer') ? answers[path.slice(-1)] : reply(202, { in_line: 'ab'[n++] });
+            };
+            const first = api('/api/ai/check', { ids: [] }, box), second = api('/api/setup', { action: 'build' }).catch(e => e.message);
+            return Promise.all([first, second]).then(r => [r, asked, [...new Set(out)], running, thinking.html]);""", 1)[0]
+        self.assertEqual(done[0], [{"answer": "yes"}, "translated: no"])
+        self.assertEqual(done[1][:4], ["/api/setup in line", "/api/ai/check in line", "/api/ai/line?id=a&id=b", "/api/ai/line?id=a&id=b"])
+        self.assertEqual(sorted(done[1][4:]), ["/api/ai/answer?id=a", "/api/ai/answer?id=b", "/api/ai/line?id=a", "/api/ai/line?id=a"])
+        self.assertEqual((done[3], done[4]), (0, "The AI is thinking"))
+
+    def test_what_it_says(self):
+        shown = self.run_page("app.js", ["showPlace"], self.HERE + r"""
+            const w = { box: given ? { ...thinking, html: 'Read it', id: 'b', get innerHTML() { return this.html; }, set innerHTML(x) { this.html = x; }, matches: s => s.includes('button') } : box }, t = given ? w.box : thinking;
+            return [0, 2, 2, 1, 0, 0].map(n => { showPlace(w, n); return t.innerHTML; });""", False, True)
+        long = "Three questions are being answered already, this one is number {} in line".format
+        self.assertEqual(shown, [["The AI is thinking", long(2), long(2), long(1), "The AI is thinking", "The AI is thinking"], ["Read it", "In line: 2", "In line: 2", "In line: 1", "Read it", "Read it"]])
+
+    def test_the_app_has_ended(self):
+        done = self.run_page("app.js", ["api", "LINE", "inLine", "askLine", "showPlace"], self.HERE + r"""
+            const fetch = async path => { if (path.startsWith('/api/ai/line')) { round++; throw new Error('gone'); } return reply(202, { in_line: 'a' }); };
+            return api('/api/ai/question', {}).catch(e => [e.message, round, running, Object.keys(LINE.waiting).length]);""", 1)[0]
+        self.assertEqual(done, ["No connection to the app. Is “PoE 2 Armory” still running?", 5, 0, 0])
 
 
 class GameData(Page):

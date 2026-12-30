@@ -92,7 +92,7 @@ async function readGuide(picture, button) {
   $('#guide-message').innerHTML = L('<span class="thinking">The AI is reading the gems from the image</span>');
   if (button) button.disabled = true;
   try {
-    const j = await justSaved(loadSkills, api('/api/skills/guide', { act: S.calculated.act, ...picture }), x => { SKILLS = x; renderSkills(); });
+    const j = await justSaved(loadSkills, api('/api/skills/guide', { act: S.calculated.act, ...picture }, $('#guide-message')), x => { SKILLS = x; renderSkills(); });
     $('#guide-message').innerHTML = L`<span class="good">${j.read_in.amount} skills for ${guideAct(j.read_in)} read in.</span>`;
   } catch (e) { $('#guide-message').innerHTML = `<span class="error">${esc(e.message)}</span>`; }
   if (button) button.disabled = false;

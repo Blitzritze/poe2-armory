@@ -1607,7 +1607,9 @@
     "+{0} from gear": "+{0} от экипировки",
     "+{0} from passives": "+{0} от пассивных умений",
     "Without a slot in these tabs": "Нет ячейки в этих вкладках",
-    "Click a slot to change the amount. Whatever has no slot in these tabs is listed below them.": "Нажми на ячейку, чтобы изменить количество. Всё, для чего нет ячейки в этих вкладках, указано ниже."
+    "Click a slot to change the amount. Whatever has no slot in these tabs is listed below them.": "Нажми на ячейку, чтобы изменить количество. Всё, для чего нет ячейки в этих вкладках, указано ниже.",
+    "In line: {0}": "В очереди: {0}",
+    "Three questions are being answered already, this one is number {0} in line": "Уже обрабатываются три вопроса, этот — номер {0} в очереди"
   },
   "server": {
     "Texts of your game": "Тексты твоей игры",
@@ -2459,7 +2461,8 @@
     "The answer of the AI could not be saved. The disk may be full, or another program has a file open. Copy the answer if you still need it.": "Не удалось сохранить ответ ИИ. Возможно, диск заполнен или другая программа держит файл открытым. Скопируй ответ, если он ещё нужен.",
     "Block chance": "Шанс блока",
     "Reload time": "Время перезарядки",
-    "Your PC has too little free memory for Path of Building 2. Close a few programs. The app tries again by itself.": "На твоём ПК слишком мало свободной памяти для Path of Building 2. Закрой несколько программ. Приложение само попробует ещё раз."
+    "Your PC has too little free memory for Path of Building 2. Close a few programs. The app tries again by itself.": "На твоём ПК слишком мало свободной памяти для Path of Building 2. Закрой несколько программ. Приложение само попробует ещё раз.",
+    "The app was restarted in the meantime. Please ask again.": "Приложение за это время перезапустилось. Задай вопрос ещё раз."
   },
   "_same_as_game": {
     "texts": {

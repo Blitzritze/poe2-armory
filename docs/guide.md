@@ -478,7 +478,7 @@ Under **More** you can describe in your own words what you are looking for and l
 
 Without an AI this tab is called **Goals**. It then has your goals and, if there are any, your earlier answers.
 
-- **Ask** anything about your character. The AI knows your gear, skills, tree, stash, goals and the patch status.
+- **Ask** anything about your character. The AI knows your gear, skills, tree, stash, goals and the patch status. Three questions are answered at a time, further ones wait in line. If you close the page meanwhile, you find the answers under **Earlier answers**.
 - **Goals** are sent with every question. Completed ones move to the history.
 - **Earlier answers** keeps every answer, also those about items. Click one to open it.
 - **What the AI knows about you** shows the build rules and the game knowledge it gets with every question. To change them, edit [`knowledge.md`](#your-files).

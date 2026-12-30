@@ -1606,7 +1606,9 @@
     "+{0} from gear": "裝備 +{0}",
     "+{0} from passives": "天賦 +{0}",
     "Without a slot in these tabs": "這些分頁中沒有欄位的物品",
-    "Click a slot to change the amount. Whatever has no slot in these tabs is listed below them.": "點擊欄位即可更改數量。這些分頁中沒有欄位的物品會列在下方。"
+    "Click a slot to change the amount. Whatever has no slot in these tabs is listed below them.": "點擊欄位即可更改數量。這些分頁中沒有欄位的物品會列在下方。",
+    "In line: {0}": "排隊中：{0}",
+    "Three questions are being answered already, this one is number {0} in line": "已有三個問題正在回答，這個問題排在第 {0} 位"
   },
   "server": {
     "Texts of your game": "遊戲文字",
@@ -2458,7 +2460,8 @@
     "The answer of the AI could not be saved. The disk may be full, or another program has a file open. Copy the answer if you still need it.": "無法儲存 AI 的回答。磁碟可能已滿，或其他程式正開啟某個檔案。如果還需要，請複製這個回答。",
     "Block chance": "格擋率",
     "Reload time": "重新裝填時間",
-    "Your PC has too little free memory for Path of Building 2. Close a few programs. The app tries again by itself.": "你的電腦可用記憶體不足，無法執行 Path of Building 2。請關閉一些程式。應用程式會自動重試。"
+    "Your PC has too little free memory for Path of Building 2. Close a few programs. The app tries again by itself.": "你的電腦可用記憶體不足，無法執行 Path of Building 2。請關閉一些程式。應用程式會自動重試。",
+    "The app was restarted in the meantime. Please ask again.": "程式在此期間已重新啟動。請再問一次。"
   },
   "_same_as_game": {
     "texts": {

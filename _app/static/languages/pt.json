@@ -1607,7 +1607,9 @@
     "+{0} from gear": "+{0} do equipamento",
     "+{0} from passives": "+{0} de passivas",
     "Without a slot in these tabs": "Sem espaço nestas abas",
-    "Click a slot to change the amount. Whatever has no slot in these tabs is listed below them.": "Clique em um espaço para mudar a quantidade. O que não tem espaço nestas abas aparece abaixo delas."
+    "Click a slot to change the amount. Whatever has no slot in these tabs is listed below them.": "Clique em um espaço para mudar a quantidade. O que não tem espaço nestas abas aparece abaixo delas.",
+    "In line: {0}": "Na fila: {0}",
+    "Three questions are being answered already, this one is number {0} in line": "Três perguntas já estão sendo respondidas, esta é a número {0} da fila"
   },
   "server": {
     "Texts of your game": "Textos do seu jogo",
@@ -2459,7 +2461,8 @@
     "The answer of the AI could not be saved. The disk may be full, or another program has a file open. Copy the answer if you still need it.": "Não foi possível salvar a resposta da IA. O disco pode estar cheio ou outro programa está com um arquivo aberto. Copie a resposta se ainda precisar dela.",
     "Block chance": "Chance de bloqueio",
     "Reload time": "Tempo de recarga",
-    "Your PC has too little free memory for Path of Building 2. Close a few programs. The app tries again by itself.": "Seu PC tem pouca memória livre para o Path of Building 2. Feche alguns programas. O aplicativo tenta de novo sozinho."
+    "Your PC has too little free memory for Path of Building 2. Close a few programs. The app tries again by itself.": "Seu PC tem pouca memória livre para o Path of Building 2. Feche alguns programas. O aplicativo tenta de novo sozinho.",
+    "The app was restarted in the meantime. Please ask again.": "O app foi reiniciado nesse meio-tempo. Pergunte de novo."
   },
   "_same_as_game": {
     "texts": {

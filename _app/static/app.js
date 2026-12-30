@@ -29,18 +29,20 @@ const WHOSE = TOUR ? { 'X-Example': '1' } : {};
 const sending = () => ({ 'Content-Type': 'application/json', 'X-Token': window.TOKEN, ...WHOSE, ...(!TOUR && SETUP.profileStart ? { 'X-Character': encodeURIComponent(SETUP.profileStart) } : {}) });
 
 let running = 0;  // questions to the AI and everything else whose answer would be lost if the page was loaded again
-async function api(path, data, retry = true) {
+// box: shows “thinking” while this question to the AI is answered. It says there that others come first
+const asksAi = (path, d) => path.startsWith('/api/ai/') || path === '/api/guide/gear' || path === '/api/skills/guide' || path === '/api/setup' && d?.action === 'build';
+async function api(path, data, box = null, retry = true) {
   if (path.startsWith('/api/ai/') && !await aiReady()) throw new Error(L('No AI is set up yet.'));
   const opt = data === undefined ? { headers: WHOSE } : {
-    method: 'POST', headers: sending(), body: JSON.stringify(data),
+    method: 'POST', headers: { ...sending(), ...(asksAi(path, data) ? { 'X-In-Line': '1' } : {}) }, body: JSON.stringify(data),
   };
   if (data !== undefined) running++;
-  const r = await fetch(path, opt).finally(() => { if (data !== undefined) { running--; poll.newest = poll.asked; } });  // what poll() has asked before is out of date
+  const r = await fetch(path, opt).then(x => x.status === 202 ? inLine(x, box) : x).finally(() => { if (data !== undefined) { running--; poll.newest = poll.asked; } });  // what poll() has asked before is out of date
   if (r.status === 403 && data !== undefined && retry) {
     // The app was restarted and has a new token: get it from our own page and repeat the request once
     const html = await fetch('/', { cache: 'no-store' }).then(x => x.text()).catch(() => '');
     const m = html.match(/window\.TOKEN = "([0-9a-f]+)"/);
-    if (m && m[1] !== window.TOKEN) { window.TOKEN = m[1]; return api(path, data, false); }
+    if (m && m[1] !== window.TOKEN) { window.TOKEN = m[1]; return api(path, data, box, false); }
   }
   if (r.status === 409) poll(true);  // it loads the page of the other character
   const unread = { error: L`Response ${r.status}` }, j = await r.json().catch(() => unread);
@@ -54,6 +56,36 @@ async function api(path, data, retry = true) {
   for (const [k, v] of Object.entries(j.in_game || {})) IN_GAME[k] = typeof v === 'string' ? v.replace(/[<>]/g, '') : v;  // they come from poe2db.tw: texts, never HTML
   if (j.names && !Array.isArray(j.names)) { Object.assign(NAMES, j.names); NAMES_RX = null; }
   return j;
+}
+// The browser only has six connections to the app. So questions to the AI wait in the app, and the page asks once a second for all of them together
+const LINE = { waiting: {}, failed: 0 };
+async function inLine(r, box) {
+  const id = (await r.json()).in_line;
+  await new Promise((done, fail) => { LINE.waiting[id] = { done, fail, box }; if (Object.keys(LINE.waiting).length === 1) setTimeout(askLine, 1000); });
+  return fetch(`/api/ai/answer?id=${id}`);
+}
+async function askLine() {
+  try {
+    const { ahead } = await fetch('/api/ai/line?' + Object.keys(LINE.waiting).map(id => `id=${id}`).join('&')).then(r => r.json());
+    LINE.failed = 0;
+    for (const [id, n] of Object.entries(ahead)) {
+      const w = LINE.waiting[id];
+      if (n === null) { delete LINE.waiting[id]; w.done(); } else showPlace(w, n);
+    }
+  } catch {
+    if (++LINE.failed > 4) {
+      for (const w of Object.values(LINE.waiting)) w.fail(new Error(L('No connection to the app. Is “PoE 2 Armory” still running?')));
+      LINE.waiting = {}; LINE.failed = 0;
+    }
+  }
+  if (Object.keys(LINE.waiting).length) setTimeout(askLine, 1000);
+}
+function showPlace(w, n) {
+  const box = w.box && (document.getElementById(w.box.id) || w.box), text = box?.matches('.thinking, button') ? box : box?.querySelector('.thinking');  // the list may have been drawn again
+  if (!text || n === w.ahead || !n && !w.ahead) return;
+  if (!w.ahead) w.text = text.innerHTML;
+  text.innerHTML = !n ? w.text : text.matches('button') ? L`In line: ${n}` : L`Three questions are being answered already, this one is number ${n} in line`;
+  w.ahead = n;
 }
 // Answers can overtake each other, and one that was on its way while something was saved knows nothing of it: what you have just archived, ticked or deleted would be back.
 // use(answer) is only called if `load` has no newer one yet
@@ -559,7 +591,7 @@ async function askAi(el, path, data, button, title = '') {
   show(L('<div class="thinking">The AI is thinking, usually 10–60 seconds</div>'), false);
   if (button) button.disabled = true;
   try {
-    const r = await api(path, data);
+    const r = await api(path, data, el);
     show((r.not_saved ? `<div class="note small">${esc(LS(r.not_saved))}</div>` : '') + md(aiText(r.answer)) + `<div class="ai-meta">${esc(r.model || L('AI'))}${r.experimental ? L(' (experimental)') : ''} · ${r.duration_ms ? fmt(Math.round(r.duration_ms / 1000)) + ' s' : ''}${(r.shortened || []).length ? L` · left out to save space: ${esc(r.shortened.map(x => LS(x)).join(', '))}` : ''}</div>`);
   } catch (e) { show(L`<div class="error">Error: ${esc(e.message)}</div>`); }
   if (button) button.disabled = false;
@@ -839,7 +871,7 @@ $('#patch-evaluate').addEventListener('click', async e => {
   const k = e.target;
   k.disabled = true; $('#patch-message').innerHTML = L('<span class="thinking">The AI is evaluating the patch notes, this can take a few minutes</span>');
   try {
-    const r = await api('/api/ai/patch', {});
+    const r = await api('/api/ai/patch', {}, $('#patch-message'));
     $('#patch-message').innerHTML = L`<span class="note">Evaluated. New status: ${esc(r.status)}. The summary has been updated.</span>`;
     await loadAdvisor(); await poll(true);
     $('#patch-md').closest('details').open = true;

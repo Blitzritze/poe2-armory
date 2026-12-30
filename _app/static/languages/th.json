@@ -1606,7 +1606,9 @@
     "+{0} from gear": "จากอุปกรณ์ +{0}",
     "+{0} from passives": "จากพาสซีฟ +{0}",
     "Without a slot in these tabs": "ไม่มีช่องในแท็บเหล่านี้",
-    "Click a slot to change the amount. Whatever has no slot in these tabs is listed below them.": "คลิกช่องเพื่อเปลี่ยนจำนวน สิ่งที่ไม่มีช่องในแท็บเหล่านี้จะแสดงอยู่ด้านล่าง"
+    "Click a slot to change the amount. Whatever has no slot in these tabs is listed below them.": "คลิกช่องเพื่อเปลี่ยนจำนวน สิ่งที่ไม่มีช่องในแท็บเหล่านี้จะแสดงอยู่ด้านล่าง",
+    "In line: {0}": "คิวที่ {0}",
+    "Three questions are being answered already, this one is number {0} in line": "กำลังตอบอยู่สามคำถาม คำถามนี้อยู่คิวที่ {0}"
   },
   "server": {
     "Texts of your game": "ข้อความของเกม",
@@ -2458,7 +2460,8 @@
     "The answer of the AI could not be saved. The disk may be full, or another program has a file open. Copy the answer if you still need it.": "บันทึกคำตอบของ AI ไม่ได้ ดิสก์อาจเต็ม หรือมีโปรแกรมอื่นเปิดไฟล์อยู่ คัดลอกคำตอบไว้ถ้ายังต้องใช้",
     "Block chance": "โอกาสบล็อก",
     "Reload time": "เวลาบรรจุกระสุน",
-    "Your PC has too little free memory for Path of Building 2. Close a few programs. The app tries again by itself.": "พีซีของคุณมีหน่วยความจำว่างไม่พอสำหรับ Path of Building 2 ปิดโปรแกรมบางตัว แอปจะลองใหม่เอง"
+    "Your PC has too little free memory for Path of Building 2. Close a few programs. The app tries again by itself.": "พีซีของคุณมีหน่วยความจำว่างไม่พอสำหรับ Path of Building 2 ปิดโปรแกรมบางตัว แอปจะลองใหม่เอง",
+    "The app was restarted in the meantime. Please ask again.": "แอปเริ่มใหม่ไปแล้วระหว่างนั้น กรุณาถามอีกครั้ง"
   },
   "_same_as_game": {
     "texts": {

@@ -6705,6 +6705,42 @@ def log_text(data: bytes) -> list[str]:
 FOR_THE_APP = {"/api/profiles", "/api/introduction", "/api/game-focus", "/api/language", "/api/autostart", "/api/update", "/api/quit", "/api/ai", "/api/answer/sound", "/api/self-test"}
 
 
+class Line:
+    """Questions to the AI that a page has asked. At most three run at a time, the others wait here and not in the browser: it only opens six connections, and with six questions the whole page
+    stood still. Whoever closes the page loses none, and the character stays the same until the last one has its answer."""
+    AT_ONCE, KEPT_S = 3, 900
+
+    def __init__(self) -> None:
+        self.jobs: dict[str, dict] = {}  # {id: {"answer": (code, body, type) or None, "until": seconds}}
+        self.moved = threading.Condition()
+
+    def add(self, u: str, d: dict) -> str:
+        i, work = secrets.token_hex(8), ai_at_work()
+        work.__enter__()  # from now on, not only when it is its turn
+        with self.moved:
+            self.jobs = {k: x for k, x in self.jobs.items() if not x["answer"] or time.monotonic() < x["until"]}
+            self.jobs[i] = {"answer": None, "until": 0}
+        threading.Thread(target=self._run, args=(i, u, d, work), daemon=True).start()
+        return i
+
+    def ahead(self, i: str) -> int | None:
+        """How many questions have to be answered before it is its turn. None: it has its answer, or nobody knows it."""
+        open_ = [k for k, x in self.jobs.items() if not x["answer"]]
+        return max(0, open_.index(i) - self.AT_ONCE + 1) if i in open_ else None
+
+    def _run(self, i: str, u: str, d: dict, work) -> None:
+        with self.moved:
+            self.moved.wait_for(lambda: self.ahead(i) == 0)
+        answer = _Answer()
+        try:
+            Handler.answer_post(answer, u, d)
+        finally:
+            work.__exit__(None, None, None)
+            with self.moved:
+                self.jobs[i].update(answer=answer.sent or (500, b'{"error": "No answer."}', "application/json"), until=time.monotonic() + self.KEPT_S)
+                self.moved.notify_all()
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "PoE2Armory"
 
@@ -6785,6 +6821,12 @@ class Handler(BaseHTTPRequestHandler):
                     "introduction": introduction_shown(), "update": update_status(), "repaired": characters.REPAIRED, "language": language_key(), "game_language": texts_ready(), "skills_status": skills_status(),
                     "guide_gear": guide_gear_for(z["calculated"]["act"]),
                 })
+            if u.path == "/api/ai/line":  # how many are before each of them, null: it is answered
+                with AI_LINE.moved:
+                    return self._json({"ahead": {i: AI_LINE.ahead(i) for i in q.get("id", [])}})
+            if u.path == "/api/ai/answer":
+                job = AI_LINE.jobs.get(q.get("id", [""])[0])
+                return self._send(*job["answer"]) if job and job["answer"] else self._json({"error": "The app was restarted in the meantime. Please ask again."}, 500)
             if u.path == "/api/loading":
                 return self._json(LOADING.shown())
             if u.path == "/api/drops":
@@ -6941,6 +6983,16 @@ class Handler(BaseHTTPRequestHandler):
                 raise RuntimeError("This is the example of the introduction. Nothing can be changed here.")
             if (seen := self.headers.get("X-Character")) and unquote(seen) != C.dir.name and u not in FOR_THE_APP:
                 return self._json({"error": "Another character is active by now, so nothing was changed."}, 409)
+            if self.headers.get("X-In-Line"):
+                return self._json({"in_line": AI_LINE.add(u, d)}, 202)
+        except Exception as e:  # noqa: BLE001
+            translation.problem(e, urlparse(self.path).path)
+            return self._json({"error": str(e)}, 500)
+        self.answer_post(u, d)
+
+    def answer_post(self, u: str, d: dict):
+        """Also for questions that wait in line, then self is only an _Answer."""
+        try:
             if u == "/api/drops/archive":
                 with LOCK, all_or_nothing(C.drops, C.history, archive_file()):
                     everything = read_drops()
@@ -7336,8 +7388,20 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(tree_screenshot(str(d.get("kind")), d, d.get("target")))
             return self._send(404, b"not found", "text/plain")
         except Exception as e:  # noqa: BLE001
-            translation.problem(e, urlparse(self.path).path)
+            translation.problem(e, u)
             return self._json({"error": str(e), **({"unsaved": e.answer} if isinstance(e, NotSaved) else {})}, 500)
+
+
+class _Answer:
+    """What a question in the line gets as an answer, until its page asks for it."""
+    sent: tuple | None = None
+    _json = Handler._json
+
+    def _send(self, code: int, body: bytes, ctype: str) -> None:
+        self.sent = code, body, ctype
+
+
+AI_LINE = Line()
 
 
 class LogFile(io.TextIOWrapper):

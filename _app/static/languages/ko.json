@@ -1606,7 +1606,9 @@
     "+{0} from gear": "장비 +{0}",
     "+{0} from passives": "패시브 +{0}",
     "Without a slot in these tabs": "이 탭에 칸이 없는 것",
-    "Click a slot to change the amount. Whatever has no slot in these tabs is listed below them.": "칸을 클릭하면 수량을 바꿀 수 있습니다. 이 탭에 칸이 없는 것은 아래에 나옵니다."
+    "Click a slot to change the amount. Whatever has no slot in these tabs is listed below them.": "칸을 클릭하면 수량을 바꿀 수 있습니다. 이 탭에 칸이 없는 것은 아래에 나옵니다.",
+    "In line: {0}": "대기 순서: {0}",
+    "Three questions are being answered already, this one is number {0} in line": "이미 질문 세 개에 답하는 중이에요. 이 질문은 대기 {0}번째예요"
   },
   "server": {
     "Texts of your game": "게임 텍스트",
@@ -2458,7 +2460,8 @@
     "The answer of the AI could not be saved. The disk may be full, or another program has a file open. Copy the answer if you still need it.": "AI 답변을 저장하지 못했습니다. 디스크가 가득 찼거나 다른 프로그램이 파일을 열어 두었을 수 있습니다. 아직 필요하면 답변을 복사해 주세요.",
     "Block chance": "막기 확률",
     "Reload time": "재장전 시간",
-    "Your PC has too little free memory for Path of Building 2. Close a few programs. The app tries again by itself.": "Path of Building 2를 실행하기에는 PC의 여유 메모리가 부족합니다. 프로그램을 몇 개 닫아 주세요. 앱이 자동으로 다시 시도합니다."
+    "Your PC has too little free memory for Path of Building 2. Close a few programs. The app tries again by itself.": "Path of Building 2를 실행하기에는 PC의 여유 메모리가 부족합니다. 프로그램을 몇 개 닫아 주세요. 앱이 자동으로 다시 시도합니다.",
+    "The app was restarted in the meantime. Please ask again.": "그사이 앱이 다시 시작되었어요. 다시 질문해 주세요."
   },
   "_same_as_game": {
     "texts": {

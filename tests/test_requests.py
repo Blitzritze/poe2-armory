@@ -8,6 +8,7 @@ import tempfile
 import threading
 import time
 import unittest
+import urllib.error
 import urllib.request
 from pathlib import Path, PureWindowsPath
 from unittest import mock
@@ -51,6 +52,68 @@ class BugReport(unittest.TestCase):
             q = urllib.request.Request(f"http://127.0.0.1:{server.STATUS['port']}/api/self-test", json.dumps({"page": [message]}).encode(), {"X-Token": server.TOKEN})
             with urllib.request.urlopen(q, timeout=30) as r:
                 self.assertEqual(json.load(r), {"page": [message]})
+
+
+class QuestionsInLine(unittest.TestCase):
+    """A page has six connections. With six questions to the AI nothing else on it worked, and whoever closed it did not know what became of them."""
+
+    def ask(self, path, d=None, **headers):
+        q = urllib.request.Request(f"http://127.0.0.1:{server.STATUS['port']}{path}", None if d is None else json.dumps(d).encode(), {"X-Token": server.TOKEN, **headers})
+        try:
+            with urllib.request.urlopen(q, timeout=30) as r:
+                return r.status, json.load(r)
+        except urllib.error.HTTPError as e:
+            return e.code, json.load(e)
+
+    def until(self, true):
+        end = time.monotonic() + 20
+        while not true() and time.monotonic() < end:
+            time.sleep(.01)
+        self.assertTrue(true())
+
+    def test_three_at_a_time(self):
+        go, asked = {str(i): threading.Event() for i in range(6)}, []
+
+        def question(q):
+            asked.append(q)
+            go[q].wait(20)
+            if q == "1":
+                raise RuntimeError("The quota is used up")
+            return {"answer": f"about {q}"}
+        with a_server(self), mock.patch.object(server, "ai_question", question), mock.patch.object(server, "answered", lambda r: r), mock.patch.object(server, "AI_LINE", server.Line()), \
+                mock.patch.object(server, "dictionary", lambda: None), mock.patch.object(server.translation, "problem", lambda *a: None):
+            ids = []
+            for i in range(6):
+                status, d = self.ask("/api/ai/question", {"question": str(i)}, **{"X-In-Line": "1"})
+                self.assertEqual(status, 202)
+                ids.append(d["in_line"])
+            ahead = lambda: [self.ask("/api/ai/line?" + "&".join(f"id={i}" for i in ids))[1]["ahead"][i] for i in ids]  # noqa: E731
+            self.until(lambda: len(asked) == 3)
+            self.assertEqual((sorted(asked), ahead()), (["0", "1", "2"], [0, 0, 0, 1, 2, 3]))
+            self.assertEqual(server.STATUS["ai_active"], 6, "also the ones that wait: the character stays the same until they have their answers")
+            with self.assertRaisesRegex(RuntimeError, "working for the current character"):
+                server.switch_profile("Other")
+            go["1"].set()
+            self.until(lambda: len(asked) == 4)
+            self.assertEqual((asked[3], ahead()), ("3", [0, None, 0, 0, 1, 2]))
+            self.assertEqual(self.ask(f"/api/ai/answer?id={ids[1]}"), (500, {"error": "The quota is used up"}))
+            for x in go.values():
+                x.set()
+            self.until(lambda: not any(x is not None for x in ahead()))
+            self.assertEqual([self.ask(f"/api/ai/answer?id={i}")[1].get("answer") for i in ids], ["about 0", None, *(f"about {i}" for i in range(2, 6))])
+            self.assertEqual((asked[4:], server.STATUS["ai_active"]), (["4", "5"], 0))
+            self.assertEqual(self.ask("/api/ai/answer?id=unknown"), (500, {"error": "The app was restarted in the meantime. Please ask again."}))
+            self.assertEqual(self.ask("/api/ai/question", {"question": "0"}), (200, {"answer": "about 0"}), "without the line as before")
+            with mock.patch.object(server.time, "monotonic", lambda now=time.monotonic(): now + 1000):
+                self.ask("/api/ai/question", {"question": "0"}, **{"X-In-Line": "1"})
+            self.assertEqual(len(server.AI_LINE.jobs), 1, "answers nobody has asked for are not kept for ever, they are in the history")
+
+    def test_only_with_the_token(self):
+        with a_server(self):
+            q = urllib.request.Request(f"http://127.0.0.1:{server.STATUS['port']}/api/ai/question", b"{}", {"X-In-Line": "1"})
+            with self.assertRaises(urllib.error.HTTPError) as e:
+                urllib.request.urlopen(q, timeout=30)
+            self.assertEqual(e.exception.code, 403)
 
 
 class Files(unittest.TestCase):

@@ -1606,7 +1606,9 @@
     "+{0} from gear": "装備+{0}",
     "+{0} from passives": "パッシブ+{0}",
     "Without a slot in these tabs": "これらのタブに枠がないもの",
-    "Click a slot to change the amount. Whatever has no slot in these tabs is listed below them.": "枠をクリックすると数を変更できます。これらのタブに枠がないものは下に並びます。"
+    "Click a slot to change the amount. Whatever has no slot in these tabs is listed below them.": "枠をクリックすると数を変更できます。これらのタブに枠がないものは下に並びます。",
+    "In line: {0}": "順番待ち：{0}",
+    "Three questions are being answered already, this one is number {0} in line": "すでに3つの質問に回答中です。この質問は{0}番目に待っています"
   },
   "server": {
     "Texts of your game": "ゲームのテキスト",
@@ -2458,7 +2460,8 @@
     "The answer of the AI could not be saved. The disk may be full, or another program has a file open. Copy the answer if you still need it.": "AIの回答を保存できませんでした。ディスクがいっぱいか、別のプログラムがファイルを開いている可能性があります。まだ必要なら回答をコピーしてください。",
     "Block chance": "ブロック率",
     "Reload time": "リロード時間",
-    "Your PC has too little free memory for Path of Building 2. Close a few programs. The app tries again by itself.": "Path of Building 2に使えるPCの空きメモリが足りません。いくつかのプログラムを閉じてください。アプリが自動で再試行します。"
+    "Your PC has too little free memory for Path of Building 2. Close a few programs. The app tries again by itself.": "Path of Building 2に使えるPCの空きメモリが足りません。いくつかのプログラムを閉じてください。アプリが自動で再試行します。",
+    "The app was restarted in the meantime. Please ask again.": "その間にアプリが再起動されました。もう一度質問してください。"
   },
   "_same_as_game": {
     "texts": {

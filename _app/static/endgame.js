@@ -65,7 +65,7 @@ $('#eg-ai').addEventListener('click', async e => {
   if (!await aiReady()) return;
   e.target.disabled = true;
   $('#eg-message').innerHTML = L('<span class="thinking">The AI is creating the checklist, usually 20–60 seconds</span>');
-  try { await loadEndgame(api('/api/ai/endgame', {})); $('#eg-message').innerHTML = ''; }
+  try { await loadEndgame(api('/api/ai/endgame', {}, $('#eg-message'))); $('#eg-message').innerHTML = ''; }
   catch (err) { $('#eg-message').innerHTML = `<span class="error">${esc(err.message)}</span>`; }
   e.target.disabled = false;
 });
@@ -74,7 +74,7 @@ $('#eg-search').addEventListener('click', async e => {
   e.target.disabled = true;
   $('#eg-search-message').innerHTML = L('<span class="thinking">The AI is building the search string</span>', 'endgame');
   try {
-    const r = await api('/api/ai/search', { waystones: true });
+    const r = await api('/api/ai/search', { waystones: true }, $('#eg-search-message'));
     $('#eg-search-message').innerHTML = L`<span class="good">Saved: ${esc(r.new.name)}</span> <span class="quiet">(Campaign → Search strings, ${r.length} characters). Test it in your stash.</span>`;
   } catch (err) { $('#eg-search-message').innerHTML = `<span class="error">${esc(err.message)}</span>`; }
   e.target.disabled = false;

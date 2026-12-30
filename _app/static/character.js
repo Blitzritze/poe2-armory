@@ -137,7 +137,7 @@ $('#char-screenshot').addEventListener('click', async e => {
   if (!picture) return;
   k.disabled = true; k.textContent = L('AI is reading …');
   try {
-    const r = await api('/api/ai/screenshot', picture);
+    const r = await api('/api/ai/screenshot', picture, k);
     const w = r.values, ru = w.resi_uncapped || w.resi || {};
     const setField = (f, v) => { const inp = $(`#char-panel input[data-field="${f}"]`); if (inp && v != null) { inp.value = v; inp.dispatchEvent(new Event('input', { bubbles: true })); } };
     if (w.is_character_panel !== false) {
@@ -192,7 +192,7 @@ async function readGear(picture, button) {
   $('#gear-message').innerHTML = L('<span class="thinking">The AI is reading the gear from the image</span>');
   if (button) button.disabled = true;
   try {
-    const r = await api('/api/guide/gear', { act: S.calculated.act, ...picture });
+    const r = await api('/api/guide/gear', { act: S.calculated.act, ...picture }, $('#gear-message'));
     $('#gear-message').innerHTML = L`<span class="good">${r.read_in.amount} slots for ${guideAct(r.read_in)} read in.</span>`;
     poll(true);
   } catch (e) { $('#gear-message').innerHTML = `<span class="error">${esc(e.message)}</span>`; }

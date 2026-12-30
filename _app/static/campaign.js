@@ -196,7 +196,7 @@ $('#search-list').addEventListener('click', async e => {
   if (b.dataset.search === 'adapt') {
     if (!await aiReady()) return;
     b.disabled = true; b.textContent = L('The AI is building the search string');
-    try { await keepSearches(api('/api/ai/search', { adapt: s.id })); } catch (err) { if (!err.shown) showMessage(err.message); }
+    try { await keepSearches(api('/api/ai/search', { adapt: s.id }, b)); } catch (err) { if (!err.shown) showMessage(err.message); }
     return renderSearches();
   }
   if (b.dataset.search === 'delete' && await askYesNo(L`Delete “${searchName(s)}”?`, L('Delete'))) {
@@ -211,7 +211,7 @@ $('#search-ai').addEventListener('click', async e => {
   e.target.disabled = true;
   $('#search-message').innerHTML = L('<span class="thinking">The AI is building the search string</span>');
   try {
-    const r = await keepSearches(api('/api/ai/search', { extras: wish }));
+    const r = await keepSearches(api('/api/ai/search', { extras: wish }, $('#search-message')));
     $('#search-wish').value = '';
     $('#search-message').innerHTML = L`<span class="good">New: ${esc(r.new.name)}</span> <span class="quiet">(${r.length} characters). Test it in the game: do the right items light up?</span>`;
     renderSearches();

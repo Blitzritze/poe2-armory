@@ -441,7 +441,7 @@ $('#setup').addEventListener('click', async e => {
   const b = e.target.closest('[data-setup]');
   if (!b || b.disabled) return;
   const a = b.dataset.setup;
-  const setField = async d => { SETUP.st = { ...SETUP.st, ...(await api('/api/setup', d)) }; };
+  const setField = async d => { SETUP.st = { ...SETUP.st, ...(await api('/api/setup', d, $('#setup-message'))) }; };
   try {
     if (a === 'go') return setupGo(+b.dataset.i);
     if (a === 'next') return setupGo(SETUP.step + 1);
@@ -515,7 +515,7 @@ $('#setup').addEventListener('click', async e => {
       if (!picture) return;
       b.disabled = true; $('#setup-shot').innerHTML = L('<span class="thinking">The AI is reading the screenshot</span>');
       try {
-        const r = await api('/api/ai/screenshot', picture);
+        const r = await api('/api/ai/screenshot', picture, $('#setup-shot'));
         const w = r.values, ru = w.resi_uncapped || w.resi || {};
         if (w.is_character_panel === false) { $('#setup-shot').innerHTML = L('<span class="warning">According to the AI, this picture does not show the character panel.</span>'); return; }
         for (const [f, v] of Object.entries({ level: w.level, str: w.str, dex: w.dex, int: w.int, life: w.life, es: w.es, mana: w.mana, spirit: w.spirit, ...ru })) {
