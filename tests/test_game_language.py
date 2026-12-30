@@ -333,6 +333,17 @@ class Dictionary(unittest.TestCase):
         shown = gl.texts_for({"drops": [{"comparison": {"variants": [variant]}}]}, self.d)
         self.assertEqual([shown[x] for x in (variant["warnings"][0], variant["infos"][0], variant["more"][0]["label"])], ["Drawback: 10% verlängerte Dauer", "New: 10% verlängerte Dauer", "x% erhöhter Blitzschaden"])
 
+    def test_a_line_that_the_game_only_has_with_its_number(self):
+        """“1% … per 30” is in the list like this, so it stayed English among “More stats”, but not on the item."""
+        d = gl.Dictionary({**json.loads(json.dumps(DATA["dictionary"])), "stats": [
+            ["1% erhöhte Wiederaufladungsrate pro # Runenschutz", "1% increased Recharge Rate per # Runic Ward"], ["Projektile verursachen #% erhöhten Schaden gegen Gegner, die weiter entfernt sind als 6m", "Projectiles deal #% increased Damage against Enemies further than 6m"],
+            ["Nach dem Verbrauch von 200 Mana überwachsen", "Overgrown after spending 200 mana"]]})
+        for text, values, shown in (("x% increased Recharge Rate per 30 Runic Ward", [1.0], "x% erhöhte Wiederaufladungsrate pro 30 Runenschutz"),
+                                    ("x% increased Recharge Rate per 30 Runic Ward", [3.0], "x% erhöhte Wiederaufladungsrate pro 30 Runenschutz"),
+                                    ("Projectiles deal x% increased Damage against Enemies further than 6m", [-20.0], "Projektile verursachen x% erhöhten Schaden gegen Gegner, die weiter entfernt sind als 6m"),
+                                    ("Overgrown after spending x mana", [200.0], "Nach dem Verbrauch von x Mana überwachsen"), ("Overgrown after spending x mana", [300.0], "Overgrown after spending x mana")):
+            self.assertEqual(d.compared(text, values, [0]), shown)
+
     def test_lines_that_path_of_building_does_not_have(self):
         """They stood there in English: “Gürtel: Path of Building 2 hat „15% increased Duration“ nicht”."""
         self.d.local_names.update({"Arc": [("Lichtbogen", "GEM")]})

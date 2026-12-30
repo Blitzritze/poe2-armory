@@ -410,10 +410,19 @@ _LOCAL_WEAPON = re.compile(r"Adds # to # (\w+ )?Damage|#% increased (Physical Da
 _LOCAL_SHIELD = re.compile(r"#% increased Block chance|#% Chance to Block|#% to Block chance")
 
 
+# A number that belongs to the text: “… further than 6m”, “… per 25 Strength”, “10% chance to … for 4 seconds”. Checked with the lists of the game and of poe2db.tw,
+# there no value that differs from item to item is taken for one
+_IN_THE_TEXT = re.compile(r"\b(?:(?:per|past|first|within|further than|greater than|instead of|at least|every|each|after|reach(?:ing)?|up to(?: a (?:maximum|total) of)?) \+?$|chance\b.*$)", re.I)
+_TIME_OR_WAY = re.compile(r"m\b| (?:seconds?|metres?)\b")
+
+
 def mod_template(line: str) -> tuple[str, list[float]]:
-    """“12% reduced Mana Cost” → (“#% increased Mana Cost”, [-12]). Without a number: (line, [1])."""
-    values_ = [_decimal(x) for x in _NUMBER_RX.findall(line)]
-    t = _NUMBER_RX.sub("#", line)
+    """“12% reduced Mana Cost” → (“#% increased Mana Cost”, [-12]). Without a number: (line, [1]). Only values are left open, a number of the text stays."""
+    found = list(_NUMBER_RX.finditer(line))
+    open_ = [m for m in found if not _IN_THE_TEXT.search(line[:m.start()]) and not _TIME_OR_WAY.match(line[m.end():])] or found[:1]
+    values_, t = [_decimal(m[0]) for m in open_], line
+    for m in reversed(open_):
+        t = t[:m.start()] + "#" + t[m.end():]
     if len(values_) == 1 and "#% reduced " in t:
         t, values_ = t.replace("#% reduced ", "#% increased "), [-values_[0]]
     if len(values_) == 1 and "#% less " in t:

@@ -114,6 +114,22 @@ class Summary(unittest.TestCase):
         for line in ("10% increased Damage taken", "20% reduced Rarity of Items found", "12% increased Mana Cost of Skills", "Blood Magic", "You have no Mana Regeneration", "10% increased effect of Curses on you"):
             self.assertEqual(ring("15% increased Rarity of Items found", line), "mostly_better", line)
 
+    def test_only_a_value_is_left_open(self):
+        """“… against Enemies further than xm” said nothing, and with two such items the metres were added up as well."""
+        lines = {"Projectiles deal 25% increased Damage with Hits against Enemies further than 6m": ("Projectiles deal x% increased Damage with Hits against Enemies further than 6m", [25]),
+                 "Projectiles deal 25% reduced Damage with Hits against Enemies within 2m": ("Projectiles deal x% increased Damage with Hits against Enemies within 2m", [-25]),
+                 "1% increased Movement Speed per 15 Spirit, up to a maximum of 40%": ("x% increased Movement Speed per 15 Spirit, up to a maximum of 40%", [1]),
+                 "45% increased Cold Damage if you've collected a Cold Infusion in the past 8 seconds": ("x% increased Cold Damage if you've collected a Cold Infusion in the past 8 seconds", [45]),
+                 "20% chance to gain Onslaught for 3 seconds when you kill an enemy": ("x% chance to gain Onslaught for 3 seconds when you kill an enemy", [20]),
+                 "Recover 5% of Maximum Mana when you expend at least 10 Combo": ("Recover x% of Maximum Mana when you expend at least 10 Combo", [5]),
+                 "Gain 1 Endurance Charge on reaching Low Life, only once every 2 seconds": ("Gain x Endurance Charge on reaching Low Life, only once every 2 seconds", [1]),
+                 "Adds 13 to 27 Chaos damage to Attacks": ("Adds x to x Chaos damage to Attacks", [13, 27]), "+2 metres to Melee Strike Range": ("x metres to Melee Strike Range", [2])}
+        for line, (label, value) in lines.items():
+            self.assertEqual([(x["label"], x["after"]) for x in compared(item("Rings", line))["variants"][0]["more"]], [(label, value)], line)
+        line = next(iter(lines))
+        both = compared(item("Rings", line), ring1=item("Rings", line), ring2=item("Rings"))["variants"][1]["more"]
+        self.assertEqual([(x["before"], x["after"]) for x in both], [([25], [50])])
+
     def test_a_tiny_change_is_left_to_the_list_of_all_numbers(self):
         s = answer(item("Boots", "+100 to maximum Life", "+4 to maximum Energy Shield"))
         self.assertEqual([p["key"] for p in s["gains"]], ["life_eq"])

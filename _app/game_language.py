@@ -714,6 +714,7 @@ class Patterns:
         return out
 
 
+_OPEN = re.compile(r"(?<![A-Za-z])x(?![A-Za-z])")  # the value in a line of “More stats”
 _SUMS = re.compile(r"[+#%]+ (?:total |(?:\w+ ){0,2}Modifiers$)")  # “+# total maximum Life”, “# Empty Prefix Modifiers”
 
 
@@ -903,8 +904,8 @@ class Dictionary:
             self.seen[text] = self._shown(text)
         return self.seen[text]
 
-    def compared(self, text: str) -> str:
-        """A line of the comparison: “Lost: 10% increased Duration”, or a stat with x for its value, “x% increased Rarity of Items found”."""
+    def compared(self, text: str, *values: list) -> str:
+        """A line of the comparison: “Lost: 10% increased Duration”, or a stat with x for its value, “x% increased Rarity of Items found”. values: what the items have there."""
         if m := next((m for rx in _COMPARED if (m := rx.match(text))), None):
             between = ", " if "these gems" in m[0] else "; "
             for i in range(m.lastindex, 0, -1):
@@ -913,7 +914,17 @@ class Dictionary:
         if m := re.match(r"(?:Requires \d+ )?(Str|Dex|Int)(?: trap: |, you would only have )", text):
             return text[:m.start(1)] + self.words[m[1].upper()][-1] + text[m.end(1):]
         line, own, _ = text.partition(" (local to the weapon)")
-        return self.shown(re.sub(r"(?<![A-Za-z])x(?![A-Za-z])", "#", line)).replace("#", "x") + own
+        places = len(_OPEN.findall(line))
+        for numbers in (["#"] * places, *([f"{abs(v):g}" for v in side] for side in values if any(side)), ["1"] * places):  # some lines are only in the list with their number, “1% … per 30 maximum Runic Ward”
+            if len(numbers) != places:
+                continue
+            rest = iter(numbers)
+            filled = _OPEN.sub(lambda m: next(rest), line)
+            if (out := self.shown(filled)) != filled:
+                for n in numbers:
+                    out = re.sub(rf"(?<![\d.,]){re.escape(n)}(?![.,]?\d)", "x", out, count=1)
+                return out + own
+        return text
 
     def place(self, name: str) -> str | None:
         """An area, a quest or a boss."""
@@ -1139,8 +1150,8 @@ def texts_for(data, d: Dictionary) -> dict[str, str]:
                 if k == "tags" and isinstance(v, str):  # “Spell, AoE, Physical” of a gem
                     out.update({t: d.local_tags[t] for t in v.split(", ") if d.local_tags.get(t, t) != t})
                 elif k in ("more", "infos", "warnings", "notes", "problems") and isinstance(v, list):  # of a comparison, and of Path of Building 2
-                    lines = [z["label"] if isinstance(z, dict) else z for z in v]
-                    out.update({t: z for t in lines if isinstance(t, str) and (z := d.compared(t)) != t})
+                    lines = [(z["label"], z["after"], z["before"]) if isinstance(z, dict) else (z,) for z in v]
+                    out.update({t[0]: z for t in lines if isinstance(t[0], str) and (z := d.compared(*t)) != t[0]})
                 elif k not in ("ai", "history") and not (k == "text" and poeitem.SEP in str(v)):  # not the raw text of an item
                     walk(v)
                 if isinstance(k, str) and k[:1].isupper():  # {"Regal Orb": 12}
