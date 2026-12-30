@@ -1604,7 +1604,8 @@
     "<b>Your tree needs a look.</b> You decided several times without closing the tree, and the game log does not say what you confirmed. Not certain: {0}. Compare them with the game, then correct your tree or read a screenshot.": "<b>Проверь своё дерево.</b> Ты решал несколько раз, не закрывая дерево, а лог игры не говорит, что ты подтвердил. Не точно: {0}. Сравни с игрой, потом исправь дерево или считай скриншот.",
     "The tree is right": "Дерево верное",
     "You have compared your tree with the game": "Дерево сверено с игрой",
-    "The log does not prove whether you have confirmed these points: {0}": "Лог не доказывает, что эти очки подтверждены: {0}"
+    "The log does not prove whether you have confirmed these points: {0}": "Лог не доказывает, что эти очки подтверждены: {0}",
+    "No ascendancy is chosen yet, but the name of your build has {0} in it.": "Восхождение ещё не выбрано, но в названии твоего билда есть {0}."
   },
   "server": {
     "Texts of your game": "Тексты твоей игры",

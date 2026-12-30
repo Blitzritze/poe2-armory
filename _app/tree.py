@@ -293,14 +293,20 @@ def _first(things: list[dict], text: str) -> dict | None:
 
 
 def find_class(text: str) -> tuple[dict | None, dict | None]:
-    """Finds class and ascendancy of the tree data in “Druid / Oracle (…)”."""
-    t = (text or "").lower()
-    class_ = _first([c for c in compact()["classes"] if c["ascendancies"]], t)
+    """Finds class and ascendancy of the tree data in “Druid / Oracle (…)”. In brackets is the name of the build, and “Witch (Blood Mage Comet)” is no Blood Mage yet."""
+    own = (text or "").lower().split("(")[0].rstrip()
+    class_ = _first([c for c in compact()["classes"] if c["ascendancies"]], own)
     asc = None
-    if class_:
-        own = t.split(" (")[0]  # without the name of the build. Until 1.12.1 the app used the working titles
-        asc = _first(class_["ascendancies"], t) or next((a for a in class_["ascendancies"] if a.get("title") and own.endswith(f"/ {a['title'].lower()}")), None)
+    if class_:  # until 1.12.1 the app used the working titles
+        asc = _first(class_["ascendancies"], own) or next((a for a in class_["ascendancies"] if a.get("title") and own.endswith(f"/ {a['title'].lower()}")), None)
     return class_, asc
+
+
+def in_name(text: str) -> str | None:
+    """The ascendancy of the class that is only in the name of the build: the player has not chosen one in the app yet."""
+    class_, asc = find_class(text)
+    found = _first(class_["ascendancies"], text.lower().partition("(")[2]) if class_ and not asc else None
+    return found and found["name"]
 
 
 def own_versions(by_class: dict | None, class_: dict | None, asc: dict | None) -> dict:
@@ -800,7 +806,7 @@ def overview(status: dict, class_text: str, target_key: str = "final", level: in
     extra = sorted((x for x in set(current) - (set(target) - over) if target), key=lambda x: (K[x]["t"] != "notable", K[x]["n"]))
     return {
         "class": class_["name"] if class_ else None, "start": start,
-        "ascendancy": asc, "next": order(set(due), 8), "missing": missing, "extra": extra,
+        "ascendancy": asc, "in_name": in_name(class_text), "next": order(set(due), 8), "missing": missing, "extra": extra,
         "next_point": next((k for k in order({k for k in due if not K[k].get("a")}, 1) if not locked(k, current)), None),  # what a passive point can buy: an ascendancy has points of its own, and some passives are not there yet
         "counts": {"current": count_nodes(current), "target": count_nodes(due)},
         "open": len(set(due) - set(current)),

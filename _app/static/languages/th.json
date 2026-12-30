@@ -1603,7 +1603,8 @@
     "<b>Your tree needs a look.</b> You decided several times without closing the tree, and the game log does not say what you confirmed. Not certain: {0}. Compare them with the game, then correct your tree or read a screenshot.": "<b>กรุณาดูตารางพาสซีฟของคุณ</b> คุณตัดสินใจหลายครั้งโดยไม่ปิดตาราง และล็อกของเกมไม่ได้บอกว่าคุณยืนยันอะไร ยังไม่แน่ชัด: {0} เทียบกับในเกม แล้วแก้ตารางหรืออ่านจากภาพหน้าจอ",
     "The tree is right": "ตารางถูกต้องแล้ว",
     "You have compared your tree with the game": "คุณเทียบตารางกับในเกมแล้ว",
-    "The log does not prove whether you have confirmed these points: {0}": "ล็อกไม่ได้พิสูจน์ว่าคุณยืนยันแต้มเหล่านี้แล้วหรือยัง: {0}"
+    "The log does not prove whether you have confirmed these points: {0}": "ล็อกไม่ได้พิสูจน์ว่าคุณยืนยันแต้มเหล่านี้แล้วหรือยัง: {0}",
+    "No ascendancy is chosen yet, but the name of your build has {0} in it.": "ยังไม่ได้เลือก Ascendancy แต่ชื่อบิลด์ของคุณมี {0} อยู่"
   },
   "server": {
     "Texts of your game": "ข้อความของเกม",

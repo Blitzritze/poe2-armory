@@ -674,7 +674,8 @@ function renderTreePage() {
   const targetEmpty = !Object.keys(target.nodes).length;
   $('#tree-sum').innerHTML = !z ? '' : (most ? L`<div class="tree-count"><b>${pointsUsed(z)} of ${most.passive.most} points</b><span class="quiet small">Ascendancy ${z.ascendancy} of ${most.ascendancy.most}</span></div>` +
     `<div class="tree-progress"><i style="width:${Math.min(100, pointsUsed(z) / most.passive.most * 100)}%"></i></div>` : '') +
-    (z.ascendancy && !info.ascendancy ? L('<div class="small">The app does not know your ascendancy yet. <button class="button small" data-own-character>Enter it</button></div>') : '') + (!most || z.set1 || z.set2 ? `<div class="quiet small">${counterText(z)}</div>` : '') + pointLimit(z);
+    (info.in_name ? L`<div class="small">No ascendancy is chosen yet, but the name of your build has ${esc(gameWord(info.in_name))} in it. <button class="button small" data-own-character>Edit character</button></div>`
+      : z.ascendancy && !info.ascendancy ? L('<div class="small">The app does not know your ascendancy yet. <button class="button small" data-own-character>Enter it</button></div>') : '') + (!most || z.set1 || z.set2 ? `<div class="quiet small">${counterText(z)}</div>` : '') + pointLimit(z);
   $('#tree-open').innerHTML = targetEmpty || !info.open ? '' : info.open === 1 ? L('1 point missing') : L`${info.open} points missing`;
   $('#tree-next').innerHTML = targetEmpty ? L('<div class="quiet small">No target tree yet. Read in a build file or a screenshot of the guide, or edit the target.</div>') + `<button class="button small" data-tree-tab="update">${L('Update tree')}</button>` +
       (info.guide_text ? L`<div class="small" style="margin-top:8px">The build file of your guide has no tree. This is what it says:</div>${buildNote(info.guide_text)}` : '')

@@ -1604,7 +1604,8 @@
     "<b>Your tree needs a look.</b> You decided several times without closing the tree, and the game log does not say what you confirmed. Not certain: {0}. Compare them with the game, then correct your tree or read a screenshot.": "<b>Schau dir deinen Baum bitte an.</b> Du hast mehrmals entschieden, ohne den Baum zu schließen, und das Spiel-Log sagt nicht, was du bestätigt hast. Nicht sicher: {0}. Vergleiche sie mit dem Spiel und korrigiere dann deinen Baum oder lies einen Screenshot ein.",
     "The tree is right": "Der Baum stimmt",
     "You have compared your tree with the game": "Du hast deinen Baum mit dem Spiel verglichen",
-    "The log does not prove whether you have confirmed these points: {0}": "Das Log beweist nicht, ob du diese Punkte bestätigt hast: {0}"
+    "The log does not prove whether you have confirmed these points: {0}": "Das Log beweist nicht, ob du diese Punkte bestätigt hast: {0}",
+    "No ascendancy is chosen yet, but the name of your build has {0} in it.": "Es ist noch keine Aszendenz gewählt, aber im Namen deines Builds steht {0}."
   },
   "server": {
     "Texts of your game": "Texte deines Spiels",

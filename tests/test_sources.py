@@ -568,9 +568,10 @@ class Tree(Folder):
         with mock.patch.object(tree, "_COMPACT", {"nodes": {"1": {}}, "edges": [], "classes": classes}):
             for text, *found in (("Mercenary / Witchhunter", "Mercenary", "Witchhunter"), ("Mercenary / Witchhunter (Witch slayer)", "Mercenary", "Witchhunter"), ("Mercenary", "Mercenary", None),
                                  ("Witch / Blood Mage (Infernalist gone wrong)", "Witch", "Blood Mage"), ("Witch / Abyssal Lich", "Witch", "Abyssal Lich"), ("Witch / Lich", "Witch", "Lich"),
-                                 ("Witch (Witchhunter)", "Witch", None), ("Templar", None, None), ("", None, None), (None, None, None)):
+                                 ("Witch (Witchhunter)", "Witch", None), ("Witch (Blood Mage Comet)", "Witch", None), ("Witch(Lich)", "Witch", None), ("Templar", None, None), ("", None, None), (None, None, None)):
                 self.assertEqual([x and x["name"] for x in tree.find_class(text)], found, text)
             self.assertEqual(server.class_parts({"class": "Mercenary / Witchhunter"}), ("Mercenary", "Witchhunter"))
+            self.assertEqual([tree.in_name(x) for x in ("Witch (Blood Mage Comet)", "Witch / Lich (Blood Mage Comet)", "Witch (Tactician)", "Witch (Comet)", "Witch", "")], ["Blood Mage", None, None, None, None, None])
 
     def test_passives_that_need_others(self):
         """Node 4 is only there while 3 is allocated. A number that is no passive is a choice inside of one, which the app does not know."""

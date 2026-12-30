@@ -1603,7 +1603,8 @@
     "<b>Your tree needs a look.</b> You decided several times without closing the tree, and the game log does not say what you confirmed. Not certain: {0}. Compare them with the game, then correct your tree or read a screenshot.": "<b>ツリーを確認してください。</b>ツリーを閉じずに何度も確定やキャンセルをしたため、何を確定したのかがゲームログからは分かりません。確かではないもの: {0}。ゲームと見比べて、ツリーを直すか、スクリーンショットを読み取ってください。",
     "The tree is right": "ツリーは合っている",
     "You have compared your tree with the game": "ツリーをゲームと見比べました",
-    "The log does not prove whether you have confirmed these points: {0}": "これらのポイントを確定したかどうかは、ログからは証明できません: {0}"
+    "The log does not prove whether you have confirmed these points: {0}": "これらのポイントを確定したかどうかは、ログからは証明できません: {0}",
+    "No ascendancy is chosen yet, but the name of your build has {0} in it.": "アセンダンシーはまだ選ばれていませんが、ビルドの名前に{0}が含まれています。"
   },
   "server": {
     "Texts of your game": "ゲームのテキスト",

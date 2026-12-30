@@ -1603,7 +1603,8 @@
     "<b>Your tree needs a look.</b> You decided several times without closing the tree, and the game log does not say what you confirmed. Not certain: {0}. Compare them with the game, then correct your tree or read a screenshot.": "<b>트리를 확인해 주세요.</b> 트리를 닫지 않고 여러 번 결정했는데, 무엇을 확정했는지는 게임 로그에 나오지 않습니다. 확실하지 않음: {0}. 게임과 비교한 뒤 트리를 고치거나 스크린샷을 읽어 주세요.",
     "The tree is right": "트리가 맞음",
     "You have compared your tree with the game": "트리를 게임과 비교했습니다",
-    "The log does not prove whether you have confirmed these points: {0}": "이 포인트를 확정했는지는 로그로 증명되지 않습니다: {0}"
+    "The log does not prove whether you have confirmed these points: {0}": "이 포인트를 확정했는지는 로그로 증명되지 않습니다: {0}",
+    "No ascendancy is chosen yet, but the name of your build has {0} in it.": "아직 전직이 선택되지 않았지만, 빌드 이름에 {0}이(가) 들어 있습니다."
   },
   "server": {
     "Texts of your game": "게임 텍스트",
