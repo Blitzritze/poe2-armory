@@ -506,10 +506,20 @@ class Links(unittest.TestCase):
     def test_connection(self):
         import http.client
         import urllib.error
-        for e, message in ((http.client.IncompleteRead(b""), "could not be opened"), (OSError("no route"), "could not be opened"), (urllib.error.HTTPError("x", 404, "Not Found", {}, None), "nothing at this link"),
-                           (urllib.error.HTTPError("x", 500, "Oops", {}, None), "could not be opened")):
-            with mock.patch("urllib.request.build_opener", return_value=mock.Mock(open=mock.Mock(side_effect=e))), self.assertRaisesRegex(RuntimeError, message):
-                pob_code.fetch("https://pastebin.com/AbCd1234")
+        import socket
+        import ssl
+        http_error = lambda n: urllib.error.HTTPError("x", n, "Oops", {}, None)  # noqa: E731
+        no_network, late, refused, strange = "The app cannot reach pastebin.com", "did not answer in time", "does not give the code to the app", "did not expect"
+        for e, message in ((http.client.IncompleteRead(b""), strange), (OSError("no route"), no_network), (urllib.error.URLError(socket.gaierror(11001, "getaddrinfo failed")), no_network), (urllib.error.URLError(ConnectionRefusedError()), no_network),
+                           (TimeoutError("The read operation timed out"), late), (urllib.error.URLError(TimeoutError("timed out")), late), (http_error(504), late), (http_error(403), refused), (http_error(429), refused),
+                           (http_error(302), strange), (urllib.error.URLError(ssl.SSLError("certificate verify failed")), strange), (urllib.error.URLError("unknown url type"), strange), (urllib.error.HTTPError("x", 404, "Not Found", {}, None), "nothing at this link"),
+                           (http_error(500), strange)):
+            said = []
+            with self.subTest(repr(e)), mock.patch.object(pob_code.translation, "report", said.append), mock.patch("urllib.request.build_opener", return_value=mock.Mock(open=mock.Mock(side_effect=e))):
+                with self.assertRaisesRegex(RuntimeError, message) as shown:
+                    pob_code.fetch("https://pastebin.com/AbCd1234")
+                self.assertNotIn(str(e), str(shown.exception), "the words of Python are for the log")
+                self.assertEqual(said, [f"The link could not be opened: {e}"])
 
     def test_something_else(self):
         for content, message in ((b"a shopping list", "not an export code"), (b"A" * (pob_code.MAX_CODE + 5), "too large")):

@@ -12,6 +12,7 @@ import base64
 import binascii
 import http.client
 import re
+import ssl
 import unicodedata
 import urllib.error
 import urllib.parse
@@ -20,6 +21,7 @@ import zlib
 from xml.parsers import expat
 
 import poeitem
+import translation
 import updates
 
 MAX_CODE, MAX_XML = 2_000_000, 16_000_000  # characters of the code, bytes of the content. Large builds have 100 000 and 1 000 000
@@ -54,21 +56,35 @@ class _SameSite(urllib.request.HTTPRedirectHandler):
 
 def fetch(link: str) -> str:
     """The code behind a link. Only called after a click, and only for the sites above."""
-    address, header = next(((a.format(urllib.parse.quote(m[1], safe="/%")), h) for rx, a, h in SITES.values() if (m := re.fullmatch(rx, link.strip(), re.I))), (None, None))
+    site, address, header = next(((n, a.format(urllib.parse.quote(m[1], safe="/%")), h) for n, (rx, a, h) in SITES.items() if (m := re.fullmatch(rx, link.strip(), re.I))), (None, None, None))
     if not address:
         raise RuntimeError(f"The app can only open links of {', '.join(SITES)}. Copy the code there and paste it here.")
     try:
         with urllib.request.build_opener(_SameSite).open(urllib.request.Request(address, headers=header), timeout=20) as r:
             raw = r.read(MAX_CODE + 1)
-    except urllib.error.HTTPError as e:
-        raise RuntimeError("There is nothing at this link any more." if e.code in (404, 410) else f"The link could not be opened: {e}")
     except (OSError, http.client.HTTPException) as e:
-        raise RuntimeError(f"The link could not be opened: {e}")
+        translation.report(f"The link could not be opened: {e}")
+        raise RuntimeError(why_not(e, site))
     if len(raw) > MAX_CODE:
         raise RuntimeError("This build is too large.")
     text = raw.decode("utf-8", "replace").strip()
     unpack(text)  # says what is wrong if it is something else
     return text
+
+
+def why_not(e: Exception, site: str) -> str:
+    """One sentence for the player. What Python says about it is only in the log."""
+    if isinstance(e, urllib.error.HTTPError):
+        if e.code in (404, 410):
+            return "There is nothing at this link any more."
+        if e.code in (401, 403, 429, 451):
+            return f"{site} does not give the code to the app. Open the link in your browser, copy the code there and paste it here."
+    cause = e.reason if isinstance(e, urllib.error.URLError) else e
+    if isinstance(cause, TimeoutError) or isinstance(e, urllib.error.HTTPError) and e.code in (408, 504):
+        return f"{site} did not answer in time. Please try again in a moment."
+    if isinstance(cause, OSError) and not isinstance(cause, (urllib.error.HTTPError, ssl.SSLError)):
+        return f"The app cannot reach {site}. Is there an internet connection?"
+    return f"{site} gave an answer the app did not expect. Please try again later, or copy the code there and paste it here."
 
 
 def unpack(text: str) -> str:
