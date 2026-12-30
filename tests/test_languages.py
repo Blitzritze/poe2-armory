@@ -166,14 +166,14 @@ class Files(unittest.TestCase):
     # One name for one thing: the word on its button, tab or switch. These are the other ones that were in use, mostly in the introduction
     OTHER_NAMES = {
         "de": "Loot-Tab|Suchtext|Charm-Pl[aä]tz|Resistenz-Abzug|der Abzug|Item dieser Stufe",
-        "fr": "les paramètres|malus|planque|compétences|profané",
-        "es": "rastreador|ventana fijada|ventana sobre el juego|puntos? pasivos?|refugio|habilidades|profanado|tu moneda|en tu zona",
-        "pt": "rastreador|pontos? passivos?|esconderijo|habilidades|profanado|opções da IA|personagens e opções|Notas de atualização",
+        "fr": "les paramètres|malus|planque|compétences|profané|\\b[Aa]ppli(cation)?\\b",
+        "es": "[Aa]plicación|rastreador|ventana fijada|ventana sobre el juego|puntos? pasivos?|refugio|habilidades|profanado|tu moneda|en tu zona",
+        "pt": "rastreador|pontos? passivos?|esconderijo|habilidades|profanado|opções da IA|personagens e opções|Notas de atualização|[Aa]plicativo",
         "ru": "журнал\\w* игры|[Сс]наряжени|панел\\w+ персонажа|Ступень|окне умений|записанных умений|значимые|очернённый",
         "th": "บันทึกของเกม|พ่อค้า|แมป|คลาสขั้นสูง|สามานย์",
         "ko": "죽은 횟수|지도를 돌|주요 (노드|패시브)|훼손된|이유와 함께 판단|한꺼번에 판단|^판단은",
-        "ja": "エクスポートコード|ゲームのログ|ハイドアウト|死亡数|ノータブル|冒涜",
-        "zh": "覆蓋層|疊加介面|紀錄|更新檔|改版說明|工藝|核心天賦|褻瀆|[給次][^。]*評價|^評價會",
+        "ja": "エクスポートコード|ゲームのログ|ハイドアウト|死亡数|ノータブル|冒涜|[^\\x00-\\x7f]:|: ?[^\\x00-\\x7f]",
+        "zh": "覆蓋層|疊加介面|紀錄|更新檔|改版說明|工藝|核心天賦|褻瀆|[給次][^。]*評價|^評價會|應用程式|\\bApp\\b",
         "tr": "(bu|sonraki) bölümde|[Bb]ulunduğun bölüm|[Bb]ölüm, seviye|Seviye(,| ve) bölüm|bir bölümün tam|oyun kaydı|Kademe|beceri|Paraların|Sığınağ"}
 
     def test_one_name_for_one_thing(self):
@@ -183,6 +183,12 @@ class Files(unittest.TestCase):
             own = translation.catalog(code)
             self.assertEqual([t for part in ("texts", "server") for t in own[part].values() if re.search(other, t)], [], code)
         self.assertEqual(translation.catalog("pt")["texts"]["Tier {0}"], "Tier {0}")  # it was “Nível”, the word for a level
+
+    def test_nothing_is_said_twice_for_the_other_game(self):
+        """Under “_same_as_game” stands only what reads differently if the game is in the language of the app."""
+        for f in sorted(translation.FOLDER.glob("*.json")):
+            own = json.loads(f.read_text(encoding="utf-8")); words = own.get("_same_as_game", {})
+            self.assertEqual([k for part in ("texts", "server") for k, t in words.get(part, {}).items() if own[part].get(k) == t], [], f.stem)
 
     def test_a_word_of_the_game_in_both_games(self):
         """Whoever plays in English reads “desecrated” on the item, whoever plays in French “profané”."""
