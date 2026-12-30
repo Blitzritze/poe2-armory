@@ -1278,7 +1278,6 @@
     "The app assumes that you have confirmed it, because the log does not say so.": "Die App nimmt an, dass du es übernommen hast. Im Log steht es nicht.",
     "On every level-up the app shows the next point towards the target. If you like, switch on “Take over points from the game” there, then new points appear by themselves. A screenshot does not contain the ascendancy: set it by clicking.": "Bei jedem Level-Up zeigt die App den nächsten Punkt Richtung Ziel. Wenn du magst, schalte dort „Punkte aus dem Spiel übernehmen“ ein, dann erscheinen neue Punkte von selbst. Ein Screenshot enthält die Aszendenz nicht: setz sie per Klick.",
     "Known limits": "Bekannte Grenzen",
-    "<b>Confirmed or cancelled:</b> the log has every click, but not whether you saved it. New points appear at once, and you can undo the last change. The app asks about points you take back.": "<b>Übernommen oder abgebrochen:</b> Im Log steht jeder Klick, aber nicht, ob du gespeichert hast. Neue Punkte erscheinen sofort, die letzte Änderung kannst du rückgängig machen. Bei zurückgenommenen Punkten fragt die App.",
     "<b>Set and taken back:</b> if you do both without closing the tree, it looks like a wrong click, and the app leaves the point out.": "<b>Gesetzt und zurückgenommen:</b> Machst du beides, ohne den Baum zu schließen, sieht es wie ein Verklicken aus, und die App lässt den Punkt weg.",
     "<b>Attribute and weapon set:</b> they are not in the log. The app takes them from your target, otherwise it asks for the attribute.": "<b>Attribut und Waffenset:</b> Sie stehen nicht im Log. Die App nimmt sie aus deinem Ziel, sonst fragt sie nach dem Attribut.",
     "Use the weapon of set 1": "Waffe aus Set 1 nutzen",
@@ -1600,7 +1599,12 @@
     "Cannot be compared": "Lässt sich nicht vergleichen",
     "Your first weapon set is empty, so this is compared with set {0}.": "Dein erstes Waffenset ist leer, deshalb ist das der Vergleich mit Set {0}.",
     "Keystones and jewel sockets always count for both weapon sets. Allocate them as main points.": "Keystones und Juwel-Sockel zählen immer für beide Waffensets. Setze sie als Hauptpunkte.",
-    "Behind a point of one weapon set the game only allows points of the same set.": "Hinter einem Punkt für ein Waffenset erlaubt das Spiel nur Punkte für dasselbe Set."
+    "Behind a point of one weapon set the game only allows points of the same set.": "Hinter einem Punkt für ein Waffenset erlaubt das Spiel nur Punkte für dasselbe Set.",
+    "<b>Confirmed or cancelled:</b> the log has every click, but not whether you saved it. New points appear at once, and you can undo the last change. The app asks about points you take back. If you decide several times without closing the tree, it says which points are not certain.": "<b>Übernommen oder abgebrochen:</b> Im Log steht jeder Klick, aber nicht, ob du gespeichert hast. Neue Punkte erscheinen sofort, die letzte Änderung kannst du rückgängig machen. Bei zurückgenommenen Punkten fragt die App. Wenn du mehrmals entscheidest, ohne den Baum zu schließen, sagt sie, welche Punkte nicht sicher sind.",
+    "<b>Your tree needs a look.</b> You decided several times without closing the tree, and the game log does not say what you confirmed. Not certain: {0}. Compare them with the game, then correct your tree or read a screenshot.": "<b>Schau dir deinen Baum bitte an.</b> Du hast mehrmals entschieden, ohne den Baum zu schließen, und das Spiel-Log sagt nicht, was du bestätigt hast. Nicht sicher: {0}. Vergleiche sie mit dem Spiel und korrigiere dann deinen Baum oder lies einen Screenshot ein.",
+    "The tree is right": "Der Baum stimmt",
+    "You have compared your tree with the game": "Du hast deinen Baum mit dem Spiel verglichen",
+    "The log does not prove whether you have confirmed these points: {0}": "Das Log beweist nicht, ob du diese Punkte bestätigt hast: {0}"
   },
   "server": {
     "Texts of your game": "Texte deines Spiels",
@@ -2446,7 +2450,8 @@
     "Cannot be compared: with Way of the Stonefist the gloves you wear have changed modifiers. The text of the ones you wear shows the changed ones, the text of all others the original ones.": "Kein Vergleich möglich: Mit Way of the Stonefist haben getragene Handschuhe veränderte Mods. Im Text deiner getragenen stehen die veränderten, im Text aller anderen die ursprünglichen.",
     "Saved for {0}, the character you had when you copied it.": "Bei {0} gespeichert, dem Charakter, den du beim Kopieren hattest.",
     "{0}: not saved, its character is deleted.": "{0}: nicht gespeichert, der Charakter dazu ist gelöscht.",
-    "Behind a point of one weapon set your tree has other points, which the game does not allow: {0}. Please correct your tree.": "Hinter einem Punkt für ein Waffenset hat dein Baum andere Punkte, das erlaubt das Spiel nicht: {0}. Bitte korrigiere deinen Baum."
+    "Behind a point of one weapon set your tree has other points, which the game does not allow: {0}. Please correct your tree.": "Hinter einem Punkt für ein Waffenset hat dein Baum andere Punkte, das erlaubt das Spiel nicht: {0}. Bitte korrigiere deinen Baum.",
+    "Your tree needs a look: the game log does not say what you have confirmed. Please compare it with the game in the Passive Tree tab.": "Schau dir deinen Baum bitte an: Das Spiel-Log sagt nicht, was du bestätigt hast. Vergleiche ihn im Tab Passivbaum mit dem Spiel."
   },
   "_same_as_game": {
     "texts": {

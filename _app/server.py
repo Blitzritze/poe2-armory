@@ -1130,6 +1130,7 @@ def points_from_log(clicks: list, sitting: str) -> None:
         f.follow(clicks)
         q = f.question()
         ask = bool(q and q["ask"] and b["log"].get("asked") != q["time"])
+        look = bool(set(b["log"].get("unsure") or ()) - set(json.loads(before).get("log", {}).get("unsure") or ()))
         if ask and b["log"].get("sitting") == sitting and (datetime.now() - datetime.strptime(q["time"], "%Y-%m-%d %H:%M:%S")).total_seconds() < ASK_AFTER_S:
             ask, _ASK_AT[0] = False, time.monotonic() + ASK_AFTER_S  # perhaps you are still clicking
         if ask:
@@ -1152,6 +1153,8 @@ def points_from_log(clicks: list, sitting: str) -> None:
         if p := next_point():
             text += f" · next point: {p['shown'][0]}"
         set_notification("points", names, text)
+    if look:
+        set_notification("points", "Passive tree", "Your tree needs a look: the game log does not say what you have confirmed. Please compare it with the game in the Passive Tree tab.")
     if ask:
         set_notification("points", "Passive tree", f"You took back {len(q['gone'])} point{'' if len(q['gone']) == 1 else 's'} and set {len(q['new'])}. Did you confirm that in the game? Please answer in the Passive Tree tab.")
 
@@ -1179,6 +1182,14 @@ def tree_from_log() -> dict:
     add_quests_from_guide()
     return {"before": {x: old[x] for x in ("nodes", "attributes")}, "recognised": len(b["nodes"]), "added": [k for k in b["nodes"] if k not in old["nodes"]],
             "removed": [k for k in old["nodes"] if k not in b["nodes"]]}
+
+
+def tree_is_right() -> None:
+    """You have compared the current tree with the game: nothing about it is open any more."""
+    with LOCK:
+        status = tree.read(C.tree)
+        follower(status, read_char()).edited(dict(status["current"]["nodes"]), everything=True)
+        write_json(C.tree, status)
 
 
 def answer_rebuild(confirmed: bool) -> None:
@@ -1225,7 +1236,8 @@ def possible_points(char: dict, nodes: dict) -> int:
 def log_answer(status: dict, char: dict) -> dict:
     """What the tree page shows about the game log."""
     b, K = status["current"], tree.compact()["nodes"]
-    return {"there": bool(GAME_LOG), "on": follows("log_tree"), "question": follower(status, char).question(), "lost": [k for k in (b.get("log") or {}).get("lost") or [] if k in K],
+    f = follower(status, char)
+    return {"there": bool(GAME_LOG), "on": follows("log_tree"), "question": f.question(), "unsure": [k for k in (b.get("log") or {}).get("unsure") or [] if k in K], "doubtful": [k for k in f.doubtful if k in K], "lost": [k for k in (b.get("log") or {}).get("lost") or [] if k in K],
             "open_choice": [k for k in b["nodes"] if K[k]["t"] == "attribute" and k not in b["attributes"]] if b.get("from_log") else [],
             "spent": tree_log.spent(b["nodes"], K), "possible": possible_points(char, b["nodes"])}
 
@@ -6990,6 +7002,8 @@ class Handler(BaseHTTPRequestHandler):
                     set_follows("log_tree", bool(d["on"]))
                 elif "confirmed" in d:
                     answer_rebuild(bool(d["confirmed"]))
+                elif d.get("right"):
+                    tree_is_right()
                 elif d.get("rebuild"):
                     result = tree_from_log()
                 return self._json({**tree_answer(d.get("target")), **({"import": result} if result else {})})

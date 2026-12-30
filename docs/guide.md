@@ -387,7 +387,7 @@ The game writes a line into its log for every click on a node. Switch on **Take 
 
 It is off by default, because some things are not in the log:
 
-- **Did you confirm it?** The log has every click, but not whether you confirmed the change or cancelled it.
+- **Did you confirm it?** The log has every click, but not whether you confirmed the change or cancelled it. If you confirm or cancel several times without closing the tree and the log does not settle it, these points stay as they were, and the app says that your tree needs a look. Compare it with the game, then read a screenshot, correct it by hand or click **The tree is right**. Under **Update tree** the app also names every other point the log does not prove.
   - **New points** appear at once, because you nearly always confirm them. If you did not, click **I cancelled that** under **Update tree**.
   - **Points you take back** stay in the tree until you answer the question.
   - Later clicks often show what really happened. Then the app corrects the tree and needs no answer.

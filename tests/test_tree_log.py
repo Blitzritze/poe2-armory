@@ -231,17 +231,71 @@ class Clicks(unittest.TestCase):
         self.current["nodes"].update(x="main", y="main")
         self.click("-y +c")
         self.assertEqual(self.question(), ("y", "c"))
-        self.click("-x -y +c +d", "2")  # y was still there, c was not
+        self.click("-y -x +c +d", "2")  # y was still there, c was not
         self.assertEqual((self.nodes(), self.question()), ("a b x y", ("x y", "c d")))
         self.click("+x", "3")  # and this shows that the second one was confirmed
         self.assertEqual((self.nodes(), self.question()), ("a b c d x", None))
 
     def test_cancelled_after_new_points(self):
-        self.click("+c -b +x -b")  # c was confirmed at some time, the rebuild after it cancelled and started again
-        self.assertEqual((self.nodes(), self.question()), ("a b c", ("b", "")))
-        self.setUp()
-        self.click("+c +x +c")  # cancelled, then only c
-        self.assertEqual((self.nodes(), self.question()), ("a b c", None))
+        """The rebuild was cancelled and started again. What of the rest was confirmed before, the log does not say: the app took a guess for certain."""
+        for clicks, look in (("+at -b +x -b", "b x"), ("+c +x +c", "c x")):
+            self.setUp()
+            f = self.click(clicks)
+            self.assertEqual((self.nodes(), self.question(), f.log["unsure"]), ("a b", None, look.split()), clicks)
+
+    def test_several_decisions_without_closing_the_tree(self):
+        """Of 2,500 made-up games 1,905 ended wrong, and only 988 of them said so. check/tree_games.py plays more of them."""
+        f = self.click("+c +x +c")  # c was cancelled, x was confirmed or not
+        self.assertEqual((self.nodes(), f.log["unsure"], self.question(), self.last()), ("a b", ["c", "x"], None, None))
+        f = self.click("+y", "2")  # only next to x, so x is certain now. c is not
+        self.assertEqual((self.nodes(), f.log["unsure"]), ("a b x y", ["c"]))
+        f = self.click("+d", "3")  # only next to c
+        self.assertEqual((self.nodes(), f.log.get("unsure")), ("a b c d x y", None), "certain by itself, without an answer")
+
+    def test_a_look_settles_it(self):
+        for settle, nodes in ((lambda f: f.edited(dict(self.current["nodes"]), everything=True), "a b"), (lambda f: f.edited({**self.current["nodes"], "x": "main"}, everything=True), "a b x"),
+                              (lambda f: f.edited(dict.fromkeys("abcx", "main")), "a b c x")):  # “The tree is right”, a screenshot, both points by hand
+            self.setUp()
+            self.click("+c +x +c")
+            settle(self.click(""))
+            f = self.click("")
+            self.assertEqual((self.nodes(), f.log.get("unsure"), f.doubtful), (nodes, None, []))
+        self.click("+at", "2")
+        self.assertEqual((self.nodes(), self.last()), ("a at b c x", ("", "at")), "it goes on as before")
+
+    def test_points_without_a_proof_are_named(self):
+        """“Planned c, cancelled, planned x, confirmed” is the same in the log as both together. They are shown as before, and named until a later click proves them."""
+        f = self.click("+c +x")
+        self.assertEqual((self.nodes(), f.doubtful, f.log.get("unsure")), ("a b c x", ["c", "x"], None))
+        self.assertEqual(self.click("+y", "2").doubtful, ["c", "y"], "y needs x")
+        self.assertEqual(self.click("+d", "3").doubtful, ["y", "d"])
+        self.click("").answer(False)  # d was cancelled
+        self.assertEqual((self.nodes(), self.click("").doubtful), ("a b c x y", ["y"]))
+
+    def test_new_points_before_a_cancelled_rebuild(self):
+        """Set c, took b back, cancelled all of it: after “No, cancelled” c stayed without a word. Now it is the last change, which can be taken back as well."""
+        self.click("+x -b")
+        self.click("").answer(False)
+        self.assertEqual((self.nodes(), self.last()), ("a b x", ("", "x")))
+        self.click("").answer(False)
+        self.assertEqual((self.nodes(), self.last(), self.click("").doubtful), ("a b", None, []))
+
+    def test_a_file_of_an_earlier_version(self):
+        """It has only the possibilities for the questions."""
+        self.click("-b +x")
+        for k in ("trees", "clicked"):
+            del self.current["log"][k]
+        f = self.click("+y", "2")
+        self.assertEqual((self.nodes(), self.question(), f.doubtful), ("a x y", None, ["y"]))
+
+    def test_made_up_games(self):
+        """A few of check/tree_games.py, which plays 2,500 of each kind."""
+        sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "check"))
+        import tree_games
+        for several in (False, True):
+            for number in range(150):
+                end, says, mixed = tree_games.game(number, several)
+                self.assertTrue(end == "right" or says and (several or mixed), (number, several))
 
     def test_a_point_that_fits_both_is_taken_over_at_once(self):
         self.current["nodes"].update(x="main")

@@ -735,6 +735,7 @@ function treeAsk(log) {
     (TREE.message ? `<div id="tree-message" class="small">${TREE.message}</div>` : '') +
     (q?.ask ? L`<div class="tree-question"><b>Did you confirm this in the game?</b><div class="quiet small">Passive points changed on ${date(q.time)}</div>` + changedNodes(q) +
       L('<span class="button-group"><button class="button gold small" data-log="yes">Yes, confirmed</button><button class="button small" data-log="no">No, cancelled</button></span></div>') : '') +
+    (log?.there && log.unsure.length ? `<div class="note small">${L`<b>Your tree needs a look.</b> You decided several times without closing the tree, and the game log does not say what you confirmed. Not certain: ${nodeCount(log.unsure)}. Compare them with the game, then correct your tree or read a screenshot.`}<br><span class="button-group"><button class="button gold small" data-screenshot="current">${L('Screenshot')}</button><button class="button small" data-log="right">${L('The tree is right')}</button></span></div>` : '') +
     (log?.there && log.lost.length ? L`<div class="note small">You set points in the game that have no connection to this tree: ${nodeCount(log.lost)}. Something is missing here. Read the tree from the game log or from a screenshot.</div>` : '') +
     (log?.there && !q?.ask && log.spent > log.possible && (log.on || treeOf('current').from_log) ? L`<div class="note small">This tree has ${log.spent} points, but your level and the quests you have ticked off give ${log.possible}. Is a quest not ticked off, or is the tree not right?</div>` : '') +
     (choice.length ? L('<div class="small"><b>Which attribute did you choose?</b></div>') + choice.map(k => `<div class="row small" data-node="${k}"><span>${esc(TREE.K[k].name)}</span><span class="button-group">` +
@@ -744,13 +745,18 @@ function treeAsk(log) {
       L('<button class="button gold small" data-log="rebuild" title="Builds the current tree from all points the log has for this character">Read from the game log</button>')
       : `<div class="small">${L('Your tree is still empty.')}</div><button class="button gold small" data-tree-tab="update">${L('Update tree')}</button>`);
 }
+// Points without a proof in the log, except for those of the last change, which stand above it
+function treeDoubts(log) {
+  const named = log.doubtful.filter(k => ![...log.question?.new || [], ...log.question?.gone || []].includes(k));
+  return !named.length ? '' : L`<div class="tree-last"><div class="quiet small">The log does not prove whether you have confirmed these points: ${nodeCount(named)}</div><button class="button small" data-log="right" title="You have compared your tree with the game">The tree is right</button></div>`;
+}
 // What the app knows from the game log, and the switch for it
 const treeLog = log => (log.question && !log.question.ask ? L`<div class="tree-last"><div class="quiet small">Last change in the game, ${date(log.question.time)}</div>` + changedNodes(log.question) +
-    L('<button class="button small" data-log="no" title="The app assumes that you have confirmed it, because the log does not say so.">I cancelled that</button></div>') : '') +
+    L('<button class="button small" data-log="no" title="The app assumes that you have confirmed it, because the log does not say so.">I cancelled that</button></div>') : '') + treeDoubts(log) +
   (log.spent && log.spent <= log.possible ? L`<div class="quiet small">${log.spent} of ${log.possible} points set.</div>` : '') +
   L`<label class="small tree-follow" title="Points you set in the game appear here by themselves. The app reads them in the game log."><input type="checkbox" id="tree-follow" ${log.on ? 'checked' : ''}> <span>Take over points from the game</span></label>`;
 const treeLogLimits = () => L`<details class="small tree-limits" ${stayOpen('tree-limits')}><summary>Known limits</summary><ul><li><b>Confirmed or cancelled:</b> the log has every click, but not whether you saved it. New points appear at once, and you can undo
-      the last change. The app asks about points you take back.</li><li><b>Set and taken back:</b> if you do both without closing the tree, it looks like a wrong click, and the app leaves the point out.</li>
+      the last change. The app asks about points you take back. If you decide several times without closing the tree, it says which points are not certain.</li><li><b>Set and taken back:</b> if you do both without closing the tree, it looks like a wrong click, and the app leaves the point out.</li>
       <li><b>Attribute and weapon set:</b> they are not in the log. The app takes them from your target, otherwise it asks for the attribute.</li></ul></details>`;
 async function askTreeLog(data) {
   try {
@@ -773,7 +779,7 @@ page.addEventListener('click', e => {
   if (b.dataset.treeTab) return showTreeTab(b.dataset.treeTab);
   if (b.dataset.attribute) { changeTree('current', t => { t.attributes[b.value] = b.dataset.attribute; }); TREE.info.log.open_choice = TREE.info.log.open_choice.filter(k => k !== b.value); renderTreePage(); return; }
   b.disabled = true;
-  askTreeLog(b.dataset.log === 'rebuild' ? { rebuild: true } : { confirmed: b.dataset.log === 'yes' });
+  askTreeLog(b.dataset.log === 'rebuild' ? { rebuild: true } : b.dataset.log === 'right' ? { right: true } : { confirmed: b.dataset.log === 'yes' });
 });
 page.addEventListener('change', e => { if (e.target.id === 'tree-follow') askTreeLog({ on: e.target.checked }); });
 

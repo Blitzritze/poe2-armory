@@ -1277,7 +1277,6 @@
     "The app assumes that you have confirmed it, because the log does not say so.": "แอปถือว่าคุณยืนยันแล้ว เพราะล็อกไม่ได้บอกไว้",
     "On every level-up the app shows the next point towards the target. If you like, switch on “Take over points from the game” there, then new points appear by themselves. A screenshot does not contain the ascendancy: set it by clicking.": "ทุกครั้งที่เลเวลอัพ แอปจะแสดงแต้มถัดไปสู่เป้าหมาย ถ้าต้องการ ให้เปิด “ใช้แต้มจากเกม” ที่นั่น แล้วแต้มใหม่จะปรากฏเอง ภาพหน้าจอไม่มีข้อมูล Ascendancy ให้คลิกตั้งเอง",
     "Known limits": "ข้อจำกัดที่ทราบ",
-    "<b>Confirmed or cancelled:</b> the log has every click, but not whether you saved it. New points appear at once, and you can undo the last change. The app asks about points you take back.": "<b>ยืนยันหรือยกเลิก:</b> ล็อกมีทุกคลิก แต่ไม่บอกว่าคุณบันทึกหรือไม่ แต้มใหม่จะปรากฏทันที และย้อนการเปลี่ยนล่าสุดได้ ถ้าคุณเอาแต้มออก แอปจะถาม",
     "<b>Set and taken back:</b> if you do both without closing the tree, it looks like a wrong click, and the app leaves the point out.": "<b>อัพแล้วเอาออก:</b> ถ้าทำทั้งสองอย่างโดยไม่ปิดตาราง จะดูเหมือนคลิกผิด แอปจึงไม่นับแต้มนั้น",
     "<b>Attribute and weapon set:</b> they are not in the log. The app takes them from your target, otherwise it asks for the attribute.": "<b>ค่าคุณสมบัติและชุดอาวุธ:</b> ไม่มีในล็อก แอปจะใช้จากเป้าหมายของคุณ ถ้าไม่มีก็จะถามค่าคุณสมบัติ",
     "Use the weapon of set 1": "ใช้อาวุธของชุด 1",
@@ -1599,7 +1598,12 @@
     "Cannot be compared": "เปรียบเทียบไม่ได้",
     "Your first weapon set is empty, so this is compared with set {0}.": "ชุดอาวุธแรกของคุณว่างอยู่ จึงเทียบกับชุดที่ {0}",
     "Keystones and jewel sockets always count for both weapon sets. Allocate them as main points.": "Keystone และรูจิวเวลมีผลกับชุดอาวุธทั้งสองเสมอ ให้ใส่เป็นแต้มหลัก",
-    "Behind a point of one weapon set the game only allows points of the same set.": "ต่อจากแต้มของชุดอาวุธหนึ่ง เกมอนุญาตเฉพาะแต้มของชุดเดียวกันเท่านั้น"
+    "Behind a point of one weapon set the game only allows points of the same set.": "ต่อจากแต้มของชุดอาวุธหนึ่ง เกมอนุญาตเฉพาะแต้มของชุดเดียวกันเท่านั้น",
+    "<b>Confirmed or cancelled:</b> the log has every click, but not whether you saved it. New points appear at once, and you can undo the last change. The app asks about points you take back. If you decide several times without closing the tree, it says which points are not certain.": "<b>ยืนยันหรือยกเลิก:</b> ล็อกมีทุกคลิก แต่ไม่บอกว่าคุณบันทึกหรือไม่ แต้มใหม่จะปรากฏทันที และย้อนการเปลี่ยนล่าสุดได้ ถ้าคุณเอาแต้มออก แอปจะถาม ถ้าคุณตัดสินใจหลายครั้งโดยไม่ปิดตาราง แอปจะบอกว่าแต้มไหนยังไม่แน่ชัด",
+    "<b>Your tree needs a look.</b> You decided several times without closing the tree, and the game log does not say what you confirmed. Not certain: {0}. Compare them with the game, then correct your tree or read a screenshot.": "<b>กรุณาดูตารางพาสซีฟของคุณ</b> คุณตัดสินใจหลายครั้งโดยไม่ปิดตาราง และล็อกของเกมไม่ได้บอกว่าคุณยืนยันอะไร ยังไม่แน่ชัด: {0} เทียบกับในเกม แล้วแก้ตารางหรืออ่านจากภาพหน้าจอ",
+    "The tree is right": "ตารางถูกต้องแล้ว",
+    "You have compared your tree with the game": "คุณเทียบตารางกับในเกมแล้ว",
+    "The log does not prove whether you have confirmed these points: {0}": "ล็อกไม่ได้พิสูจน์ว่าคุณยืนยันแต้มเหล่านี้แล้วหรือยัง: {0}"
   },
   "server": {
     "Texts of your game": "ข้อความของเกม",
@@ -2445,7 +2449,8 @@
     "Cannot be compared: with Way of the Stonefist the gloves you wear have changed modifiers. The text of the ones you wear shows the changed ones, the text of all others the original ones.": "เปรียบเทียบไม่ได้: เมื่อมี Way of the Stonefist ถุงมือที่คุณสวมจะมีม็อดที่ถูกเปลี่ยน ข้อความของคู่ที่สวมอยู่แสดงม็อดที่เปลี่ยนแล้ว ส่วนข้อความของคู่อื่นแสดงม็อดเดิม",
     "Saved for {0}, the character you had when you copied it.": "บันทึกไว้ให้ {0} ตัวละครที่คุณใช้ตอนคัดลอก",
     "{0}: not saved, its character is deleted.": "{0}: ไม่ได้บันทึก เพราะตัวละครถูกลบแล้ว",
-    "Behind a point of one weapon set your tree has other points, which the game does not allow: {0}. Please correct your tree.": "ต่อจากแต้มของชุดอาวุธหนึ่ง ต้นไม้ของคุณมีแต้มอื่นอยู่ ซึ่งเกมไม่อนุญาต: {0} กรุณาแก้ต้นไม้ของคุณ"
+    "Behind a point of one weapon set your tree has other points, which the game does not allow: {0}. Please correct your tree.": "ต่อจากแต้มของชุดอาวุธหนึ่ง ตารางพาสซีฟของคุณมีแต้มอื่นอยู่ ซึ่งเกมไม่อนุญาต: {0} กรุณาแก้ตารางของคุณ",
+    "Your tree needs a look: the game log does not say what you have confirmed. Please compare it with the game in the Passive Tree tab.": "กรุณาดูตารางพาสซีฟของคุณ: ล็อกของเกมไม่ได้บอกว่าคุณยืนยันอะไร กรุณาเทียบกับในเกมในแท็บตารางพาสซีฟ"
   },
   "_same_as_game": {
     "texts": {

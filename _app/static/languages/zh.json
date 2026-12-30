@@ -1277,7 +1277,6 @@
     "The app assumes that you have confirmed it, because the log does not say so.": "App 會當作你已確認，因為記錄檔沒有寫。",
     "On every level-up the app shows the next point towards the target. If you like, switch on “Take over points from the game” there, then new points appear by themselves. A screenshot does not contain the ascendancy: set it by clicking.": "每次升級時，App 會顯示朝目標前進的下一點。如果你想要，可以在那裡開啟「採用遊戲中的天賦點」，新的天賦點就會自動出現。截圖不包含昇華：請用點選的方式設定。",
     "Known limits": "已知限制",
-    "<b>Confirmed or cancelled:</b> the log has every click, but not whether you saved it. New points appear at once, and you can undo the last change. The app asks about points you take back.": "<b>確認或取消：</b> 記錄檔有每次點擊，但看不出你是否儲存。新的天賦點會立刻出現，最後的變更可以復原。取回天賦點時，App 會詢問。",
     "<b>Set and taken back:</b> if you do both without closing the tree, it looks like a wrong click, and the app leaves the point out.": "<b>配置後又取回：</b> 如果沒有關閉天賦樹就做了這兩件事，看起來就像點錯，App 會略過這一點。",
     "<b>Attribute and weapon set:</b> they are not in the log. The app takes them from your target, otherwise it asks for the attribute.": "<b>能力值和武器套裝：</b> 記錄檔中沒有。App 會採用你目標中的設定，否則會詢問能力值。",
     "Use the weapon of set 1": "使用第 1 套的武器",
@@ -1599,7 +1598,12 @@
     "Cannot be compared": "無法比較",
     "Your first weapon set is empty, so this is compared with set {0}.": "你的武器套裝 1 是空的，所以這裡是和套裝 {0} 比較。",
     "Keystones and jewel sockets always count for both weapon sets. Allocate them as main points.": "Keystone 和珠寶插槽永遠對兩套武器都有效，請用主要點數配置。",
-    "Behind a point of one weapon set the game only allows points of the same set.": "在某個武器套裝的點數後面，遊戲只允許同一套裝的點數。"
+    "Behind a point of one weapon set the game only allows points of the same set.": "在某個武器套裝的點數後面，遊戲只允許同一套裝的點數。",
+    "<b>Confirmed or cancelled:</b> the log has every click, but not whether you saved it. New points appear at once, and you can undo the last change. The app asks about points you take back. If you decide several times without closing the tree, it says which points are not certain.": "<b>確認或取消：</b> 記錄檔有每次點擊，但看不出你是否儲存。新的天賦點會立刻出現，最後的變更可以復原。取回天賦點時，App 會詢問。如果你沒有關閉天賦樹就做了好幾次決定，App 會告訴你哪些天賦點不確定。",
+    "<b>Your tree needs a look.</b> You decided several times without closing the tree, and the game log does not say what you confirmed. Not certain: {0}. Compare them with the game, then correct your tree or read a screenshot.": "<b>請檢查你的天賦樹。</b>你沒有關閉天賦樹就做了好幾次決定，而遊戲記錄檔沒有寫你確認了什麼。不確定：{0}。請和遊戲比對，然後修正天賦樹或讀取截圖。",
+    "The tree is right": "天賦樹沒錯",
+    "You have compared your tree with the game": "你已經和遊戲比對過天賦樹",
+    "The log does not prove whether you have confirmed these points: {0}": "記錄檔無法證明你是否確認了這些點數：{0}"
   },
   "server": {
     "Texts of your game": "遊戲文字",
@@ -2445,7 +2449,8 @@
     "Cannot be compared: with Way of the Stonefist the gloves you wear have changed modifiers. The text of the ones you wear shows the changed ones, the text of all others the original ones.": "無法比較：有 Way of the Stonefist 時，你裝備的手套詞綴會改變。裝備中手套的文字顯示改變後的詞綴，其他手套的文字則是原本的詞綴。",
     "Saved for {0}, the character you had when you copied it.": "已存到 {0}，也就是你複製時使用的角色。",
     "{0}: not saved, its character is deleted.": "{0}：未儲存，該角色已刪除。",
-    "Behind a point of one weapon set your tree has other points, which the game does not allow: {0}. Please correct your tree.": "你的天賦樹在某個武器套裝的點數後面有其他點數，遊戲不允許這樣：{0}。請修正你的天賦樹。"
+    "Behind a point of one weapon set your tree has other points, which the game does not allow: {0}. Please correct your tree.": "你的天賦樹在某個武器套裝的點數後面有其他點數，遊戲不允許這樣：{0}。請修正你的天賦樹。",
+    "Your tree needs a look: the game log does not say what you have confirmed. Please compare it with the game in the Passive Tree tab.": "請檢查你的天賦樹：遊戲記錄檔沒有寫你確認了什麼。請在天賦樹分頁和遊戲比對。"
   },
   "_same_as_game": {
     "texts": {

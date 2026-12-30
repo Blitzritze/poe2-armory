@@ -1278,7 +1278,6 @@
     "The app assumes that you have confirmed it, because the log does not say so.": "Приложение считает, что изменение подтверждено. В логе этого нет.",
     "On every level-up the app shows the next point towards the target. If you like, switch on “Take over points from the game” there, then new points appear by themselves. A screenshot does not contain the ascendancy: set it by clicking.": "При каждом новом уровне приложение показывает следующее очко на пути к цели. Если хочешь, включи там «Брать очки из игры», тогда новые очки будут появляться сами. Восхождения на скриншоте нет: отметь его щелчками.",
     "Known limits": "Известные ограничения",
-    "<b>Confirmed or cancelled:</b> the log has every click, but not whether you saved it. New points appear at once, and you can undo the last change. The app asks about points you take back.": "<b>Подтверждено или отменено:</b> в логе есть каждый щелчок, но не видно, сохранены ли изменения. Новые очки появляются сразу, последнее изменение можно отменить. Про убранные очки приложение спрашивает.",
     "<b>Set and taken back:</b> if you do both without closing the tree, it looks like a wrong click, and the app leaves the point out.": "<b>Вложено и сразу убрано:</b> если сделать это, не закрывая дерево, это выглядит как случайный щелчок, и приложение не учитывает очко.",
     "<b>Attribute and weapon set:</b> they are not in the log. The app takes them from your target, otherwise it asks for the attribute.": "<b>Характеристика и набор оружия:</b> их нет в логе. Приложение берёт их из твоей цели, иначе спрашивает характеристику.",
     "Use the weapon of set 1": "Взять оружие из набора 1",
@@ -1600,7 +1599,12 @@
     "Cannot be compared": "Сравнить нельзя",
     "Your first weapon set is empty, so this is compared with set {0}.": "Твой первый набор оружия пуст, поэтому сравнение идёт с набором {0}.",
     "Keystones and jewel sockets always count for both weapon sets. Allocate them as main points.": "Keystone и гнёзда для самоцветов всегда действуют для обоих наборов оружия. Бери их основными очками.",
-    "Behind a point of one weapon set the game only allows points of the same set.": "За очком одного набора оружия игра разрешает только очки того же набора."
+    "Behind a point of one weapon set the game only allows points of the same set.": "За очком одного набора оружия игра разрешает только очки того же набора.",
+    "<b>Confirmed or cancelled:</b> the log has every click, but not whether you saved it. New points appear at once, and you can undo the last change. The app asks about points you take back. If you decide several times without closing the tree, it says which points are not certain.": "<b>Подтверждено или отменено:</b> в логе есть каждый щелчок, но не видно, сохранены ли изменения. Новые очки появляются сразу, последнее изменение можно отменить. Про убранные очки приложение спрашивает. Если ты решаешь несколько раз, не закрывая дерево, оно говорит, какие очки не точны.",
+    "<b>Your tree needs a look.</b> You decided several times without closing the tree, and the game log does not say what you confirmed. Not certain: {0}. Compare them with the game, then correct your tree or read a screenshot.": "<b>Проверь своё дерево.</b> Ты решал несколько раз, не закрывая дерево, а лог игры не говорит, что ты подтвердил. Не точно: {0}. Сравни с игрой, потом исправь дерево или считай скриншот.",
+    "The tree is right": "Дерево верное",
+    "You have compared your tree with the game": "Дерево сверено с игрой",
+    "The log does not prove whether you have confirmed these points: {0}": "Лог не доказывает, что эти очки подтверждены: {0}"
   },
   "server": {
     "Texts of your game": "Тексты твоей игры",
@@ -2446,7 +2450,8 @@
     "Cannot be compared: with Way of the Stonefist the gloves you wear have changed modifiers. The text of the ones you wear shows the changed ones, the text of all others the original ones.": "Сравнить нельзя: с Way of the Stonefist у надетых перчаток изменённые моды. В тексте надетых указаны изменённые, в тексте всех остальных — исходные.",
     "Saved for {0}, the character you had when you copied it.": "Сохранено для персонажа {0}, который был выбран при копировании.",
     "{0}: not saved, its character is deleted.": "{0}: не сохранено, персонаж удалён.",
-    "Behind a point of one weapon set your tree has other points, which the game does not allow: {0}. Please correct your tree.": "За очком одного набора оружия в твоём дереве стоят другие очки, а игра этого не разрешает: {0}. Исправь своё дерево."
+    "Behind a point of one weapon set your tree has other points, which the game does not allow: {0}. Please correct your tree.": "За очком одного набора оружия в твоём дереве стоят другие очки, а игра этого не разрешает: {0}. Исправь своё дерево.",
+    "Your tree needs a look: the game log does not say what you have confirmed. Please compare it with the game in the Passive Tree tab.": "Проверь своё дерево: лог игры не говорит, что подтверждено. Сравни его с игрой на вкладке «Дерево пассивок»."
   },
   "_same_as_game": {
     "texts": {

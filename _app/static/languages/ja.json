@@ -1277,7 +1277,6 @@
     "The app assumes that you have confirmed it, because the log does not say so.": "アプリは確定したものとして扱います。ログには記録されません。",
     "On every level-up the app shows the next point towards the target. If you like, switch on “Take over points from the game” there, then new points appear by themselves. A screenshot does not contain the ascendancy: set it by clicking.": "レベルアップのたびに、目標に向けた次のポイントをアプリが示します。必要ならそこで「ゲームのポイントを取り込む」をオンにすると、新しいポイントが自動で表示されます。スクリーンショットにはアセンダンシーが含まれないため、クリックで設定してください。",
     "Known limits": "既知の制限",
-    "<b>Confirmed or cancelled:</b> the log has every click, but not whether you saved it. New points appear at once, and you can undo the last change. The app asks about points you take back.": "<b>確定か取り消しか：</b> ログにはすべてのクリックが残りますが、保存したかどうかは分かりません。新しいポイントはすぐに表示され、最後の変更は元に戻せます。ポイントを戻したときはアプリが確認します。",
     "<b>Set and taken back:</b> if you do both without closing the tree, it looks like a wrong click, and the app leaves the point out.": "<b>割り当ててから戻した場合：</b> ツリーを閉じずに両方行うと押し間違いと区別できないため、アプリはそのポイントを外します。",
     "<b>Attribute and weapon set:</b> they are not in the log. The app takes them from your target, otherwise it asks for the attribute.": "<b>能力値と武器セット：</b> ログにありません。アプリは目標から取り、なければ能力値を尋ねます。",
     "Use the weapon of set 1": "セット1の武器を使う",
@@ -1599,7 +1598,12 @@
     "Cannot be compared": "比較できません",
     "Your first weapon set is empty, so this is compared with set {0}.": "1つ目の武器セットが空なので、セット{0}と比較しています。",
     "Keystones and jewel sockets always count for both weapon sets. Allocate them as main points.": "Keystoneとジュエルソケットは、常に両方の武器セットで有効です。メインのポイントとして割り振ってください。",
-    "Behind a point of one weapon set the game only allows points of the same set.": "片方の武器セットのポイントの先には、同じセットのポイントしか割り振れません。"
+    "Behind a point of one weapon set the game only allows points of the same set.": "片方の武器セットのポイントの先には、同じセットのポイントしか割り振れません。",
+    "<b>Confirmed or cancelled:</b> the log has every click, but not whether you saved it. New points appear at once, and you can undo the last change. The app asks about points you take back. If you decide several times without closing the tree, it says which points are not certain.": "<b>確定か取り消しか：</b> ログにはすべてのクリックが残りますが、保存したかどうかは分かりません。新しいポイントはすぐに表示され、最後の変更は元に戻せます。ポイントを戻したときはアプリが確認します。ツリーを閉じずに何度も確定やキャンセルをした場合は、確かではないポイントを表示します。",
+    "<b>Your tree needs a look.</b> You decided several times without closing the tree, and the game log does not say what you confirmed. Not certain: {0}. Compare them with the game, then correct your tree or read a screenshot.": "<b>ツリーを確認してください。</b>ツリーを閉じずに何度も確定やキャンセルをしたため、何を確定したのかがゲームログからは分かりません。確かではないもの: {0}。ゲームと見比べて、ツリーを直すか、スクリーンショットを読み取ってください。",
+    "The tree is right": "ツリーは合っている",
+    "You have compared your tree with the game": "ツリーをゲームと見比べました",
+    "The log does not prove whether you have confirmed these points: {0}": "これらのポイントを確定したかどうかは、ログからは証明できません: {0}"
   },
   "server": {
     "Texts of your game": "ゲームのテキスト",
@@ -2445,7 +2449,8 @@
     "Cannot be compared: with Way of the Stonefist the gloves you wear have changed modifiers. The text of the ones you wear shows the changed ones, the text of all others the original ones.": "比較できません：Way of the Stonefistを取得していると、装備中のグローブのモッドは変化します。装備中のもののテキストには変化後のモッド、それ以外のものには元のモッドが書かれています。",
     "Saved for {0}, the character you had when you copied it.": "コピーした時点のキャラクター「{0}」に保存しました。",
     "{0}: not saved, its character is deleted.": "{0}：保存されませんでした。キャラクターが削除されています。",
-    "Behind a point of one weapon set your tree has other points, which the game does not allow: {0}. Please correct your tree.": "片方の武器セットのポイントの先に別のポイントがありますが、ゲームでは割り振れません: {0}。ツリーを直してください。"
+    "Behind a point of one weapon set your tree has other points, which the game does not allow: {0}. Please correct your tree.": "片方の武器セットのポイントの先に別のポイントがありますが、ゲームでは割り振れません: {0}。ツリーを直してください。",
+    "Your tree needs a look: the game log does not say what you have confirmed. Please compare it with the game in the Passive Tree tab.": "ツリーを確認してください。何を確定したのかがゲームログからは分かりません。パッシブツリータブでゲームと見比べてください。"
   },
   "_same_as_game": {
     "texts": {

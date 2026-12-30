@@ -182,7 +182,7 @@ Keep this table up to date and push it with every group. State: open, done, gone
 | 40. Another tier of a support | done | | |
 | 43. “What next?” and ascendancy points | done | | |
 | 46. Editor of the tree | done | | |
-| 47. Many changes without closing the tree | open | | |
+| 47. Many changes without closing the tree | done | | a plan that was cancelled looks in the log like one that was not: such points are shown as before and named |
 | 48. Ascendancy out of the name of a build | open | | |
 | 52. Quest instead of boss in a guide | open | | |
 | 62. Full disk loses an answer | open | | |

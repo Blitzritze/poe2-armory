@@ -1278,7 +1278,6 @@
     "The app assumes that you have confirmed it, because the log does not say so.": "Uygulama onayladığını varsayar, çünkü günlükte bu yazmaz.",
     "On every level-up the app shows the next point towards the target. If you like, switch on “Take over points from the game” there, then new points appear by themselves. A screenshot does not contain the ascendancy: set it by clicking.": "Her seviye atladığında uygulama hedefe doğru sıradaki puanı gösterir. İstersen orada “Puanları oyundan al” seçeneğini aç, yeni puanlar kendiliğinden görünür. Ekran görüntüsünde Ascendancy yoktur: tıklayarak ayarla.",
     "Known limits": "Bilinen sınırlar",
-    "<b>Confirmed or cancelled:</b> the log has every click, but not whether you saved it. New points appear at once, and you can undo the last change. The app asks about points you take back.": "<b>Onaylandı mı, iptal mi:</b> günlükte her tıklama var, ama kaydedip kaydetmediğin yok. Yeni puanlar hemen görünür ve son değişikliği geri alabilirsin. Puan geri aldığında uygulama sorar.",
     "<b>Set and taken back:</b> if you do both without closing the tree, it looks like a wrong click, and the app leaves the point out.": "<b>Konup geri alınan:</b> ikisini de ağacı kapatmadan yaparsan yanlış tıklama gibi görünür ve uygulama o puanı saymaz.",
     "<b>Attribute and weapon set:</b> they are not in the log. The app takes them from your target, otherwise it asks for the attribute.": "<b>Nitelik ve silah seti:</b> günlükte yoktur. Uygulama bunları hedefinden alır, yoksa niteliği sorar.",
     "Use the weapon of set 1": "1. setin silahını kullan",
@@ -1600,7 +1599,12 @@
     "Cannot be compared": "Karşılaştırılamaz",
     "Your first weapon set is empty, so this is compared with set {0}.": "İlk silah setin boş, bu yüzden set {0} ile karşılaştırılıyor.",
     "Keystones and jewel sockets always count for both weapon sets. Allocate them as main points.": "Keystone’lar ve Jewel soketleri her zaman iki silah seti için de geçerlidir. Onları ana puan olarak dağıt.",
-    "Behind a point of one weapon set the game only allows points of the same set.": "Bir silah setinin puanının arkasında oyun yalnızca aynı setin puanlarına izin verir."
+    "Behind a point of one weapon set the game only allows points of the same set.": "Bir silah setinin puanının arkasında oyun yalnızca aynı setin puanlarına izin verir.",
+    "<b>Confirmed or cancelled:</b> the log has every click, but not whether you saved it. New points appear at once, and you can undo the last change. The app asks about points you take back. If you decide several times without closing the tree, it says which points are not certain.": "<b>Onaylandı mı, iptal mi:</b> günlükte her tıklama var, ama kaydedip kaydetmediğin yok. Yeni puanlar hemen görünür ve son değişikliği geri alabilirsin. Puan geri aldığında uygulama sorar. Ağacı kapatmadan birkaç kez karar verirsen hangi puanların kesin olmadığını söyler.",
+    "<b>Your tree needs a look.</b> You decided several times without closing the tree, and the game log does not say what you confirmed. Not certain: {0}. Compare them with the game, then correct your tree or read a screenshot.": "<b>Ağacına bir bak.</b> Ağacı kapatmadan birkaç kez karar verdin ve oyun günlüğü neyi onayladığını söylemiyor. Kesin değil: {0}. Oyunla karşılaştır, sonra ağacını düzelt ya da bir ekran görüntüsü oku.",
+    "The tree is right": "Ağaç doğru",
+    "You have compared your tree with the game": "Ağacını oyunla karşılaştırdın",
+    "The log does not prove whether you have confirmed these points: {0}": "Günlük bu puanları onaylayıp onaylamadığını kanıtlamıyor: {0}"
   },
   "server": {
     "Texts of your game": "Oyununun metinleri",
@@ -2446,6 +2450,7 @@
     "Cannot be compared: with Way of the Stonefist the gloves you wear have changed modifiers. The text of the ones you wear shows the changed ones, the text of all others the original ones.": "Karşılaştırılamaz: Way of the Stonefist ile giydiğin eldivenlerin modları değişir. Giydiklerinin metninde değişmiş modlar, diğerlerinin metninde özgün modlar yazar.",
     "Saved for {0}, the character you had when you copied it.": "{0} için kaydedildi: kopyaladığında seçili olan karakter.",
     "{0}: not saved, its character is deleted.": "{0}: kaydedilmedi, karakteri silinmiş.",
-    "Behind a point of one weapon set your tree has other points, which the game does not allow: {0}. Please correct your tree.": "Ağacında bir silah setinin puanının arkasında başka puanlar var, oyun buna izin vermez: {0}. Lütfen ağacını düzelt."
+    "Behind a point of one weapon set your tree has other points, which the game does not allow: {0}. Please correct your tree.": "Ağacında bir silah setinin puanının arkasında başka puanlar var, oyun buna izin vermez: {0}. Lütfen ağacını düzelt.",
+    "Your tree needs a look: the game log does not say what you have confirmed. Please compare it with the game in the Passive Tree tab.": "Ağacına bir bak: oyun günlüğü neyi onayladığını söylemiyor. Lütfen Pasif ağacı sekmesinde oyunla karşılaştır."
   }
 }

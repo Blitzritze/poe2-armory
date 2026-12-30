@@ -8,6 +8,9 @@ plan, it counts when you confirm it, and the log says nothing about confirming o
 - New points are shown at once, because you nearly always confirm them. The page offers to take the last change back.
 - Points you take back stay in the tree until it is certain that they are gone. The app asks.
 - What does not fit is never hidden: a point without a connection or more points than your level allows lead to a hint.
+- You can confirm and cancel several times before you close the tree. Next to the possibilities for the questions the app therefore follows every tree
+  that is possible at all (“trees”). If a click shows that there was such a decision and not which one, these points stay as they were before, and the
+  app says that the tree needs a look (“unsure”). Every other point the log does not prove is named (“doubtful”). check/tree_games.py plays all of this.
 
 The log does not contain the weapon set and the attribute you choose. Chat is thrown away while reading.
 """
@@ -158,6 +161,7 @@ class World:
 
     def __init__(self, nodes: dict, clicks: list | None = None, yes: list | None = None, means: dict | None = None):
         self.nodes, self.clicks, self.yes, self.means = nodes, clicks or [], yes or [], means or {}
+        self.end: dict | None = None  # the tree after the last click, only for the possible trees
 
     def states(self, tree: "Follower") -> list[dict]:
         """The tree at the beginning of the sitting and after each click."""
@@ -192,11 +196,14 @@ class World:
 class Follower:
     """Brings the current tree up to date. current: part of passive-tree.json, is changed in place. Its field “log” keeps what is not settled:
     {"until": time of the last click, "sitting", "lost": [points without a connection], "open": [{"id", "time", "gone", "new", "ask"}] the changes
-    that are not certain, "worlds": all possibilities, the first one is shown, "attributes": what you have chosen for points that are only in another one}.
+    that are not certain, "worlds": all possibilities, the first one is shown, "attributes": what you have chosen for points that are only in another one,
+    "trees": every tree that is possible, with the clicks that are not confirmed yet, "clicked": the points of this sitting, "unsure": [points that need a look],
+    "taken": [points that count as confirmed, because there would be too many possibilities]}.
 
     A change makes two possibilities out of one. As soon as a click is impossible in one of them, it is dropped. World.yes has the changes that are
     the other way round than shown."""
     MOST = 16
+    TREES, PATHS = 32, 128  # possible trees between two sittings and during one
 
     def __init__(self, current: dict, K: dict, nb: dict, start: str | None, target: dict | None = None):
         self.current, self.K, self.nb, self.start = current, K, nb, start
@@ -204,6 +211,9 @@ class Follower:
         self.log = current.setdefault("log", {})
         self.before = dict(current["nodes"])
         self.worlds = [World(self._nodes(w), w.get("clicks"), w.get("yes"), w.get("means")) for w in self.log.get("worlds") or [{}]]
+        self.paths = [World(self._nodes(w), w.get("clicks")) for w in self.log.get("trees") or ()] or [World(w.nodes, list(w.clicks)) for w in self.worlds]
+        for w in self.paths:
+            w.end = w.states(self)[-1]
 
     # what is stored: only the differences to the tree that is shown
     def _nodes(self, w: dict) -> dict:
@@ -218,13 +228,13 @@ class Follower:
         for k in shown:
             if k not in old and self.K[k]["t"] == "attribute" and (choice := chosen.get(k) or (self.wish.get("attributes") or {}).get(k)):
                 attributes[k] = choice
-        possible = {k for w in self.worlds for k in (*w.nodes, *(c[1] for c in w.clicks))}
+        possible = {k for w in (*self.worlds, *self.paths) for k in (*w.nodes, *(c[1] for c in w.clicks))}
         for k in [k for k in chosen if k in shown or k not in possible]:
             del chosen[k]
-        worlds = [{"gone": [k for k in shown if k not in w.nodes], "new": [[k, v] for k, v in w.nodes.items() if shown.get(k) != v], "clicks": w.clicks, "yes": w.yes, "means": w.means}
-                  for w in self.worlds]
-        self.log["worlds"] = [{k: v for k, v in w.items() if v} for w in worlds]
-        for k in ("worlds", "open", "lost", "attributes"):
+        differences = lambda worlds: [{k: v for k, v in (("gone", [k for k in shown if k not in w.nodes]), ("new", [[k, v] for k, v in w.nodes.items() if shown.get(k) != v]),  # noqa: E731
+                                                         ("clicks", w.clicks), ("yes", w.yes), ("means", w.means)) if v} for w in worlds]
+        self.log["worlds"], self.log["trees"] = differences(self.worlds), differences(self.paths)
+        for k in ("worlds", "trees", "open", "lost", "attributes", "clicked", "unsure", "taken"):
             if not self.log.get(k) or self.log[k] == [{}]:
                 self.log.pop(k, None)
 
@@ -271,6 +281,107 @@ class Follower:
         """Whether a point has a connection there and nothing else goes, for example what you have in another ascendancy since then."""
         after = self.step(nodes, "+", k, "main")
         return k in nodes or after is not None and nodes.keys() <= after.keys()
+
+    # every tree that is possible at all
+    def walk(self, paths: list[World], c: list, strict: bool = True) -> list[World]:
+        """These possibilities after one more click. Before it you can have confirmed what was planned, or cancelled it, or nothing. strict: see free()"""
+        out: dict[tuple, World] = {}
+        for w in paths:
+            for nodes, clicks, end in ((w.nodes, w.clicks, w.end), (w.end, [], w.end), (w.nodes, [], w.nodes)):
+                if (after := self.step(end, *c)) is not None and (c[0] == "+" or not strict or self.free(c[1], end)) and (key := (frozenset(nodes), frozenset(after))) not in out:
+                    out[key] = World(nodes, [*clicks, c])
+                    out[key].end = after
+        return list(out.values()) if out or c[0] == "+" or not strict else self.walk(paths, c, strict=False)
+
+    def free(self, k: str, nodes: dict) -> bool:
+        """Whether the game takes this passive back: not if others hang on it. What has no connection anyway does not count."""
+        def reached(without: str = "") -> set:
+            seen = {x for x in nodes if x != without and self.linked(x, {})}
+            todo = list(seen)
+            while todo:
+                for y in self.nb.get(todo.pop(), ()):
+                    if y in nodes and y != without and y not in seen:
+                        seen.add(y)
+                        todo.append(y)
+            return seen
+        beside = [y for y in self.nb.get(k, ()) if y in nodes]
+        return len(beside) < 2 and not (beside and self.linked(k, {})) or reached() - {k} == reached(k)
+
+    def ways(self, w: World, c: list) -> int:
+        """How many possibilities there are for what you have done in this sitting, if this click was possible after it. More than the walk can hold count as many."""
+        paths = [World(w.nodes)]
+        paths[0].end = w.nodes
+        for x in (*w.clicks, c):
+            paths = self.walk(paths, x)[:self.PATHS] if x[0] == "+" else [w for w in self.walk(paths, x, strict=False) if self.free(x[1], {**w.end, x[1]: "main"})][:self.PATHS]
+        return len(paths)
+
+    def trees(self) -> tuple[set, set]:
+        """(passives of every possible tree, passives of at least one), no matter whether you confirm what is planned now."""
+        all_ = [set(x) for w in self.paths for x in (w.nodes, w.end)]
+        return set.intersection(*all_), set.union(*all_)
+
+    @property
+    def doubtful(self) -> list[str]:
+        """What the log does not prove: points that are in the tree or not in it, and could be the other way round."""
+        sure, possible = self.trees()
+        named = (possible - sure | set(self.log.get("taken") or ())) - set(self.log.get("unsure") or ())
+        return [*(k for k in self.current["nodes"] if k in named), *sorted(named - set(self.current["nodes"]))]
+
+    def fewer(self, most: int) -> None:
+        """Too many possible trees: the oldest points without a proof count as they are shown. They are still named, with everything that only seems certain because of it."""
+        shown = self.worlds[0].shown(self)
+        while len(self.paths) > most:
+            sure, possible = self.trees()
+            open_ = [*(k for k in shown if k in possible - sure), *sorted(possible - sure - set(shown))]
+            rest = next((rest for k in open_ if 0 < len(rest := [w for w in self.paths if (k in w.end) == (k in shown)]) < len(self.paths)), self.paths[:most])
+            self.paths = rest
+            now, still = self.trees()
+            self.log["taken"] = list(dict.fromkeys([*(self.log.get("taken") or []), *(k for k in open_ if k in now or k not in still)]))
+
+    def close(self) -> None:
+        """The tree was closed: what was planned is confirmed or gone."""
+        out: dict[frozenset, World] = {}
+        for nodes in (x for w in self.paths for x in (w.end, w.nodes)):
+            if frozenset(nodes) not in out:
+                out[frozenset(nodes)] = World(nodes)
+                out[frozenset(nodes)].end = nodes
+        self.paths = list(out.values())
+
+    def proved(self, c: list, paths: list[World]) -> None:
+        """Goes on with these possibilities. As soon as points only count as confirmed, what follows from it is not certain either, unless this click needs the point in any case."""
+        sure, possible = self.trees()
+        self.paths = paths
+        if taken := self.log.get("taken"):
+            now, still = self.trees()
+            all_ = dict.fromkeys((possible | set(taken)) - {c[1]}, "main")
+            needed = lambda k: c[0] == "+" and k not in self.log["clicked"] and self.step(  # noqa: E731 - what you have clicked in this sitting can still be cancelled
+                {x: v for x, v in all_.items() if x != k}, *c) is None
+            self.log["taken"] = [k for k in dict.fromkeys([*taken, *sorted(possible - sure - (still - now) - {c[1]})]) if not needed(k)]
+
+    def look(self) -> None:
+        """You have decided more than once in this sitting, and the log does not say what. These points stay as they were before it."""
+        sure, possible = self.trees()
+        for w in self.worlds:
+            w.nodes, w.clicks = {**{k: v for k, v in w.nodes.items() if k in possible}, **{k: self.kind(k) for k in sorted(sure) if k not in w.nodes}}, []
+        self.keep(self.worlds)
+        self.log["unsure"] = list(dict.fromkeys([*(self.log.get("unsure") or []), *(k for k in self.log.get("clicked") or [] if k in possible - sure)]))
+
+    def settle(self) -> None:
+        """What needed a look and is certain by now is taken over. And whatever else is shown has to be possible, or the app asks about it."""
+        sure, possible = self.trees()
+        for k in (unsure := self.log.get("unsure") or []):
+            if k in sure or k not in possible:
+                for w in self.worlds:
+                    w.nodes = {**w.nodes, k: w.nodes.get(k) or self.kind(k)} if k in sure else {x: v for x, v in w.nodes.items() if x != k}
+        open_ = possible - sure | set(self.log.get("taken") or ())
+        self.log["unsure"] = [k for k in unsure if k in open_]
+        if self.log["unsure"] or (asked := self.asked()) and asked["ask"]:
+            return
+        shown, taken = self.worlds[0].shown(self), set(self.log.get("taken") or ())
+        nearest = min((x for w in self.paths for x in (w.end, w.nodes)), key=lambda x: len((x.keys() ^ shown.keys()) - taken))
+        if (nearest.keys() ^ shown.keys()) - taken:  # a guess of an earlier sitting was wrong
+            self.worlds = [World({**{k: v for k, v in nearest.items() if k not in taken}, **{k: v for k, v in shown.items() if k in taken}})]
+            self.keep(self.worlds)
 
     def click(self, w: World, c: list) -> World | None:
         """If the click is not possible now, you have cancelled in between: back to the last moment of this sitting in which it is."""
@@ -332,7 +443,9 @@ class Follower:
         for key, sign, k, sitting in clicks:
             if self.log.get("sitting") != sitting:
                 self.end_of_sitting((self.log.get("until") or key)[:19])
-                self.log["sitting"] = sitting
+                self.close()
+                self.fewer(self.TREES)
+                self.log["sitting"], self.log["clicked"] = sitting, []
             self.log["until"] = max(key, self.log.get("until") or "")
             if k in self.K and self.K[k]["t"] not in ("start", "asc-start"):
                 self.take(sign, k)
@@ -340,13 +453,40 @@ class Follower:
 
     def take(self, sign: str, k: str) -> None:
         c = [sign, k, self.kind(k)]
+        first, paths = self.worlds[0], self.walk(self.paths, c)
+        several = self.step(first.states(self)[-1], *c) is None and self.ways(first, c) > 1
+        self.log["clicked"] = [*(self.log.get("clicked") or []), k]
+        if paths:
+            self.proved(c, paths)
+        elif sign == "-" or any(k in w.end for w in self.paths):  # it cannot be, so something was not as it is shown
+            for x in ("unsure", "taken"):
+                self.log[x] = list(dict.fromkeys([*(self.log.get(x) or []), k]))
         if sign == "+" and self.K[k]["t"] == "attribute" and any(x[:2] == ["-", k] for x in self.worlds[0].clicks):
             self.current["attributes"].pop(k, None)  # taken back and set again: that is how you change an attribute, and the log does not say to which
-        if possible := [x for w in self.worlds if (x := self.click(w, c))]:
+        # Perhaps only a point from an earlier sitting is not as it is shown, and in this one you have decided nothing yet
+        at_once = [w for w in paths if len(w.clicks) == len(self.log["clicked"])]
+        if (several or not any(self.click(w, c) for w in self.worlds)) and at_once:
+            w = min(at_once, key=lambda w: len(w.nodes.keys() ^ first.nodes.keys()))
+            self.worlds, several = [World(dict(w.nodes), list(w.clicks))], False
+            self.keep(self.worlds)
+        elif (possible := [x for w in self.worlds if (x := self.click(w, c))]):
             self.keep(possible)
+            if not paths:  # what counted as confirmed was wrong, so all of it is open again
+                sure, trees = self.trees()
+                self.paths = [World(dict(w.nodes), list(w.clicks)) for w in self.worlds]
+                for w in self.paths:
+                    w.end = w.states(self)[-1]
+                self.log["taken"] = list(dict.fromkeys([*(self.log.get("taken") or []), *sorted(trees - sure), k]))
+                self.log["unsure"] = list(dict.fromkeys([*(self.log.get("unsure") or []), k]))
+        elif paths:
+            several = True
         elif sign == "+" and any(w.nodes for w in self.worlds) and not any(k in w.states(self)[-1] for w in self.worlds) and k not in (self.log.get("lost") or []):
             self.log.setdefault("lost", []).append(k)
             return
+        if several:
+            self.look()
+        self.fewer(self.PATHS)
+        self.settle()
         for x in list(self.log.get("lost") or []):  # perhaps this was the missing link
             if sign == "+" and x in self.log["lost"] and any(self.fits(x, w.states(self)[-1]) for w in self.worlds):  # not one that has already come with another
                 self.log["lost"].remove(x)
@@ -365,10 +505,21 @@ class Follower:
         if not (r := self.asked()):
             return
         if r["id"] is None:
+            before = self.worlds[0]
+            self.close()
             self.keep([World(w.decided(self)[not confirmed], yes=w.yes, means=w.means) for w in self.worlds])
+            if not confirmed and r["ask"] and (new := [k for k in self.worlds[0].nodes if k not in before.nodes]):  # new points that came before what you took back: perhaps you have cancelled them as well
+                change = {"id": max([x["id"] for x in self.log.get("open") or []], default=0) + 1, "time": r["time"], "gone": [], "new": new, "ask": False}
+                self.log.setdefault("open", []).append(change)
+                self.keep([*self.worlds, *(World({k: v for k, v in w.nodes.items() if k not in new}, yes=[*w.yes, change["id"]], means=w.means) for w in self.worlds)])
         else:  # new points are shown already, points you take back are not
             yes = confirmed == next(x["ask"] for x in self.log["open"] if x["id"] == r["id"])
             self.keep([w for w in self.worlds if (r["id"] in w.yes) == yes] or self.worlds)
+        for k in (*r["gone"], *r["new"]):
+            there = {k in x for w in self.worlds for x in w.states(self)}
+            if len(there) == 1:  # with your answer it is certain, unless a later click was about the same point
+                self.paths = [w for w in self.paths if {k in w.nodes, k in w.end} == there] or self.paths
+        self.settle()
         self._store()
 
     def edited(self, nodes: dict, everything: bool = False) -> None:
@@ -379,6 +530,18 @@ class Follower:
         changed = set(shown) ^ set(nodes)
         kinds = {k: v for k, v in nodes.items() if shown.get(k) != v}  # the weapon set is not in the log: what you choose has to stay, also for the point you have just set
         asked = {k for r in (*(self.log.get("open") or []), *(m for w in self.worlds for m in w.means.values())) for k in (*r["gone"], *r["new"])} | {c[1] for w in self.worlds for c in w.clicks}
+        if everything:
+            self.paths = [World(dict(nodes))]
+            for x in ("unsure", "taken", "clicked"):
+                self.log.pop(x, None)
+        else:
+            for w in self.paths:
+                w.nodes = {**{k: v for k, v in w.nodes.items() if k not in changed}, **{k: v for k, v in nodes.items() if k in changed}}
+                w.clicks = [c for c in w.clicks if c[1] not in changed]
+            for x in ("unsure", "taken"):
+                self.log[x] = [k for k in self.log.get(x) or [] if k not in changed]
+        for w in self.paths:
+            w.end = w.states(self)[-1]
         if everything or changed & asked or len(self.worlds) == 1 and not asked:
             self.worlds = [World(dict(nodes))]
             self.log.pop("open", None)
@@ -388,6 +551,7 @@ class Follower:
                 w.clicks = [[sign, k, kinds.get(k, v)] for sign, k, v in w.clicks]
         self.current["nodes"] = dict(nodes)
         self.log["lost"] = [] if everything else [k for k in self.log.get("lost") or [] if k not in nodes]
+        self.log["unsure"] = [k for k in self.log.get("unsure") or [] if k in self.log.get("taken", []) or k in self.trees()[1] - self.trees()[0]]
         self._store()
 
     def question(self) -> dict | None:
