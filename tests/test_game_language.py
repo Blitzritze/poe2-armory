@@ -884,6 +884,36 @@ class Copying(unittest.TestCase):
             self.assertEqual((d.shown(english), d.shown("Sapphire Ring")), (name, "Saphirring"))
         self.assertEqual(gamedata._read(gl._file("de"), {})["magic"]["Exceptional Sapphire Ring"], "Außergewöhnlicher Saphirring")
 
+    def test_two_bases_with_one_name(self):
+        """In Portuguese two amulets differ only in their implicit modifier, and the app always took the first one. A runeforged base can have the name of the plain one."""
+        d = gl._CACHE["de"]
+        implicit = "{ Impliziter Modifikator }\n"
+        bases = {"Amulets": [["Twisted Amulet", 1, [], {}, ["-1 Prefix Modifier allowed"]], ["Distorted Amulet", 1, [], {}, ["-1 Suffix Modifier allowed"]]],
+                 "Rings": [["Old Ring", 1, [], {}, ["+(5-10) to Strength"]], ["Aged Ring", 1, [], {}, ["+(5-10) to Strength"]]],
+                 "Helmets": [["Holy Crown", 1, [], {"Armour": "50"}, []], ["Runemother's Crown", 1, [], {"Runic Ward": "80"}, []]]}
+        names = [["Verzerrtes Amulett", "Distorted Amulet"], ["Verzerrtes Amulett", "Twisted Amulet"], ["Alter Ring", "Old Ring"], ["Alter Ring", "Aged Ring"],
+                 ["Heilige Krone", "Holy Crown"], ["Heilige Krone", "Runeforged Holy Crown"], ["Krone", "Runemother's Crown"], ["Krone", "Runemastered Holy Crown"]]
+        for local, english in names:
+            d.names.setdefault(local.casefold(), []).append((english, "ITEM", ""))
+        for x in (["# Präfix-Modifikator erlaubt", "# Prefix Modifier allowed"], ["# Suffix-Modifikator erlaubt", "# Suffix Modifier allowed"], ["+# zu Stärke", "+# to Strength"], ["+# zu maximalem Runenschutz", "+# to maximum Runic Ward"]):
+            d.to_english._add(*x, None)
+        d.labels["runenschutz"] = "Runic Ward"
+        real, gamedata.data = gamedata.data, lambda: {"bases": bases, "pages": {}}
+        try:
+            for cl, name, more, expected, either in (
+                    ("Amulette", "Verzerrtes Amulett", implicit + "-1 Präfix-Modifikator erlaubt", "Twisted Amulet", None), ("Amulette", "Verzerrtes Amulett", implicit + "-1 Suffix-Modifikator erlaubt", "Distorted Amulet", None),
+                    ("Amulette", "Verzerrtes Amulett", "-1 Präfix-Modifikator erlaubt (implicit)", "Twisted Amulet", None), ("Amulette", "Verzerrtes Amulett", "Nicht identifiziert", "Distorted Amulet", ["Distorted Amulet", "Twisted Amulet"]),
+                    ("Ringe", "Alter Ring", implicit + "+7 zu Stärke", "Old Ring", ["Old Ring", "Aged Ring"]),
+                    ("Helme", "Heilige Krone", "Rüstung: 50", "Holy Crown", None), ("Helme", "Heilige Krone", "Rüstung: 50\nRunenschutz: 30", "Runeforged Holy Crown", None),
+                    ("Helme", "Krone", "Runenschutz: 80", "Runemother's Crown", None), ("Helme", "Krone", "Rüstung: 50\nRunenschutz: 30", "Runemastered Holy Crown", None)):
+                d.classes.update({"amulette": "Amulets", "ringe": "Rings", "helme": "Helmets"})
+                found = gl.english(f"Gegenstandsklasse: {cl}\nSeltenheit: Normal\n{name}\n--------\n{more}\n--------\nGegenstandsstufe: 40", d)
+                self.assertEqual((found["name"], found.get("either")), (expected, either), more)
+            server.take_foreign("de", f"Gegenstandsklasse: Ringe\nSeltenheit: Normal\nAlter Ring\n--------\nGegenstandsstufe: 40\n--------\n{implicit}+7 zu Stärke")
+            self.assertEqual(server.STATUS["note"]["text"], "One name in your game stands for: Old Ring, Aged Ring. The app cannot tell which one this is and took the first.")
+        finally:
+            gamedata.data = real
+
     def test_stored_in_english_shown_in_german(self):
         real, gamedata.areas = gamedata.areas, lambda load=False, source=None: {"G3_town": "Ziggurat Encampment"}
         try:

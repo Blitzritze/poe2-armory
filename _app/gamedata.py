@@ -624,12 +624,26 @@ def _defence(values: dict) -> float:
     return sum(float(m.group()) for k in ("Armour", "Evasion Rating", "Energy Shield") if (m := _NUMBER.search(str(values.get(k, "")))))
 
 
-def base_of(item: dict, bases: list) -> list:
-    """Which of these bases the item has. A few have the same name, for example the Studded Boots from level 28 and from level 54, and in other languages of the game there are more.
-    The level does not decide, a modifier can raise it. The defence or the damage of the base does."""
-    has = poeitem.base_values(item)
+def plain_base(name: str) -> str:
+    """“Runeforged Grim Gloves” → “Grim Gloves”: the same base, with Runic Ward as well."""
+    return re.sub(r"^(?:Runeforged|Runemastered) ", "", name)
+
+
+def fitting_bases(item: dict, bases: list) -> list:
+    """Those of these bases that the item can have, only one if its text decides. A few have the same name, for example the Studded Boots from level 28 and from level 54, and in other
+    languages of the game there are more. The level does not decide, a modifier can raise it. The implicit modifier does, then the defence or the damage of the base."""
+    has, pattern = poeitem.base_values(item), lambda z: poeitem.mod_template(poeitem.clean(z).split(" — ")[0])[0].casefold()
     own = lambda b, k: [float(x) for x in _NUMBER.findall(str(b[3].get(k, "")))] or [0, 0]  # noqa: E731
-    return min(bases, key=lambda b: sum(abs(x - y) for k in has for x, y in zip(has[k], own(b, k))))
+    lines = [z for m in item["mods"] if m["kind"] == "implicit" for z in m["lines"]] or [z for z in item["other"] if z.endswith("(implicit)")]
+    mine = {pattern(z) for z in lines}
+    other = lambda b: len(mine ^ {pattern(re.sub(r"\(([\d.]+)[-–—][\d.]+\)", r"\1", x)) for z in b[4] if not z.startswith("Grants Skill") and "[" not in z for x in z.split(" / ")})  # noqa: E731
+    lacks = lambda b: sum(own(b, k)[0] for k in ("Armour", "Evasion Rating", "Energy Shield") if k not in has) if has or "Runic Ward" in dict(item["properties"]) else 0  # noqa: E731
+    far = [(other(b), round(sum(abs(x - y) for k in has for x, y in zip(has[k], own(b, k))) + lacks(b), 3)) for b in bases]
+    return [b for b, f in zip(bases, far) if f == min(far)]
+
+
+def base_of(item: dict, bases: list) -> list:
+    return fitting_bases(item, bases)[0]
 
 
 def better_base(item: dict | None, level: int) -> dict | None:

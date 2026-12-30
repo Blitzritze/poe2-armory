@@ -787,10 +787,11 @@ class Dictionary:
             found = [n for n in found if n in of] or found
             level = int(m[1]) if (m := re.search(r"Level (\d+)", needs)) else 1
             bases = {b[0]: (b[1], set(b[2]), page) for page, rows in (gamedata.data().get("bases") or {}).items() for b in rows}
-            found = [n for n in found if n in bases and bases[n][2] == cl.replace(" ", "_")] or found
-            found = [n for n in found if n in bases and bases[n][1] == {a.lower() for a in re.findall(r"Str|Dex|Int", needs)}] or found
-            found = [n for n in found if n in bases and bases[n][0] <= level] or found
-            found.sort(key=lambda n: n not in bases or bases[n][0] != level)
+            base = lambda n: bases.get(gamedata.plain_base(n)) or (0, None, "")  # noqa: E731
+            found = [n for n in found if base(n)[2] == cl.replace(" ", "_")] or [n for n in found if any(x[0] == n and CLASS_OF_KIND.get(x[2]) == cl for x in hits)] or found
+            found = [n for n in found if base(n)[1] == {a.lower() for a in re.findall(r"Str|Dex|Int", needs)}] or found
+            found = [n for n in found if base(n)[2] and base(n)[0] <= level] or found
+            found.sort(key=lambda n: base(n)[0] != level)
         return found
 
     def without_quality(self, text: str) -> tuple[str, str]:
@@ -1003,7 +1004,8 @@ def _mark(original: str, text: str) -> str:
 # --- Whole items ---------------------------------------------------------------------------------
 
 def english(text: str, d: Dictionary, gem_page=gem_lines, sure: str = "") -> dict:
-    """The English form of a copied item: {"text", "name", "unknown": [lines that are not in the dictionary]}. sure: which of the bases with this name it is."""
+    """The English form of a copied item: {"text", "name", "unknown": [lines that are not in the dictionary], "either": [several things with this name, if nothing decides]}.
+    sure: which of the bases with this name it is."""
     w, e, unknown, sections = d.words, d.words_en, [], [[]]
     for z in text.lstrip("\ufeff").replace("\r\n", "\n").strip().split("\n"):
         if z.strip() == poeitem.SEP:
@@ -1104,9 +1106,16 @@ def english(text: str, d: Dictionary, gem_page=gem_lines, sure: str = "") -> dic
     item = poeitem.parse(result) or {}
     if item and not sure and len(possible) > 1:
         bases = {b[0]: b for b in (gamedata.data().get("bases") or {}).get((class_ or "").replace(" ", "_")) or []}
-        same = [bases[n] for n in possible if n in bases]
-        if same and (real := gamedata.base_of(item, same)[0]) != base:
-            return english(text, d, gem_page, real)
+        same = {n: bases[gamedata.plain_base(n)] for n in possible if gamedata.plain_base(n) in bases}
+        ward, added = "Runic Ward" in dict(item["properties"]), any("Runic Ward" in z for z in poeitem.counted(item) + item["runes"] + item["other"])
+        if not ward or not added:  # every runeforged base has some, on another one it comes from a modifier
+            same = {n: b for n, b in same.items() if (n != b[0] or "Runic Ward" in b[3]) == ward} or same
+        fits = gamedata.fitting_bases(item, list(same.values())) if same else []
+        either = [n for n, b in same.items() if b in fits] or possible
+        found = [english(text, d, gem_page, n) for n in either]
+        least = min(len(f["unknown"]) for f in found)  # the lines of the other gem are not known
+        either = [n for n, f in zip(either, found) if len(f["unknown"]) == least]
+        return {**next(f for f in found if len(f["unknown"]) == least), **({"either": either} if len(either) > 1 else {})}
     return {"text": result, "name": item.get("name") or "?", "unknown": list(dict.fromkeys(unknown))}
 
 

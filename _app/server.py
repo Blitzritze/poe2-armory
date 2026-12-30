@@ -2506,6 +2506,9 @@ def take_foreign(code: str, text: str, copied: dict | None = None) -> None:
     if found["unknown"]:
         translation.report(f"{item['name']}: not in the dictionary: {' | '.join(found['unknown'])[:300]}")
         set_notification("language", item["name"], f"Lines the app does not know yet: {len(found['unknown'])}. They are marked on the card and missing from the comparison.")
+    elif found.get("either"):
+        translation.report(f"{item['name']}: one name for {' | '.join(found['either'])}")
+        set_notification("language", item["name"], f"One name in your game stands for: {', '.join(found['either'])}. The app cannot tell which one this is and took the first.")
 
 
 def foreign_loop() -> None:
