@@ -1924,6 +1924,8 @@
     "The request is too long for this model. ({0})": "İstek bu model için çok uzun. ({0})",
     "{0} is having an outage right now. ({1})": "{0} şu anda hizmet veremiyor. ({1})",
     "{0} reports error {1}: {2}": "{0} hata bildirdi ({1}): {2}",
+    "{0} reports error {1} and gives no reason.": "{0} {1} hatasını bildiriyor ama nedenini söylemiyor.",
+    "{0} does not understand the request and gives no reason. ({1})": "{0} isteği anlamıyor ve nedenini söylemiyor. ({1})",
     "{0} did not answer in time.": "{0} zamanında yanıt vermedi.",
     "Ollama is not running. Click “Start Ollama” in the AI settings.": "Ollama çalışmıyor. Yapay zekâ ayarlarında “Ollama’yı başlat”a tıkla.",
     "{0} is not reachable ({1}). Is the server running?": "Bağlantı kurulamadı: {0} ({1}). Sunucu çalışıyor mu?",

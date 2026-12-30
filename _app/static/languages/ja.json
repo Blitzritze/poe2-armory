@@ -1923,6 +1923,8 @@
     "The request is too long for this model. ({0})": "このモデルにはリクエストが長すぎます。（{0}）",
     "{0} is having an outage right now. ({1})": "{0}で現在障害が起きています。（{1}）",
     "{0} reports error {1}: {2}": "{0}からのエラー{1}：{2}",
+    "{0} reports error {1} and gives no reason.": "{0}からエラー{1}が返されましたが、理由は示されていません。",
+    "{0} does not understand the request and gives no reason. ({1})": "{0}がリクエストを理解できず、理由も示していません。（{1}）",
     "{0} did not answer in time.": "{0}から時間内に応答がありませんでした。",
     "Ollama is not running. Click “Start Ollama” in the AI settings.": "Ollamaが動いていません。AI設定で「Ollamaを起動」を押してください。",
     "{0} is not reachable ({1}). Is the server running?": "{0}に接続できません（{1}）。サーバーは動いていますか？",

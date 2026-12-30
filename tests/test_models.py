@@ -238,7 +238,19 @@ class WithoutAnAnswer(Case):
             self.assertEqual(self.message(own, *case), "Own server (e.g. LM Studio) did not send a valid answer.", case)
             self.assertEqual(self.message(ollama, *case), "Ollama did not send a valid answer.", case)
         for ask in (own, ollama, lambda: ai.models("own"), lambda: ai.models("ollama")):
-            self.assertRegex(self.message(ask, b'{"error": "x', code=400), "^(Own server .*reports error 400: |Ollama: 400|Ollama .*reports error 400: )$")
+            self.assertRegex(self.message(ask, b'{"error": "x', code=400), r"^(Own server|Ollama) \(.*\) does not understand the request and gives no reason. \(400\)$")
+
+    def test_an_error_without_a_reason(self):
+        """It said “… reports error 400: ” with nothing behind it."""
+        for code, words in ((400, "does not understand the request and gives no reason. (400)"), (401, "rejects the API key or it has no permission. (401)"), (403, "rejects the API key or it has no permission. (403)"),
+                            (404, "does not know this model"), (408, "did not answer in time."), (413, "The request is too long for this model. (413)"), (429, "is throttling (too many requests)"),
+                            (500, "is having an outage right now. (500)"), (503, "is having an outage right now. (503)"), (418, "reports error 418 and gives no reason.")):
+            for body in (b"", b"{}", b" \n", b'{"error": {"message": ""}}', b'{"error": null}', b"<html></html>"):
+                e = urllib.error.HTTPError("x", code, "Oops", {}, io.BytesIO(body))
+                said = ai._explain("own", code, ai._error_text(e))
+                self.assertIn(words, said, (code, body))
+                self.assertNotRegex(said, r":\s*$|\(\)")
+        self.assertEqual(ai._explain("own", 400, "bad tool"), "Own server (e.g. LM Studio) reports error 400: bad tool")
 
     def test_an_answer_of_another_service(self):
         """It is JSON, but has another shape"""

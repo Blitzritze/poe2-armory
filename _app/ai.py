@@ -347,7 +347,7 @@ def _error_text(e: urllib.error.HTTPError, key: str = "") -> str:
         j = json.loads(t)
         j = j[0] if isinstance(j, list) and j else j
         f = j.get("error") or j.get("detail") or j.get("message") or ""
-        f = f.get("message") or f if isinstance(f, dict) else f
+        f = f.get("message", f) or "" if isinstance(f, dict) else f
         t = f if isinstance(f, str) else json.dumps(f)
     except (json.JSONDecodeError, AttributeError):
         t = re.sub(r"<[^>]+>", " ", t)
@@ -370,7 +370,13 @@ def _explain(a: str, code: int, text: str) -> str:
         return f"The request is too long for this model. ({text or code})"
     if code >= 500:
         return f"{name} is having an outage right now. ({text or code})"
-    return f"{name} reports error {code}: {text}"
+    if text:
+        return f"{name} reports error {code}: {text}"
+    if code == 408:
+        return f"{name} did not answer in time."
+    if code == 400:
+        return f"{name} does not understand the request and gives no reason. ({code})"
+    return f"{name} reports error {code} and gives no reason."
 
 
 def _not_reachable(a: str, e: Exception) -> AiError:
@@ -527,7 +533,7 @@ def _ollama(prompt: str, system: str, image: Path | None, timeout: int, json_ans
         j = _json(ollama_url() + "/api/chat", body, timeout=max(timeout, 900))
     except urllib.error.HTTPError as e:
         text = _error_text(e)
-        raise AiError(f"Ollama does not know “{m}”. Please download it in the AI settings." if e.code == 404 else f"Ollama: {text or e.code}") from None
+        raise AiError(f"Ollama does not know “{m}”. Please download it in the AI settings." if e.code == 404 else f"Ollama: {text}" if text else _explain("ollama", e.code, "")) from None
     except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
         raise _not_reachable("ollama", e) from None
     except json.JSONDecodeError:

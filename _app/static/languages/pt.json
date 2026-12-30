@@ -1924,6 +1924,8 @@
     "The request is too long for this model. ({0})": "O pedido é longo demais para este modelo. ({0})",
     "{0} is having an outage right now. ({1})": "{0} está fora do ar no momento. ({1})",
     "{0} reports error {1}: {2}": "{0} informa o erro {1}: {2}",
+    "{0} reports error {1} and gives no reason.": "{0} informa o erro {1} sem dar um motivo.",
+    "{0} does not understand the request and gives no reason. ({1})": "{0} não entende o pedido e não dá um motivo. ({1})",
     "{0} did not answer in time.": "{0} não respondeu a tempo.",
     "Ollama is not running. Click “Start Ollama” in the AI settings.": "O Ollama não está rodando. Clique em “Iniciar Ollama” nas configurações da IA.",
     "{0} is not reachable ({1}). Is the server running?": "Não foi possível conectar a {0} ({1}). O servidor está rodando?",

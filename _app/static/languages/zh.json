@@ -1923,6 +1923,8 @@
     "The request is too long for this model. ({0})": "對這個模型來說，請求太長了。（{0}）",
     "{0} is having an outage right now. ({1})": "{0} 目前服務中斷。（{1}）",
     "{0} reports error {1}: {2}": "{0} 回報錯誤 {1}：{2}",
+    "{0} reports error {1} and gives no reason.": "{0} 回報錯誤 {1}，但沒有說明原因。",
+    "{0} does not understand the request and gives no reason. ({1})": "{0} 無法理解這個請求，也沒有說明原因。（{1}）",
     "{0} did not answer in time.": "{0} 沒有及時回應。",
     "Ollama is not running. Click “Start Ollama” in the AI settings.": "Ollama 沒有在執行。請在 AI 設定中按「啟動 Ollama」。",
     "{0} is not reachable ({1}). Is the server running?": "無法連線到 {0}（{1}）。伺服器有在執行嗎？",

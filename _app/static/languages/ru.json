@@ -1924,6 +1924,8 @@
     "The request is too long for this model. ({0})": "Запрос слишком длинный для этой модели. ({0})",
     "{0} is having an outage right now. ({1})": "{0}: сейчас сбой в работе. ({1})",
     "{0} reports error {1}: {2}": "{0} сообщает об ошибке {1}: {2}",
+    "{0} reports error {1} and gives no reason.": "{0} сообщает об ошибке {1} и не называет причину.",
+    "{0} does not understand the request and gives no reason. ({1})": "{0} не понимает запрос и не называет причину. ({1})",
     "{0} did not answer in time.": "{0}: ответ не пришёл вовремя.",
     "Ollama is not running. Click “Start Ollama” in the AI settings.": "Ollama не запущена. Нажми «Запустить Ollama» в настройках ИИ.",
     "{0} is not reachable ({1}). Is the server running?": "Нет связи с {0} ({1}). Сервер запущен?",

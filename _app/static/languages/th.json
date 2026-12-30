@@ -1923,6 +1923,8 @@
     "The request is too long for this model. ({0})": "คำขอยาวเกินไปสำหรับโมเดลนี้ ({0})",
     "{0} is having an outage right now. ({1})": "{0} ขัดข้องอยู่ในตอนนี้ ({1})",
     "{0} reports error {1}: {2}": "{0} แจ้งข้อผิดพลาด {1}: {2}",
+    "{0} reports error {1} and gives no reason.": "{0} แจ้งข้อผิดพลาด {1} โดยไม่บอกเหตุผล",
+    "{0} does not understand the request and gives no reason. ({1})": "{0} ไม่เข้าใจคำขอและไม่บอกเหตุผล ({1})",
     "{0} did not answer in time.": "{0} ไม่ตอบทันเวลา",
     "Ollama is not running. Click “Start Ollama” in the AI settings.": "Ollama ไม่ได้ทำงาน คลิก “เริ่ม Ollama” ในการตั้งค่า AI",
     "{0} is not reachable ({1}). Is the server running?": "เชื่อมต่อ {0} ไม่ได้ ({1}) เซิร์ฟเวอร์ทำงานอยู่ไหม?",
