@@ -8,9 +8,11 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import types
 import unittest
 import urllib.error
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from pathlib import Path
 from unittest import mock
@@ -833,6 +835,35 @@ class PassiveTree(unittest.TestCase):
         finally:
             shutil.rmtree(gamedata.DIR, ignore_errors=True)
             gamedata.DIR = old
+
+
+class FirstAnswers(unittest.TestCase):
+    """The page asks for several things at once. Each of them read the texts of the game on its own, which took two seconds and the memory of all of them."""
+    def setUp(self):
+        for p in (mock.patch.dict(gl._CACHE, clear=True), mock.patch.object(gamedata, "_read", lambda p, default: json.loads(json.dumps({"format": gl.FORMAT, "gem_reader": gl.GEM_READER, **DATA["dictionary"]})))):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def test_only_once(self):
+        made, real = [], gl.Dictionary
+
+        def slowly(d):
+            made.append(1)
+            time.sleep(.05)
+            return real(d)
+        with mock.patch.object(gl, "Dictionary", slowly), ThreadPoolExecutor(6) as pool:
+            got = list(pool.map(lambda _: gl.stored("de"), range(6)))
+        self.assertEqual((len(made), len({id(d) for d in got}), got[0] is gl._CACHE["de"]), (1, 1, True))
+
+    def test_loaded_meanwhile(self):
+        """What has just come from the internet is newer than the file that is being read."""
+        real, new = gl.Dictionary, object()
+
+        def slowly(d):
+            gl._CACHE["de"] = new
+            return real(d)
+        with mock.patch.object(gl, "Dictionary", slowly):
+            self.assertIs(gl.stored("de"), new)
 
 
 class NewLists(unittest.TestCase):

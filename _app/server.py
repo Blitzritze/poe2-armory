@@ -8392,6 +8392,7 @@ def main():
     if watch:
         read_game_settings()
     language()  # before the first profile: it is created in this language
+    threading.Thread(target=dictionary, daemon=True).start()  # so that the first answer does not wait for it
     C = Paths(characters.set_up(BASE, args.folder, damaged))
     global GAME_LOG
     GAME_LOG = Path(args.game_log) if args.game_log else find_game_log()

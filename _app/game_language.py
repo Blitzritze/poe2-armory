@@ -75,6 +75,7 @@ STATES = (("FRACTURED_MODIFIER", "Fractured"), ("DESECRATED_MODIFIER", "Desecrat
 FLAGS = ("CORRUPTED", "MIRRORED", "FRACTURED_ITEM", "SANCTIFIED", "UNMODIFIABLE", "DOUBLE_CORRUPTED", "SECTION_SYNTHESISED")
 
 _LOCK, _TREE_LOCK, _TREE_LOADING = threading.Lock(), threading.Lock(), threading.Lock()
+_READING = threading.RLock()  # the page asks for several things at once: the first one reads the file, the others wait
 _CACHE: dict[str, "Dictionary"] = {}
 _NUM = r"\d+(?:[.,]\d+)*"
 _RANGE = rf"\([+-]?{_NUM}-[+-]?{_NUM}\)"
@@ -466,12 +467,15 @@ def stored(code: str | None) -> "Dictionary | None":
     if code not in LANGUAGES:
         return None
     if code not in _CACHE:
-        d = gamedata._read(_file(code), {})
-        if d.get("format") != FORMAT:
-            return None
-        if d.get("gem_reader", 0) < GEM_READER:  # in use until they are loaded again
-            d.update(gem_reader=GEM_READER, gems_old=list(d.get("gems") or {}))
-        _CACHE[code] = Dictionary(d)
+        with _READING:
+            if code in _CACHE:
+                return _CACHE[code]
+            d = gamedata._read(_file(code), {})
+            if d.get("format") != FORMAT:
+                return None
+            if d.get("gem_reader", 0) < GEM_READER:  # in use until they are loaded again
+                d.update(gem_reader=GEM_READER, gems_old=list(d.get("gems") or {}))
+            _CACHE.setdefault(code, Dictionary(d))  # the ones that load() has put there in the meantime are newer
     return _CACHE[code]
 
 
