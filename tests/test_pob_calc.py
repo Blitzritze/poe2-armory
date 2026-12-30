@@ -1062,7 +1062,7 @@ class WithApp(unittest.TestCase):
         for p in (mock.patch.dict(server.POB_NEWEST, {"version": "", "failed": False, "looking": False}), mock.patch.object(pob_calc, "newest", lambda: "0.27.0"),
                   mock.patch.object(server, "C", server.Paths(self.dir / "A")), mock.patch.object(server.ai, "settings_file", lambda: self.dir / "settings.json"), mock.patch.object(pob_calc, "Process", self.process),
                   mock.patch.object(pob_calc, "find", lambda chosen="": self.found), mock.patch.object(pob_calc, "unfinished", lambda folder: self.new), mock.patch.object(pob_calc, "version", lambda f: "0.27.0"), mock.patch.object(pob_calc, "IDLE_S", .2),
-                  mock.patch.object(server.tree, "DIR", self.dir / "tree"), mock.patch.object(server.tree, "compact", lambda: tree), mock.patch.dict(server.STATUS),
+                  mock.patch.object(server.tree, "DIR", self.dir / "tree"), mock.patch.object(server.tree, "compact", lambda load=True: tree), mock.patch.dict(server.STATUS),
                   mock.patch.object(server.tree, "find_class", lambda text: ({"name": "Druid"}, {"id": "Druid1", "name": "Oracle"})), mock.patch.object(pob_calc, "missing_parts", lambda c, a: []),
                   mock.patch.object(pob_calc, "item_problems", lambda text, there: [])):
             p.start()

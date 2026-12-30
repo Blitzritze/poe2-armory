@@ -2934,7 +2934,7 @@ def take_item(item: dict, text: str) -> None:
         else:
             vendor = new_drop(text)
             try:
-                if gamedata.remember_conflict(item) and (d := dictionary()):  # what these modifiers are called in the game, for the report in the settings
+                if gamedata.remember_conflict(item) and (d := dictionary()) and not OFFLINE:  # what these modifiers are called in the game, for the report in the settings
                     threading.Thread(target=game_language.load_type, args=(d, gamedata.page_for(item)), kwargs={"names": True}, daemon=True).start()
             except (OSError, KeyError, ValueError) as e:  # must never get in the way of saving the item
                 translation.report(f"Check against the game data skipped: {e}")
@@ -3271,7 +3271,7 @@ def load_game_data(reason: str) -> None:
             images.load_catalog()
         own = gamedata.affected(b["changes"], own_items())
         gamedata.set_status(affected=own if b["changes"] else gamedata.status().get("affected", []))
-        if d := dictionary():  # what these modifiers are called in the game
+        if (d := dictionary()) and not OFFLINE:  # what these modifiers are called in the game
             for page in dict.fromkeys(x["page"] for x in [*own, *(before.get("conflicts") or [])]):
                 game_language.load_type(d, page, names=True)
         if own:
