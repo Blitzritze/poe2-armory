@@ -167,25 +167,25 @@ Keep this table up to date and push it with every group. State: open, done, gone
 |---|---|---|---|
 | Baseline | done | | 0.28.1, 9,134 values, the same as in windows.json |
 | **A** | | | Tests, numbers, push: |
-| 11. Level of a build out of its name | done | | |
-| 13. A shield both sets use | done | | |
-| 14. Importing a code can lower the level | done | | For another class the level of the code counts, if you tick it |
-| 19. “Equip” archives a weapon of set 2 | done | | |
-| 20. Overwrite gear | done | | |
-| 22. Way of the Stonefist | done | | In the game: copy worn gloves with the passive, their base should be “Fists of Stone” |
-| 23. Item copied while its language loads | done | | In the game: a game in another language, copy an item right after the first start and switch the character |
-| 25. Answer without a verdict | done | | |
-| 29. Lost clicks in crafting | done | | Also for the loot, Kept, “What to look for” and the notables nearby |
-| 32. Rune with two lines | done | | |
-| 35. Empty first weapon set | done | | |
-| 36. Passives to give up | done | | |
-| 40. Another tier of a support | done | | |
-| 43. “What next?” and ascendancy points | done | | |
-| 46. Editor of the tree | done | | |
-| 47. Many changes without closing the tree | done | | a plan that was cancelled looks in the log like one that was not: such points are shown as before and named |
-| 48. Ascendancy out of the name of a build | done | | |
-| 52. Quest instead of boss in a guide | done | | a second entry from earlier goes, its tick and reward stay |
-| 62. Full disk loses an answer | done | | the five checks show it in place; lists, search strings, the patch status and the build in a window with “Copy” |
+| 11. Level of a build out of its name | done | 1f59392 | |
+| 13. A shield both sets use | done | dc817a4 | |
+| 14. Importing a code can lower the level | done | 6ecf594 | For another class the level of the code counts, if you tick it |
+| 19. “Equip” archives a weapon of set 2 | done | 56e3d6a | |
+| 20. Overwrite gear | done | 8268cf2 | |
+| 22. Way of the Stonefist | done | 4f29287 | In the game: copy worn gloves with the passive, their base should be “Fists of Stone” |
+| 23. Item copied while its language loads | done | 7816dc3 | In the game: a game in another language, copy an item right after the first start and switch the character |
+| 25. Answer without a verdict | done | 76b0698 | |
+| 29. Lost clicks in crafting | done | 4d98fa0 | Also for the loot, Kept, “What to look for” and the notables nearby |
+| 32. Rune with two lines | done | 3d6bf88 | |
+| 35. Empty first weapon set | done | a418030 | |
+| 36. Passives to give up | done | a335439 | |
+| 40. Another tier of a support | done | 84f1a53 | |
+| 43. “What next?” and ascendancy points | done | 63184a8 | |
+| 46. Editor of the tree | done | be36e8f | |
+| 47. Many changes without closing the tree | done | 5e2b232 | a plan that was cancelled looks in the log like one that was not: such points are shown as before and named |
+| 48. Ascendancy out of the name of a build | done | c289e13 | |
+| 52. Quest instead of boss in a guide | done | 05758b7 | a second entry from earlier goes, its tick and reward stay |
+| 62. Full disk loses an answer | done | a88f3e5 | the five checks show it in place; lists, search strings, the patch status and the build in a window with “Copy” |
 | **B** | | | Tests, numbers, push: |
 | 21. Block chance, reload time | open | | |
 | 27. Unknown modifiers | open | | |

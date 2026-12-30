@@ -162,6 +162,18 @@ class Answer(WithApp):
             self.assertEqual(set(s["first"]), {"", "survive", "Entangle"})
             self.assertFalse(any(s["rows"][f["row"]]["taken"] for f in s["first"].values() if f))
 
+    def test_gloves_with_way_of_the_stonefist(self):
+        """Their modifiers are changed while you wear them, so nothing that is made for gloves can be compared with them. The page says why they are missing."""
+        text = "Item Class: Gloves\nRarity: Rare\nTest Fist\nStocky Mitts\n--------\nItem Level: 80"
+        known, mod = {"problems": [], "stats": {}, "sets": {}, "stats_of": {}}, {"kind": "prefix", "name": "Teal", "groups": ["Mana"], "text": "+(20-29) to maximum Mana", "level": 1}
+        for passives, asks, left_out in ((set(), True, None), ({"Way of the Stonefist"}, False, poeitem.CHANGED_GLOVES)):
+            asked = []
+            with mock.patch.object(server, "pob_more", lambda: ("asked", known, {"pob": {}, "pending": 0})), mock.patch.object(server, "pob_choices", lambda *_: []), \
+                    mock.patch.object(server, "read_gear", lambda: ({"gloves": poeitem.parse(text)}, {"gloves": text})), mock.patch.object(wanted, "possible", lambda item, level: [mod]), \
+                    mock.patch.object(gamedata, "data", lambda: {"pages": {"Gloves": {}}}), mock.patch.object(poeitem, "allocated", lambda: passives), mock.patch.object(server.CALCULATOR, "more", lambda *a: asked.append(a)):
+                r = server.pob_wanted()
+            self.assertEqual((bool(asked), r.get("left_out")), (asks, left_out))
+
     def test_what_the_item_adds_to_its_runes_belongs_to_its_modifiers(self):
         """“60% increased effect of Socketed Augment Items” makes 14% of a rune 22%. The bare item has the 14% again."""
         text = "\n".join(["Item Class: Boots", "Rarity: Rare", "Test Stride", "Rough Greaves", "--------", "Sockets: S S", "--------", "+22% to Cold Resistance (rune)", "--------",
