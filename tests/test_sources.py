@@ -139,6 +139,22 @@ class Lists(Folder):
     SPLIT = {"Idol": ["Fox Idol"], "Rune": RUNES[::-1], "SoulCore": ["Soul Core of Tacati"], "UniqueRune": ["Carved Cunning"], "AbyssalEye": ["Amanamu's Gaze"]}
     ONE = {"socketable": [*RUNES, "Fox Idol", "Soul Core of Tacati", "Carved Cunning", "Amanamu's Gaze"]}
 
+    def test_what_a_patch_changes_beside_the_normal_modifiers(self):
+        page = {"normal": [["Hale", 1, 1, ["Life"], "+12 to maximum Life"]], "desecrated": [["of Kurgal", 2, 65, ["Area"], "(5-9)% increased Area of Effect"], ["of Kurgal", 2, 65, ["Time"], "(5-9)% increased Duration"]],
+                "corrupted": [["CorruptionLifeLeech1", 5, 1, ["Leech"], "Leech 3% of Physical Attack Damage as Life"]], "upgraded": [["CorruptionUpgradeLifeLeech1", 3, 1, ["Leech"], "Leech 7% of Physical Attack Damage as Life"]],
+                "bloodmark": [["Komaki", 2, 65, ["Skill"], "Curses have (9-15)% reduced Duration"]]}
+        after = {**page, "desecrated": [page["desecrated"][0], ["of Kurgal", 2, 65, ["Time"], "(3-4)% increased Duration"]], "corrupted": [["CorruptionLifeLeech1", 5, 1, ["Leech"], "Leech 2% of Physical Attack Damage as Life"]],
+                 "upgraded": [], "bloodmark": [["Komaki", 2, 65, ["Skill"], "Curses have (9-12)% reduced Duration"]], "soul": [["Medved's", 1, 65, ["Life"], "(1-15)% increased maximum Life"]]}
+        changes = gamedata.compare_data({"Rings": page, "Belts": page}, {"Rings": after, "Belts": after})
+        self.assertEqual([(c["name"], c["kind"], c["pages"]) for c in changes],
+                         [("of Kurgal", "changed", ["Belts", "Rings"]), ("Corrupted", "changed", ["Belts", "Rings"]), ("Orb of Sacrifice", "removed", ["Belts", "Rings"]), ("Bloodvial of Komaki", "changed", ["Belts", "Rings"])],
+                         "the list that this version reads for the first time is not new in the game")
+        item = lambda *mods: poeitem.parse("Item Class: Rings\nRarity: Rare\nDoom Loop\nIron Ring\n--------\nItem Level: 70\n--------\n" + "\n".join(mods))  # noqa: E731
+        area, time_ = ('{ Desecrated Suffix Modifier "of Kurgal" (Tier: 1) }\n' + z for z in ("6(5-9)% increased Area of Effect", "6(5-9)% increased Duration"))
+        with mock.patch.object(gamedata, "data", lambda: {"pages": {"Rings": after}}):
+            own = gamedata.affected(changes, [("a", item(area)), ("b", item(time_)), ("c", item("Leech 3% of Physical Attack Damage as Life (enchant)\n--------\n" + area, "--------\nCorrupted")), ("d", item('{ Suffix Modifier "of Blood" }\nCurses have 12(9-15)% reduced Duration'))])
+        self.assertEqual([(x["place"], x["mod"]) for x in own], [("b", "of Kurgal"), ("c", "Corrupted"), ("d", "Bloodvial of Komaki")])
+
     def test_the_runes_in_their_new_lists(self):
         """Since 22 December 2026 poe2db has a list for every kind of rune, with the same content."""
         self.assertTrue(self.load(self.ONE)["first_time"])

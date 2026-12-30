@@ -976,12 +976,18 @@ def _runes(page: dict) -> dict[str, str]:
     return {n: "; ".join(sorted(t)) for n, t in out.items()}
 
 
+# Modifiers of a corruption have no name in the game, only an internal one, and those of a Bloodvial are only known by whose it is
+_NAMED = {"corrupted": "Corrupted", "upgraded": "Orb of Sacrifice", "bloodmark": "Bloodvial of {}"}
+
+
 def compare_data(old: dict, new: dict) -> list[dict]:
     """Changes between two versions, the same change on several item types is combined."""
     collection: dict = {}
     missing = _no_runes(old)  # otherwise every rune would be new
     for page in sorted(set(old) & set(new)):
-        for part in ("normal", "essence", "perfect"):
+        for part in ("normal", "essence", "perfect", "desecrated", "otherworldly", "corrupted", "upgraded", "bloodmark", *OPENED):
+            if part not in old[page] or part not in new[page]:  # an older version of the app has not read it yet, so it is not new in the game
+                continue
             a, b = {}, {}
             for target, source in ((a, old[page]), (b, new[page])):
                 for *e, text in source.get(part, []):
@@ -991,7 +997,9 @@ def compare_data(old: dict, new: dict) -> list[dict]:
                 va, vb = sorted(a.get(k, [])), sorted(b.get(k, []))
                 if va != vb:
                     z = lambda v: "; ".join(f"{t} (from item level {l})" for t, l in v)  # noqa: E731
-                    collection.setdefault((part, k[0], z(va), z(vb)), []).append(page)
+                    pages = collection.setdefault((part, _NAMED.get(part, "{}").format(k[0]), z(va), z(vb)), [])
+                    if page not in pages:
+                        pages.append(page)
         a, b = ({}, {}) if missing else (_runes(old[page]), _runes(new[page]))
         for n in sorted(set(a) | set(b)):
             if a.get(n) != b.get(n):
@@ -1008,8 +1016,18 @@ def affected(changes: list[dict], items: list[tuple[str, dict]]) -> list[dict]:
         if not page:
             continue
         names = {m["name"] for m in it["mods"] if m.get("name")}
+        affixes = {(m["kind"], m.get("name") or "", _template(_mod_text(m))) for m in it["mods"] if m["kind"] in ("prefix", "suffix")}
+        lines = [poeitem.clean(z) for z in [*it["other"], *(z for m in it["mods"] if m["kind"] not in ("prefix", "suffix", "implicit") for z in m["lines"])]]
+
+        def has(a: dict) -> bool:
+            if a["part"] == "normal":
+                return a["name"] in names
+            texts = [re.sub(r" \(from item level \d+\)$", "", z) for z in a["old"].split("; ")]  # many of the others have the same name, so the text decides
+            if a["part"] in ("corrupted", "upgraded"):  # only the values say which of the two it is
+                return any(all(any(_in_range(part, z) for z in lines) for part in t.split(" / ")) for t in texts)
+            return any(t in map(_template, texts) and (n == a["name"] or a["part"] == "bloodmark" and kind == "suffix") for kind, n, t in affixes)
         for a in changes:
-            if page in a["pages"] and a["part"] == "normal" and a["kind"] != "new" and a["name"] in names:
+            if page in a["pages"] and a["part"] not in ("essence", "perfect", "sockets") and a["kind"] != "new" and has(a):
                 out.append({"place": place, "item": it["name"], "mod": a["name"], "old": a["old"], "new": a["new"]})
     return out
 
