@@ -1327,6 +1327,7 @@
     "Add a modifier, e.g. movement speed": "新增詞綴，例如移動速度",
     "Build a search": "組合搜尋字串",
     "Cannot be told apart from another modifier, so left out: {0}": "無法與其他詞綴區分，因此略過：{0}",
+    "The game has the same name for these skills, so they are found as well: {0}": "遊戲中這些技能的名稱相同，因此也會找到：{0}",
     "Change": "修改",
     "Click what you are looking for.": "點選你要找的項目。",
     "Fewer": "較少",

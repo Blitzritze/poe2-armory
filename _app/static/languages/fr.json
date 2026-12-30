@@ -1328,6 +1328,7 @@
     "Add a modifier, e.g. movement speed": "Ajouter un mod, p. ex. vitesse de déplacement",
     "Build a search": "Composer une recherche",
     "Cannot be told apart from another modifier, so left out: {0}": "Impossible à distinguer d’un autre mod, donc laissé de côté : {0}",
+    "The game has the same name for these skills, so they are found as well: {0}": "Le jeu donne le même nom à ces aptitudes, elles sont donc trouvées aussi : {0}",
     "Change": "Modifier",
     "Click what you are looking for.": "Clique sur ce que tu cherches.",
     "Fewer": "Moins",

@@ -376,6 +376,27 @@ class Builder(unittest.TestCase):
                 self.assertTrue(finds(s, right), (s, right))
                 self.assertFalse(finds(s, "Gewährt: Sandblinzeln Stufe 7"), s)
 
+    def test_the_skills_of_unique_items(self):
+        """“Spirits of Solerai” also found “Spirits of Ngamahu”. The data have the skill of a unique item only as “Spirit of Ngamahu”, and in other languages only its name, not the line."""
+        solerai, conduit = "Grants Skill: Level # Spirits of Solerai", "Grants Skill: Conduit"
+        gems = {f"SkillGem{n.replace(' ', '')}": n for n in ("Spirits of Solerai", "Spirit of Ngamahu", "Conduit", "Conduit of the Stormy Seas", "Lightning Conduit", "Skeletal Warrior")}
+        bases = {"Amulets": [["Amulet", 1, [], {}, ["Grants Skill: Level 11 Spirits of Solerai"]]], "Wands": [["Wand", 1, [], {}, ["Grants Skill: Conduit"]]], "Sceptres": [["Rattling Sceptre", 1, [], {}, ["Grants Skill: Skeletal Warrior"]]]}
+        with mock.patch.dict(DATA, bases=bases, loaded="unique skills"), mock.patch.dict(NAMES, gems=gems):
+            one = lambda t, words: sb.build({"rows": [{"mods": [{"text": t}]}]}, words)  # noqa: E731
+            r = one(solerai, sb.Words())
+            self.assertEqual((finds(r["string"], "Grants Skill: Level 11 Spirits of Solerai"), finds(r["string"], "Grants Skill: Level 11 Spirits of Ngamahu"), r["also"]), (True, False, []))
+            r = one(conduit, sb.Words())
+            self.assertEqual([finds(r["string"], f"Grants Skill: {x}") for x in ("Level 9 Conduit", "Conduit", "Level 9 Lightning Conduit", "Conduit of the Stormy Seas")], [True, True, False, False], r)
+            self.assertTrue(finds(one("Grants Skill: Skeletal Warrior", sb.Words())["string"], "Grants Skill: Level 4 Skeletal Warrior Minion"), "the same skill")
+
+            chinese = Other(known={"Grants Skill: Level # Conduit": "賦予技能: 等級 # 導雷", solerai: "賦予技能: 等級 # 索拉萊之魂"})
+            chinese.shown = lambda t: {"Lightning Conduit": "導雷", "Spirit of Ngamahu": "索拉馬乎之魂"}.get(t, t)
+            chinese.granted = lambda skill: [(z.split("# ")[1], z) for z in chinese.options(f"Grants Skill: Level # {skill}")]
+            words = sb.Words(chinese)
+            words.skill_label = "賦予技能: "
+            self.assertFalse(finds(one(solerai, words)["string"], "賦予技能: 等級 11 索拉馬乎之魂"))
+            self.assertEqual(one(conduit, words)["also"], ["導雷 (Lightning Conduit)"], "nobody can only look for one of them, so the page says it")
+
     def test_the_level_of_a_skill_on_either_side_of_its_name(self):
         """The sources do not agree where another language writes it, and for many skills only one of the lines is known."""
         t, line = "Grants Skill: Level # Lightning Arrow", "Gewährt Fertigkeit: {}".format

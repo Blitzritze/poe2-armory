@@ -29,6 +29,8 @@ PROPERTIES = ("Requires: Level #, # Str, # Dex, # Int", "Sockets: S S S", "Quali
 HELP = ("Right click to drink. Can only hold charges while in belt. Refill at Wells or by killing monsters.",
         "Used automatically when condition is met. Can only hold charges while in belt. Refill at Wells or by killing monsters.",
         "Place into an allocated Jewel Socket on the Passive Skill Tree. Right click to remove from the Socket.")
+# The line of an item has another name for these skills than the skill itself. In other languages they are in the texts of the game
+CALLED_DIFFERENTLY = ("Spirits of Ngamahu", "Compose Requiem", "Load Graven Stakes", "Grasp of Darkness", "Poison Pustule", "Moonbeam")
 TAGS = ("Attribute", "Mana", "Caster", "Gem", "Elemental", "Fire", "Cold", "Lightning", "Chaos", "Physical", "Life", "Speed", "Critical", "Ailment", "Damage", "Curse",
         "Minion", "Resistance", "Attack", "Defences", "Aura", "Charm", "Flask", "Energy Shield", "Armour", "Evasion")
 ENOUGH = 4  # of a text next to a value: items also have lines that are not in the game data, for example those of uniques
@@ -202,7 +204,7 @@ class Words:
             out += [(kinds, x[0]) for x in getattr(self.d, "every_name", ()) if x[2] == "UNIQUE"]
         else:
             out += [(frozenset([class_of(p)]), m[0]) for p, d in (gamedata.data().get("pages") or {}).items() for m in d.get("normal", [])]
-        out += [(kinds, x.replace("@", n).replace("#", "10")) for n in dict.fromkeys(n for n, _ in self.gems) for x in self.skill_lines]
+        out += [(kinds, x.replace("#", "10")) for x in self.lines_of_skills]
         return [(c, x.lower()) for c, x in dict.fromkeys(out)]
 
     @functools.lru_cache(maxsize=4000)  # noqa: B019
@@ -244,10 +246,21 @@ class Words:
         return any(piece[:m.start()] in ends and piece[m.end():] in starts for m in re.finditer(" ", piece))
 
     @functools.cached_property
+    def skill_names(self) -> dict[str, list[str]]:
+        """{skill: its names in the language of the game} of everything that can be on an item. The lists have no line “Grants Skill: …” for most skills of unique items, only their name."""
+        names = [n for i, n in (gamedata._read("names.json", {}).get("gems") or {}).items() if i.startswith("SkillGem")]
+        return {n: list(dict.fromkeys([self.d.shown(n) if self.d else n, *(x for x, _ in (self.d.granted(n) if self.d else ()))])) for n in names}
+
+    @functools.cached_property
+    def lines_of_skills(self) -> list[str]:
+        """Every line “Grants Skill: …” an item can have, also those of unique items."""
+        lines = [x.replace("@", n) for x in dict.fromkeys((*self.skill_lines, self.skill_label + "@")) for n in dict.fromkeys(z for own in self.skill_names.values() for z in own)]
+        return lines + ([x[0] for x in self.d.data.get("stats", ()) if x[1].startswith("Grants Skill: ")] if self.d else [self.skill_lines[0].replace("@", x) for x in CALLED_DIFFERENTLY if self.skill_lines])
+
+    @functools.cached_property
     def gems(self) -> list[tuple[str, str]]:
         """(name of a skill, a line with its level) of every skill, as the texts of the game have them"""
-        names = [n for i, n in (gamedata._read("names.json", {}).get("gems") or {}).items() if i.startswith("SkillGem")]
-        return [x for n in names for x in self.d.granted(n)] if self.d else [(n, f"Grants Skill: Level # {n}") for n in names]
+        return [x for n in self.skill_names for x in self.d.granted(n)] if self.d else [(n, f"Grants Skill: Level # {n}") for n in self.skill_names]
 
     @functools.cached_property
     def skill_lines(self) -> list[str]:
@@ -268,9 +281,7 @@ class Words:
     @functools.lru_cache(maxsize=40)  # noqa: B019
     def lines(self, wanted: tuple[str, ...] = ()) -> list[str]:
         """Every line an item of these classes can have, in small letters. A search must only find the one that is meant."""
-        shown = (lambda x: self.d.shown(x)) if self.d else (lambda x: x)
-        gems = [n for i, n in (gamedata._read("names.json", {}).get("gems") or {}).items() if i.startswith("SkillGem")]
-        skills = [shown(n) for n in gems] + [x.replace("@", n) for x in self.skill_lines for n, _ in self.gems]
+        skills = [x for own in self.skill_names.values() for x in own] + self.lines_of_skills
         affixes = [m[0] for p in (gamedata.data().get("pages") or {}).values() for m in p.get("normal", [])]
         own = [self.item_class(c) for c in classes()] + [self.rarity(r) for r in RARITIES] + [self.level_label + "#"]
         # The line above a modifier: { Fractured Suffix Modifier "of Skill" (Tier: 5) — Attack, Speed }
@@ -550,8 +561,8 @@ def build(choice: dict, words: Words) -> dict:
 
     choice: {"classes": […], "rarities": […], "level": least item level, "rows": [{"mods": [{"text", "min"}], "not": bool}], "rest": [terms to keep]}.
     Every row has to fit, inside a row one modifier is enough. → {"string", "length", "unknown": modifiers without words in this language,
-    "unclear": modifiers that cannot be told apart from another one}"""
-    terms, unknown, unclear, wanted = [], [], [], tuple(c for c in classes() if c in (choice.get("classes") or []))
+    "unclear": modifiers that cannot be told apart from another one, "also": other skills with the same name}"""
+    terms, unknown, unclear, also, wanted = [], [], [], [], tuple(c for c in classes() if c in (choice.get("classes") or []))
     if chosen := [r for r in RARITIES if r in (choice.get("rarities") or [])]:
         if len(chosen) < len(RARITIES):
             terms.append(_labelled(words, words.rarity_label, [words.rarity(r) for r in chosen]))
@@ -566,21 +577,31 @@ def build(choice: dict, words: Words) -> dict:
     out = [f'"{t}"' for t in terms if t]
     for row in choice.get("rows") or []:
         text, *more = _row(row, words, wanted)
-        unknown, unclear = unknown + more[0], unclear + more[1]
+        unknown, unclear, also = unknown + more[0], unclear + more[1], also + more[2]
         if text:
             out.append(f'"{text}"' if not row.get("not") else f'"!({text})"' if not _complete(text) else f'"!{text}"')
     string = " ".join(out + [str(t) for t in choice.get("rest") or []])
-    return {"string": string, "length": len(string), "limit": LIMIT, "unknown": list(dict.fromkeys(unknown)), "unclear": list(dict.fromkeys(unclear))}
+    return {"string": string, "length": len(string), "limit": LIMIT, "unknown": list(dict.fromkeys(unknown)), "unclear": list(dict.fromkeys(unclear)), "also": list(dict.fromkeys(also))}
 
 
-def _row(row: dict, words: Words, wanted: tuple[str, ...]) -> tuple[str, list[str], list[str]]:
-    """(expression, modifiers without words in this language, modifiers that cannot be told apart from another one)"""
+def _row(row: dict, words: Words, wanted: tuple[str, ...]) -> tuple[str, list[str], list[str], list[str]]:
+    """(expression, modifiers without words in this language, modifiers that cannot be told apart from another one, other skills it finds)"""
     mods = [m for m in row.get("mods") or [] if m.get("text") in everything()]
     unknown = [m["text"] for m in mods if not words.known(m["text"])]
     mods = [m for m in mods if words.known(m["text"])]
     same = frozenset(z for m in mods for z in words.wordings(m["text"])) if len({m.get("min") or 0 for m in mods}) == 1 else frozenset()
     found = [(m["text"], modifier(words, m["text"], m.get("min"), same, wanted)) for m in mods]
-    return join([p for _, p in found if p]), unknown, [t for t, p in found if not p]
+    text = join([p for _, p in found if p])
+    return text, unknown, [t for t, p in found if not p], _same_name(text, [t for t, _ in found if words.skill(t)], words)
+
+
+def _same_name(text: str, skills: list[str], words: Words) -> list[str]:
+    """In Chinese “Conduit” and “Lightning Conduit” are both “導雷”, so nobody can only look for one of them."""
+    if not text or not skills:
+        return []
+    rx, chosen = re.compile(text, re.I), {re.sub(r"^Grants Skill: (?:Level # )?", "", t) for t in skills}
+    lines = [x.replace("#", "11") for x in (*words.skill_lines, words.skill_label + "@")]
+    return [f"{own[0]} ({n})" if own[0] != n else n for n, own in words.skill_names.items() if n not in chosen and any(rx.search(x.replace("@", z).lower()) for z in own for x in lines)]
 
 
 # --- Going on with a search that is already there -----------------------------------------------------------

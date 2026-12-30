@@ -1328,6 +1328,7 @@
     "Add a modifier, e.g. movement speed": "Mod ekle, örn. hareket hızı",
     "Build a search": "Arama oluştur",
     "Cannot be told apart from another modifier, so left out: {0}": "Başka bir moddan ayırt edilemiyor, bu yüzden çıkarıldı: {0}",
+    "The game has the same name for these skills, so they are found as well: {0}": "Oyunda bu yeteneklerin adı aynı, bu yüzden onlar da bulunur: {0}",
     "Change": "Değiştir",
     "Click what you are looking for.": "Aradığın şeye tıkla.",
     "Fewer": "Daha az",

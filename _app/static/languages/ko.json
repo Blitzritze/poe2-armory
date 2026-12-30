@@ -1327,6 +1327,7 @@
     "Add a modifier, e.g. movement speed": "속성 추가, 예: 이동 속도",
     "Build a search": "검색어 조립하기",
     "Cannot be told apart from another modifier, so left out: {0}": "다른 속성과 구별할 수 없어 제외됨: {0}",
+    "The game has the same name for these skills, so they are found as well: {0}": "게임에서 이름이 같은 스킬이라 다음도 함께 찾습니다: {0}",
     "Change": "변경",
     "Click what you are looking for.": "찾는 것을 클릭하세요.",
     "Fewer": "간단히",
