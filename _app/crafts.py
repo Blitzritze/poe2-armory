@@ -123,7 +123,12 @@ def without(text: str, n: int) -> str:
 
 _ALL = re.compile(r"^(\d+)(?:\([^)]*\))?% increased effect of Socketed Augment Items\b", re.M)
 _SOME = re.compile(r"effect of Socketed (?:Runes|Soul Cores)\b")
+_KIND = re.compile(r"^(\d+)(?:\([^)]*\))?% increased effect of Socketed (Runes|Soul Cores)\b", re.M)
 _RUNE = re.compile(r"^(.+) \(rune\)$", re.M)
+# “+4 to Stun Threshold per 10 maximum Runic Ward”: only the first number grows with the effect. A duration does if it is the only one. Compared with Path of Building 2 for all runes
+_GROWS = re.compile(r"(?<![\d.\[])" + "".join(rf"(?<!\b{z} )" for z in ("per", "every", "Every", "for", "past", "within", "spending", "maximum of", "Weapons is", "to fire")) + r"\d+(?:\.\d+)?")
+_LASTS = re.compile(r"(?<=\bfor )\d+(?:\.\d+)?(?= seconds?\b)")
+_SOUL_CORE, _NO_RUNE = re.compile(r"\bSoul Core\b|'s Thesis$"), re.compile(r"\bIdol\b|^Carved |'s Gaze$|^Raven-Touched ")  # the rest that goes into a socket is a rune
 
 
 def _times(line: str, by: float, whole=math.floor) -> str:
@@ -131,12 +136,19 @@ def _times(line: str, by: float, whole=math.floor) -> str:
     def one(m: re.Match) -> str:
         digits = len(m[0].partition(".")[2])
         return f"{whole(round(float(m[0]) * by * 10 ** digits, 6)) / 10 ** digits:.{digits}f}"
-    return re.sub(r"\d+(?:\.\d+)?", one, line)
+    return (_GROWS if _GROWS.search(line) else _LASTS).sub(one, line)
 
 
 def _more(text: str) -> float:
     """1.6 with “60% increased effect of Socketed Augment Items”"""
     return 1 + sum(map(int, _ALL.findall(text))) / 100
+
+
+def rune_here(text: str, name: str, line: str) -> str:
+    """What this rune or soul core gives in exactly this item: “+14% to Fire Resistance” is 22% with “60% increased effect of Socketed Augment Items”."""
+    kind = "Soul Cores" if _SOUL_CORE.search(name) else None if _NO_RUNE.search(name) else "Runes"
+    more = _more(text) + sum(int(n) for n, which in _KIND.findall(text) if which == kind) / 100
+    return line if more == 1 or "effect of Socketed" in line else " / ".join(_times(z, more) for z in line.split(" / "))
 
 
 def with_rune(text: str, line: str) -> str:

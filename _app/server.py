@@ -5491,6 +5491,8 @@ def craft_steps(item: dict, text: str, slot: str | None, where: str) -> dict:
     else:
         for s in found:
             s["loses"] = [{"n": k, "text": " / ".join(own[k]["lines"])} for k in s["loses"]]
+    for m in (m for s in found for m in s["mods"] if m["kind"] == "rune"):  # the page shows what it gives in this item, the calculation needs what it gives elsewhere
+        m["text"] = crafts.rune_here(text, m["name"], m["text"])
     for t in (t for s in found for m in s["mods"] for t in m.get("tiers") or []):  # only for the calculation above
         for k in ("after", "with", "groups", "name", "kind"):
             t.pop(k, None)

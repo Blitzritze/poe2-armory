@@ -403,6 +403,20 @@ class Rules(unittest.TestCase):
         s = self.steps(text("Rare", "life", kind="Rings"), *names)["desecrate"]
         self.assertEqual([m["name"] for m in s["mods"] if m.get("lord") == "Kurgal"], ["of Kurgal"])
 
+    def test_a_rune_shows_its_value_for_this_item(self):
+        """The list said “+14%”, also on an item that makes 22% of it."""
+        horror = '\n{ Suffix Modifier "of Horror" (Tier: 1) }\n60% increased effect of Socketed Augment Items'
+        lines = {"Desert Rune": "+14% to Fire Resistance", "Rune of Tithing": "Adds 7 to 11 Fire Damage / Regenerate 0.45% of maximum Life per second", "Warding Rune of Stability": "+4 to Stun Threshold per 10 maximum Runic Ward",
+                 "Soul Core of Ticaba": "Hits against you have 50% reduced Critical Damage Bonus", "Citaqualotl's Thesis": "You Recoup 50% of Damage taken by your Offerings as Life", "Carved Mischief": "Gain Guard equal to 10% of maximum Life for 4 seconds on taking Savage Hit",
+                 "Carved Cunning": "Gain Onslaught for 5 seconds when your Marks Activate", "Legacy of X": "65% increased effect of Socketed Runes"}
+        here = lambda more: [crafts.rune_here(text("Rare", "life", sockets="S") + more, *x) for x in lines.items()]  # noqa: E731
+        self.assertEqual(here(""), [*lines.values()])
+        self.assertEqual(here(horror), ["+22% to Fire Resistance", "Adds 11 to 17 Fire Damage / Regenerate 0.72% of maximum Life per second", "+6 to Stun Threshold per 10 maximum Runic Ward", "Hits against you have 80% reduced Critical Damage Bonus",
+                                        "You Recoup 80% of Damage taken by your Offerings as Life", "Gain Guard equal to 16% of maximum Life for 4 seconds on taking Savage Hit", "Gain Onslaught for 8 seconds when your Marks Activate", lines["Legacy of X"]])
+        runes, cores = (here(f"\n--------\n{n}% increased effect of Socketed {what}") for n, what in ((100, "Runes"), (200, "Soul Cores")))
+        self.assertEqual([[i for i, (a, b) in enumerate(zip(x, lines.values())) if a != b] for x in (runes, cores)], [[0, 1, 2], [3, 4]], "only those")
+        self.assertEqual((runes[0], cores[3]), ("+28% to Fire Resistance", "Hits against you have 150% reduced Critical Damage Bonus"))
+
     def test_the_lowest_level_with_a_desecrated_modifier(self):
         """The text of the item does not tell how the game decides if the desecrated one has the lowest level. So the omen is still offered, but with that remark."""
         omen = lambda *mods: [(o["does"], o.get("unsure", False)) for o in self.steps(text("Rare", *mods), "Chaos Orb", "Omen of Whittling")["chaos"]["omens"]]  # noqa: E731
@@ -689,7 +703,7 @@ class App(WithApp):
             r = server.craft_steps(poeitem.parse(item), item, "gloves", "worn")
         self.assertEqual([(len([m for m in i["mods"] if m["kind"] in ("prefix", "suffix")]), i["runes"]) for i in asked],
                          [(2, ["+22% to Cold Resistance"]), (1, ["+22% to Cold Resistance"]), (1, ["+14% to Cold Resistance"]), (2, ["+22% to Cold Resistance", "+19% to Cold Resistance"])])
-        self.assertEqual(r["steps"][1]["mods"][0]["text"], "+12% to Cold Resistance", "in the list it is what the rune itself says")
+        self.assertEqual(r["steps"][1]["mods"][0]["text"], "+19% to Cold Resistance", "the list says what the rune gives in this item")
 
     def test_no_numbers_for_a_weapon_set_without_weapons(self):
         """The guide wants something there, but nothing is worn yet, so there is nothing to compare with. Every question was an error in the log."""
