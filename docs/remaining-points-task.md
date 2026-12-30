@@ -257,12 +257,12 @@ Keep this table up to date and push it with every group. State: open, done, gone
 | 55. A higher maximum | done | `27c575a` | The other weapon sets are named, but do not count for “passed” |
 | 56. The Endgame tab | done | `83d2fe7` |  |
 | **E** | | | |
-| 57. A model with less context | open | | |
-| 58. A typed key that is not saved | open | | |
-| 59. Plurals of names | open | | |
-| 60. The rules under “What the AI knows about you” | open | | |
-| 61. The Advisor and the Archive tab | open | | |
-| 62. Times of another year | open | | |
+| 57. A model with less context | done | `38b94bb` | The app asks the model before every question (Ollama, LM Studio, llama.cpp and servers whose list of models says it). With less than 9,000 tokens a third is for the answer. 8,192 tokens work, with 4,096 it says so before sending. Only tried with a stand-in, not with a real LM Studio, llama.cpp or Ollama. |
+| 58. A typed key that is not saved | done | `6c297dd` | Also the name of an Ollama model to download. Only in the memory of the page, for every provider on its own. Saving a key needs Windows, so that the field is empty afterwards is only tested with the page. |
+| 59. Plurals of names | done | `58b6ca6` | For names of more than one word, 2,998 of them, checked against all modifiers and the own texts. No source has the plural of the other languages, so the normal name stands there: “3 Erhabene Sphäre”. |
+| 60. The rules under “What the AI knows about you” | done | `b39ad90` | Was not gone. The names were not translated there at all, whole or not. Now also in the patch notes. |
+| 61. The Advisor and the Archive tab | done | `0fdd1fc` | The button to try again is in Skills, Campaign and Endgame as well. A closed app is named instead of “Failed to fetch”. |
+| 62. Times of another year | done | `3dbe8b9` | Also the date of a picture that was read, from now on. Without any date “30 Nov” stood there, now nothing. |
 | **F** | | | |
 | 63. “More” in the Loot tab | open | | |
 | 64. The focus is lost | open | | |
