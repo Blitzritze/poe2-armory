@@ -15,6 +15,8 @@ const SETUP_SLOTS = ['weapon', 'offhand', 'helmet', 'body', 'gloves', 'boots', '
 const SETUP_FIELDS = [['level', L('Level')], ['str', L('Strength')], ['dex', L('Dexterity')], ['int', L('Intelligence')], ['life', L('Life')], ['es', panelWord('Energy Shield')],
   ['mana', panelWord('Mana')], ['spirit', panelWord('Spirit')], ['fire', L('Fire res')], ['cold', L('Cold res')], ['lightning', L('Lightning res')], ['chaos', L('Chaos res')]];
 
+const SETUP_SHOWN = 5;  // of what the AI is not sure about, the rest opens with a click
+const setupUnsure = texts => `<ul class="setup-unsure">${texts.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
 const SETUP_FOCUS = { spells: L('Spells'), attacks: L('Attacks'), minions: L('Minions'), totems: L('Totems'), crit: L('Crits'), physical: L('Physical'), fire: L('Fire'),
   cold: L('Cold'), lightning: L('Lightning'), chaos: L('Chaos'), ailments: L('Ailments'), dot: L('Damage over time'), curses: L('Curses') };
 const setupAdvice = id => SETUP_ADVICE[id] ? ` <span class="setup-advice${id === 'pob' ? ' strong' : ''}">${SETUP_ADVICE[id]}</span>` : '';
@@ -252,7 +254,7 @@ const SETUP_PAGES = {
   build() {
     const b = SETUP.st.build, ready = !S?.ai?.missing;
     const finished = b ? L`<div class="setup-ok"><b>Set up: ${esc(b.name)}</b> ${(b.focus || []).map(x => `<span class="setup-chip">${esc(SETUP_FOCUS[x] || x)}</span>`).join('')} ${(b.weapons || []).length ? L`<div class="quiet small">Weapons: ${b.weapons.map(esc).join(', ')}</div>` : ''} ${b.unsure?.length ? L`<div class="quiet small" style="margin-top:6px">The AI could not tell this for sure from your input:</div>
-          <ul class="setup-unsure">${b.unsure.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div>
+          ${setupUnsure(b.unsure.slice(0, SETUP_SHOWN))}${b.unsure.length > SETUP_SHOWN ? `<details class="setup-details" ${stayOpen('setup-unsure')}><summary>${L`and ${b.unsure.length - SETUP_SHOWN} more`}</summary>${setupUnsure(b.unsure.slice(SETUP_SHOWN))}</details>` : ''}` : ''}</div>
         ${SETUP.st.build_text && !b.by_hand ? L`<details class="setup-details"><summary>What the AI remembers about the build</summary><div class="md">${md(SETUP.st.build_text)}</div></details>` : ''}` : '';
     return L`<h2>Build</h2><div class="setup-mode setup-build-file"><span><b>Does your guide offer a build file?</b>
       Many guides have one for the build planner of the game (*.build), often one for each act. The app reads the target tree,

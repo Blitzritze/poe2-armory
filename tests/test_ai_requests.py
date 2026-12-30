@@ -568,6 +568,18 @@ class Requests(unittest.TestCase):
                 r = server.setup_build("", "Entangle druid with a staff", "")
                 self.assertEqual((r["unsure"], r["focus"], r["weapons"], server.read_char()["build"]["keywords"]), found)
 
+    def test_a_long_text_ends_at_a_word(self):
+        """What the AI was not sure about ended after 200 characters in the middle of a word, and only 8 of them were kept."""
+        long = "The guide names no weapon for the levels before 30, so " + "the app cannot say which one fits best " * 12
+        answer = json.dumps({"build_name": "Vines", "section": "## Build: Vines", "unsure": [long] + [f"Question {i}?" for i in range(25)]})
+        with mock.patch.object(server, "ask_ai", lambda *a, **k: {"answer": answer}):
+            unsure = server.setup_build("", "Entangle druid with a staff", "")["unsure"]
+        self.assertEqual((len(unsure), unsure[1]), (20, "Question 0?"))
+        self.assertTrue(200 < len(unsure[0]) <= 400 and long.startswith(unsure[0][:-1] + " "), unsure[0])
+        for text, most, short in (("", 5, ""), (None, 5, ""), ("one two", 7, "one two"), ("one two three", 8, "one two…"), ("one two three", 10, "one two…"), ("one, two", 5, "one…"),
+                                  ("護符のスロットがいくつあるか", 8, "護符のスロット…"), ("ok " + "x" * 60, 50, "ok " + "x" * 46 + "…")):
+            self.assertEqual(server.shortened(text, most), short)
+
     def test_a_picture_of_the_guide_shows_where_you_read_it(self):
         """In the endgame too, where your final target comes before the acts: it stayed without gems, and showed older gear."""
         p, lists = {"image": "data:image/png;base64,eA=="}, (server.C.guide_gems, server.C.guide_gear)

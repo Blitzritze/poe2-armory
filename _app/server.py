@@ -910,7 +910,7 @@ def ai_endgame() -> dict:
         'Answer only with JSON: {"points": [{"text": "…", "why": "…", "important": true}]}'
     )
     r = ask_ai(context(z) + "\n\n" + instruction, json_answer=True)
-    points = [(text[:300], " ".join(texts_of(x.get("why")))[:600], bool(x.get("important")))
+    points = [(shortened(text, 300), shortened(" ".join(texts_of(x.get("why"))), 600), bool(x.get("important")))
               for x in objects_of(json_of(r["answer"]).get("points")) if (text := " ".join(texts_of(x.get("text"))))]
     if not points:
         raise RuntimeError("The AI did not deliver a checklist.")
@@ -1388,7 +1388,7 @@ def ai_search(wish: str, adapt: str | None = None) -> dict:
     if not s:
         raise RuntimeError("The AI did not deliver a search string.")
     entry = {"id": secrets.token_hex(4), "name": str(d.get("name") or wish)[:80], "string": s[:SEARCH_STORED],
-             "source": "AI", "explanation": str(d.get("explanation") or "")[:300], "wish": wish, "created": now(), "game": code}
+             "source": "AI", "explanation": shortened(d.get("explanation"), 300), "wish": wish, "created": now(), "game": code}
     with storing(f"**{entry['name']}**\n\n`{s}`\n\n{entry['explanation']}"), LOCK:
         everything = read_searches()
         if old:
@@ -3289,6 +3289,15 @@ def texts_of(x) -> list[str]:
     return [z for y in (x if isinstance(x, list) else [x]) if isinstance(y, (str, int, float)) and (z := str(y).strip())]
 
 
+def shortened(text, most: int) -> str:
+    """At most so many characters of what an AI has written, never the first half of a word. Without blanks, as in Japanese, it ends wherever that is."""
+    text = str(text or "").strip()
+    if len(text) <= most:
+        return text
+    head = text[:most - 1]
+    return (re.sub(r"\s+\S*$", "", head) if not text[most - 1].isspace() and re.search(r"\s\S{,39}$", head) else head).rstrip(" \n,;:–-") + "…"
+
+
 def quest_reward_text(q: dict, act: int) -> str:
     """For the AI: the reward, and with a choice in your act all of them and what the guide says. Small models need the room for other things."""
     choices = campaign.CHOICES.get(q.get("id"))
@@ -4122,7 +4131,7 @@ def read_guide_gems(act: int | None, picture: dict) -> dict:
     if not d.get("is_gem_list") or not skills:
         raise RuntimeError("No gem list recognised in the image.")
     a = act_of_picture(d, act)
-    entry = {"skills": skills, "notes": str(d.get("notes") or "")[:300], "source": source, "status": now()}
+    entry = {"skills": skills, "notes": shortened(d.get("notes"), 300), "source": source, "status": now()}
     with LOCK:
         still(here)
         key = guide_keys(a)[0]  # where the app looks first: in the endgame that is your final target
@@ -4182,7 +4191,7 @@ def read_guide_gear(act: int | None, picture: dict) -> dict:
     if not d.get("is_gear") or not slots:
         raise RuntimeError("No gear recognised in the image.")
     a = act_of_picture(d, act)
-    entry = {"slots": slots, "notes": str(d.get("notes") or "")[:300], "source": source, "status": now()}
+    entry = {"slots": slots, "notes": shortened(d.get("notes"), 300), "source": source, "status": now()}
     with LOCK:
         still(here)
         key = guide_keys(a)[0]  # where the app looks first: in the endgame that is your final target
@@ -7550,7 +7559,7 @@ def setup_build(guide: str, description: str, link: str, from_file: bool = False
         char = read_char()
         char["build"] = {"name": name, "focus": [x for x in texts_of(j.get("focus")) if x in FOCUS],
                          "keywords": [x[:60] for x in texts_of(j.get("keywords"))][:30], "link": link,
-                         "status": now(), "unsure": [x[:200] for x in texts_of(j.get("unsure"))][:8]}
+                         "status": now(), "unsure": [shortened(x, 400) for x in texts_of(j.get("unsure"))][:20]}
         char["relevant_weapons"] = [w for w in texts_of(j.get("relevant_weapons")) if w in WEAPON_CLASSES]
         cl, asc = class_parts(char)
         if cl:

@@ -200,7 +200,7 @@ Keep this table up to date and push it with every group. State: open, done, gone
 | 53. Picture of Blackjaw | done | 3ed8c16 | The page “Quest” of poe2db.tw names The Flame Core for Blackjaw. The other 13 pictures compared with the same page: all right |
 | 56. Searches for Bloodvial modifiers | done | c0620da | Reduced and increased are two modifiers to click now. Of a text with a line break only the line with the value counts. All searches in pt, ko, zh compared with before: only these two are different (and one in zh, just as good). On the way: poe2db.tw has moved the Spanish and Portuguese pages, fixed in a commit of its own |
 | **C** | | | Tests, numbers, push: |
-| 15. What the AI is not sure about | open | | |
+| 15. What the AI is not sure about | done | | The page shows five of them, the rest opens with a click. Four other texts of the AI that were cut in a word end at one now |
 | 24. Words of the game | open | | |
 | 30. Effects in crafting | open | | |
 | 38. Spirit and supports | open | | |
