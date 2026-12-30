@@ -3085,7 +3085,7 @@ def check_patch() -> None:
         STATUS["patch_web"] = {"found": found, "live": live, "time": now()}
         STATUS.pop("patch_error", None)
     except Exception as e:  # noqa: BLE001
-        translation.report(f"poe2db.tw not reachable: {e or type(e).__name__}")
+        translation.report(f"poe2db.tw not reachable: {str(e) or type(e).__name__}")
         STATUS["patch_error"] = game_language.no_page("poe2db.tw") if isinstance(e, LookupError) and not e.args else trouble.text(e, "poe2db.tw")
         LOADING.done("patch", failed=True)
 
@@ -5317,7 +5317,9 @@ def pob_real() -> dict:
     try:
         asked = pob_asked()
     except (RuntimeError, OSError, ValueError, KeyError) as e:
-        translation.report(f"Path of Building 2: {type(e).__name__}: {e}")
+        if STATUS.get("pob_error") != (why := f"Path of Building 2: {type(e).__name__}: {e}"):  # the page asks all the time
+            STATUS["pob_error"] = why
+            translation.report(why)
         return {**out, "problems": [trouble.text(e)]}
     if not asked:  # switched off in the meantime
         return {**out, "on": False}

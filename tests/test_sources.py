@@ -251,7 +251,7 @@ class Lists(Folder):
         """The old data stays in use, and the player sees that, also after a restart, until loading works again."""
         self.load(self.ONE)
         loaded = gamedata.status()["checked"]
-        for error, said in ((urllib.error.URLError("no connection"), "The app cannot reach poe2db.tw. Is there an internet connection?"), (RuntimeError("Index incomplete (3 pages), old data stays."),) * 2):
+        for error, said in ((urllib.error.URLError(OSError("no connection")), "The app cannot reach poe2db.tw. Is there an internet connection?"), (RuntimeError("Index incomplete (3 pages), old data stays."),) * 2):
             said = str(said)
             with self.assertRaises(type(error)):
                 gamedata.update("1.0", [], source=mock.Mock(side_effect=error), pause=0)

@@ -21,7 +21,7 @@ class Said(OSError):
 
 def no_answer(e: Exception, site: str) -> str | None:
     """There was no answer at all. None: it is something else."""
-    cause = e.reason if isinstance(e, urllib.error.URLError) and not isinstance(e, urllib.error.HTTPError) and isinstance(e.reason, Exception) else e
+    cause = e.reason if isinstance(e, urllib.error.URLError) and not isinstance(e, urllib.error.HTTPError) else e
     if isinstance(cause, TimeoutError) or isinstance(e, urllib.error.HTTPError) and e.code in (408, 504):
         return f"{site} did not answer in time. Please try again in a moment."
     if isinstance(cause, OSError) and not isinstance(cause, (urllib.error.HTTPError, ssl.SSLError)):
