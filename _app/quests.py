@@ -14,7 +14,7 @@ import gamedata
 
 PAGE = "Quest"
 DAYS = 14       # a patch can add quests
-FORMAT = 2      # of the stored list. A new number loads it again, the old one stays in use until then
+FORMAT = 3      # of the stored list. A new number loads it again, the old one stays in use until then
 KINDS = {"Normal": "main", "Important": "main", "Optional": "side"}  # the others are no quests of the log
 PICTURES = "rewardbook|rewardspiritdraught|rewardcraftingbench"  # a card names these only with a picture. The others show what kind of thing the reward is
 AGAIN = timedelta(hours=6)  # after an attempt that did not work, like the game data
@@ -47,7 +47,7 @@ def _cards(page: str) -> list[dict]:
     out = []
     for s in _section(page, True).split('<div class="col">')[1:]:
         names = [x for x in (gamedata.plain(z) for z in re.findall(r'<a class="Quest"[^>]*>(.*?)</a>', s, re.S)) if x]
-        properties = re.findall(r'<div class="property">(.*?)</div>', s, re.S)
+        properties = [x for x in re.findall(r'<div class="property">(.*?)</div>', s, re.S) if not re.match(r"\s*Id\s*[:：]", x)]  # “Id: RitualGroupLeague7”, on the page since December 2026
         text = " ".join(gamedata.plain(z) for z in re.findall(r'<div class="implicitMod">(.*?)</div>', s, re.S)).strip(" /")  # some start with a new line
         reward = next((re.sub(r"^[^:：<]*[:：]", "", z) for z in properties[2:]), "")
         pictures = re.findall(rf'<img[^>]*alt="(?:{PICTURES})"[^>]*>', "".join(properties[3:]))
@@ -162,6 +162,15 @@ def load(code: str, offline: bool = False, source=game_language._fetch) -> dict:
                 _RENEWING.add(code)
                 threading.Thread(target=_renew, args=(code, source), daemon=True).start()
         return {"quests": d.get("quests", []), "time": d.get("time"), "renewing": code in _RENEWING, "failed": _FAILED.get(code)}
+
+
+def ticked(done: list[str], quests: list[dict]) -> list[str]:
+    """What you have ticked off, with the ids of this list. For a while the act was read wrongly, so “tidal-omens-7” was stored for a quest of Act 4."""
+    names: dict[str, list[str]] = {}
+    for q in quests:
+        names.setdefault(re.sub(r"-\d+$", "", q["id"]), []).append(q["id"])
+    known = {q["id"] for q in quests}
+    return list(dict.fromkeys(own[0] if x not in known and len(own := names.get(re.sub(r"-\d+$", "", x), ())) == 1 else x for x in done))
 
 
 def recommended(quest: dict, guide: str) -> dict:

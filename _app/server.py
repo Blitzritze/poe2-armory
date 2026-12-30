@@ -2401,7 +2401,7 @@ def all_quests() -> dict:
         guide += "\n" + next((c["item"] for c in campaign.CHOICES.get(q["id"], ()) if c["key"] == q.get("guide") and "item" in c), "")
     found = quests.load(language_of_game(), OFFLINE)
     return {"list": [{**quests.recommended(q, guide), "reward_id": rewards.get((q["english"], q["act"]))} for q in found["quests"]],
-            "from": found["time"], "renewing": found["renewing"], "failed": found["failed"], "done": char.get("side_quests") or []}
+            "from": found["time"], "renewing": found["renewing"], "failed": found["failed"], "done": quests.ticked(char.get("side_quests") or [], found["quests"])}
 
 
 def quest_in_game(q: dict) -> dict:
@@ -6895,7 +6895,7 @@ def change_character(d: dict) -> None:
         if d.get("quests") or d.get("picks"):
             char["quests"] = campaign.apply_choices(char.get("quests", []), read(C.guide), translation.english)[0]
         if d.get("side_quests"):
-            char["side_quests"] = sorted({*(char.get("side_quests") or []), *(k for k, v in d["side_quests"].items() if v)} - {k for k, v in d["side_quests"].items() if not v})
+            char["side_quests"] = sorted({*quests.ticked(char.get("side_quests") or [], quests.load(language_of_game(), True)["quests"]), *(k for k, v in d["side_quests"].items() if v)} - {k for k, v in d["side_quests"].items() if not v})
         certain = settle_points(char, points_open(char), yours)
         write_json(C.character, char)
     tell_points(certain)

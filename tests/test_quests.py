@@ -178,11 +178,12 @@ class Choices(unittest.TestCase):
                 self.assertEqual(campaign._fitting(q["choices"], c["reward"]), c["key"], q["id"])
 
 
-def page(names, gold="Gold", act="Act", missing=()):
+def page(names, gold="Gold", act="Act", missing=(), ids=True):
     """Made up in the structure of the source: first the table with all rewards, then the cards."""
     link = lambda a, text, kind="Quest": f'<a class="{kind}" href="{a}">{text}</a>'  # noqa: E731
     item = lambda a: link(a, names.get(a, a.replace("_", " ")), "Item") + "(iLv5)"  # noqa: E731
     picture = lambda kind, name: f'<img alt="reward{kind}" data-bs-title="{names.get(name, name)}&lt;br&gt;This quest will reward you.">'  # noqa: E731
+    number = lambda x: f'<div class="property">Id: <span class="colourDefault">{x}</span></div>' if ids else ""  # noqa: E731
     table = [("Pick_One", 1, ["Red_Ring", "Blue_Ring", "Big_Gem"]), ("Plain", 2, ["Big_Gem"]), ("Bog", 3, ["Red_Ring", "Blue_Ring"]), ("Smith", 4, ["Ore"])] + [(f"T{n}", 5, ["Big_Gem"]) for n in range(30)]
     cards = [("Pick_One", "Optional", 1, "100 Gold, " + item("Red_Ring") + " , " + item("Big_Gem"), "<br>Find, the ring."), ("Plain", "Normal", 2, item("Big_Gem"), "Go."),
              ("Master", "MasterMission", 1, "", ""), ("Pick_One", "Optional", 2, "", "Complete {0}."),
@@ -191,9 +192,9 @@ def page(names, gold="Gold", act="Act", missing=()):
              (f"T{n}", "Normal", 5, item("Big_Gem"), "") for n in range(70)]
     return ('<div id="QuestRewards" class="tab-pane fade"><table>' + "".join(f"<tr><td>{link(a, names.get(a, a))}<div>{act} {n}</div></td><td>{', '.join(map(item, i))}</td></tr>" for a, n, i in table if a not in missing) +
             '</table></div><div id="Anything" class="tab-pane fade"><div class="row">' + f'<img src="x/rewardgold.webp" data-bs-title="{gold}&lt;br&gt;Money">' +
-            "".join(f'<div class="col">{link(a, "<img>")}{link(a, names.get(a, a))}<div class="property">{k}</div><div class="property">{act} {n}</div>' +
+            "".join(f'<div class="col">{link(a, "<img>")}{link(a, names.get(a, a))}<div class="property">{k}</div>{number("League7")}<div class="property">{act} {n}</div>' +
                     (f'<div class="property">Reward: {r}</div>' if r else "") + f'<div class="implicitMod">{t}</div></div>' for a, k, n, r, t in cards if a not in missing) +
-            f'<div class="col">{link("End", "End")}<div class="property">Normal</div><div class="property">{act} 6</div><div class="property">{picture("book", "Book") * 2}</div></div></div></div><div id="Last" class="tab-pane"></div>')
+            f'<div class="col">{link("End", "End")}<div class="property">Normal</div>{number("A6Beast")}<div class="property">{act} 6</div><div class="property">{picture("book", "Book") * 2}</div></div></div></div><div id="Last" class="tab-pane"></div>')
 
 
 ENGLISH = page({"Pick_One": "Pick One"})
@@ -522,6 +523,12 @@ class AllQuests(unittest.TestCase):
         self.assertEqual([[a for a, _ in g] for g in one["rewards"]], [["100 Gold"], ["Red Ring", "Blue Ring"], ["Big Gem"]])
         self.assertEqual((q["pick-one-2"]["rewards"], q["pick-one-2"]["text"]), ([], ""))
         self.assertNotIn("master-1", q)
+        self.assertEqual(quests.read(ENGLISH), quests.read(page({"Pick_One": "Pick One"}, ids=False)), "poe2db.tw put an “Id” into every card. Quests moved to other acts, and “Act 1” was their reward")
+
+    def test_what_was_ticked_off_in_the_wrong_act(self):
+        q = [{"id": x} for x in ("tidal-omens-4", "pick-one-1", "pick-one-2", "bog-3")]
+        self.assertEqual(quests.ticked(["bog-3", "tidal-omens-7", "pick-one-9", "gone-2"], q), ["bog-3", "tidal-omens-4", "pick-one-9", "gone-2"], "nothing gets lost")
+        self.assertEqual(quests.ticked(["tidal-omens-7"], []), ["tidal-omens-7"])
 
     def test_what_only_a_picture_names(self):
         """Two bosses give Spirit, and the list only had their charms. The books with passive points and the workbenches were missing as well."""
@@ -568,7 +575,7 @@ class AllQuests(unittest.TestCase):
             self.assertEqual(listed("de", offline=True, source=source), [])
             first = listed("de", source=source)
             self.assertEqual((len(asked), listed("de", source=source) == first, len(asked)), (2, True, 2))
-            for old in ({"format": 1}, {"time": "2020-01-01 10:00:00"}):  # until 1.15.0 many rewards were missing
+            for old in ({"format": 2}, {"time": "2020-01-01 10:00:00"}):  # until 1.15.0 many rewards were missing
                 with self.subTest(old):
                     asked.clear()
                     go_on.clear()
