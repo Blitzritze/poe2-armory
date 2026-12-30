@@ -35,6 +35,19 @@ class Checks(unittest.TestCase):
         self.assertEqual(without, [("Resistances, Movement Speed and Life", False), ("Level 70", True), ("Ascendancy points", True)])
         self.assertEqual([t for t, _ in with_ring][:5], ["Fire res in the endgame", "Cold res in the endgame", "Lightning res in the endgame", "Chaos res in the endgame", "Movement Speed"])
 
+    def test_a_higher_maximum(self):
+        """Only the first weapon set was looked at, and nobody said that more than 75% counts for you. The goal stays 75%."""
+        item = lambda cl, base, *mods: poeitem.parse(f"Item Class: {cl}\nRarity: Rare\nDoom Hold\n{base}\n--------\nItem Level: 80\n--------\n" + "\n".join(f"{{ Prefix Modifier }}\n{m}" for m in mods))  # noqa: E731
+        shield = item("Shields", "Tower Shield", "+5% to maximum Fire Resistance", "+30% to Fire Resistance", "+20% to Chaos Resistance")
+        ring = item("Rings", "Ruby Ring", "+138% to Fire Resistance", "+140% to Cold Resistance", "+90% to Lightning Resistance")
+        found = lambda **equip: {c["text"]: (c["ok"], c["tip"]) for c in self.checks(6, {"ring1": ring, "weapon": item("One Hand Maces", "Wooden Club"), **equip}) if " res " in c["text"]}  # noqa: E731
+        cold, lightning = {"Cold res in the endgame: 75% (uncapped 80%)": (True, "")}, {"Lightning res in the endgame: 30% (uncapped 30%)": (False, "45% missing. The full penalty applies in the endgame.")}
+        none = "Not a must, but any chaos resistance helps against chaos damage."
+        self.assertEqual(found(), {"Fire res in the endgame: 75% (uncapped 78%)": (True, ""), **cold, **lightning, "Chaos res in the endgame: 0%": (False, none)})
+        self.assertEqual(found(offhand=shield), {"Fire res in the endgame: 80% (uncapped 108%, at most 80%)": (True, ""), **cold, **lightning, "Chaos res in the endgame: 20%": (True, "")})
+        self.assertEqual(found(weapon2=item("One Hand Maces", "Wooden Club"), offhand2=shield), {
+            "Fire res in the endgame: 75% (uncapped 78%)": (True, "Weapon set 2: 80% (at most 80%)"), **cold, **lightning, "Chaos res in the endgame: 0%": (False, none + " · Weapon set 2: 20%")})
+
 
 class Waystone(unittest.TestCase):
     def test_the_head_and_a_price_are_no_modifiers(self):

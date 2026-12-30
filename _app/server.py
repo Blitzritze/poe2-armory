@@ -890,13 +890,21 @@ def endgame_checks() -> list[dict]:
     if not known:
         p.append({"text": "Resistances, Movement Speed and Life: the app does not know your gear yet", "ok": False,
                   "tip": "Click “Overwrite gear” in the Character tab, then copy every item you wear with Ctrl+Alt+C. An export code of Path of Building 2 brings your gear as well."})
+    goal, usual = next_steps.RESI_GOAL, poeitem.RESI_CAP
+    others = {n: poeitem.resi_in_act(poeitem.total(poeitem.in_set(z["equip"], n)), char, 7) for n in poeitem.sets_in_use(z["equip"])[1:]}
+
+    def in_other_sets(e: str) -> list[str]:
+        """A shield or a focus can have resistances and a higher maximum."""
+        return [f"Weapon set {n}: {r[e]['value']}%" + ("" if r[e]["max"] == usual else f" (at most {r[e]['max']}%)")
+                for n, r in others.items() if (r[e]["value"], r[e]["max"]) != (r7[e]["value"], r7[e]["max"])]
     for e in ("fire", "cold", "lightning") if known else ():
-        v = r7[e]["value"]
-        p.append({"text": f"{poeitem.ELEM_NAME[e]} res in the endgame: {v}% (uncapped {r7[e]['uncapped']}%)", "ok": v >= 75,
-                  "tip": "" if v >= 75 else f"{75 - v}% missing. The full penalty applies in the endgame."})
+        v, highest = r7[e]["value"], r7[e]["max"]
+        p.append({"text": f"{poeitem.ELEM_NAME[e]} res in the endgame: {v}% (uncapped {r7[e]['uncapped']}%" + (")" if highest == usual else f", at most {highest}%)"), "ok": v >= goal,
+                  "tip": " · ".join(([] if v >= goal else [f"{goal - v}% missing. The full penalty applies in the endgame."]) + in_other_sets(e))})
     if known:
-        p.append({"text": f"Chaos res in the endgame: {r7['chaos']['value']}%", "ok": r7["chaos"]["value"] > 0,
-                  "tip": "Not a must, but any chaos resistance helps against chaos damage." if r7["chaos"]["value"] <= 0 else ""})
+        v, highest = r7["chaos"]["value"], r7["chaos"]["max"]
+        p.append({"text": f"Chaos res in the endgame: {v}%" + ("" if highest == usual else f" (at most {highest}%)"), "ok": v > 0,
+                  "tip": " · ".join((["Not a must, but any chaos resistance helps against chaos damage."] if v <= 0 else []) + in_other_sets("chaos"))})
         ms = b["total"].get("ms", 0)
         p.append({"text": f"Movement Speed: {ms}%", "ok": ms >= 25, "tip": "" if ms >= 25 else "Goal before maps: 25–30% (boots)."})
     lv = int(char.get("level") or 1)

@@ -470,7 +470,7 @@ Under **More** you can describe in your own words what you are looking for and l
 
 ## Endgame
 
-- **Ready for maps?** checks resistances with the full penalty, movement speed, level, ascendancy and passive points. The first line says how many checks you pass.
+- **Ready for maps?** checks resistances with the full penalty, movement speed, level, ascendancy and passive points. The goal for resistances is 75%. If yours can get higher, or if another weapon set changes them, it says so. The first line says how many checks you pass.
 - **Create checklist with AI** writes up to 12 points for your way into maps. Tick them off or turn them into goals.
 - **Map tracker** records time, deaths and copied items for each map. Your hideout and towns pause it. If you quit the game inside a map, the time stops at that moment. The app notices it at the next start of the game.
 - **Waystones:** copy one, and the rating appears on top of the game. Red is dangerous for your build, yellow needs care. If the app does not know a modifier, it says **no rating** instead of calling the waystone fine. The AI answers **Run**, **Reroll** or **Discard**. **Which mods are dangerous for your build** lists them all, and with **Search string: waystones without dangerous mods** the AI writes a search that highlights the others in your stash.
