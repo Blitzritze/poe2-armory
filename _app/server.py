@@ -6910,6 +6910,55 @@ def armory_here(ports) -> int | None:
         return next((p for p, same in zip(busy, pool.map(ask, busy)) if same), None)
 
 
+ALONE_S = 20  # the first one can still be starting
+_MARKS: dict[Path, io.IOBase] = {}  # open as long as the app runs
+
+
+def mark_folder(port: int) -> int | None:
+    """None: from now on this app is the one that uses these characters. Otherwise the port of the one that already does, 0 if that is not known. armory_here() only finds one
+    that answers on a port it asks. The mark is not in the folder, a program that keeps it in a cloud would stumble over it. It ends with the process, also if that is killed."""
+    p = Path(tempfile.gettempdir()) / f"poe2-armory-{folder_mark()}.lock"
+    if p in _MARKS:
+        return None
+    try:
+        f = open(p, "a+b", buffering=0)
+    except OSError:  # better two apps than none
+        return None
+    try:
+        f.seek(1000)  # behind the port, which the others have to read
+        if os.name == "nt":
+            import msvcrt
+            msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        with f, contextlib.suppress(OSError):
+            f.seek(0)
+            number = f.read(5)
+            return int(number) if number.isdigit() else 0
+        return 0
+    _MARKS[p] = f
+    with contextlib.suppress(OSError):  # a full disk
+        f.truncate(0)
+        f.write(b"%d" % port)
+    return None
+
+
+def another_one(port: int, first: bool) -> int | None:
+    """The port of an Armory that uses the same characters, for example one with another --port. first: the version before an update may still be ending, and it must not stop this one."""
+    until = time.monotonic() + ALONE_S
+    while (used := mark_folder(port)) is not None:
+        if used and not first and armory_here([used]):
+            return used
+        if time.monotonic() > until:
+            if first:
+                return None
+            sys.exit(translation.ls("Another Armory is using these characters, but it does not answer. Quit it first: tray icon → “Quit Armory”. If there is no icon, restart your PC."))
+        time.sleep(.2)
+    return None
+
+
 def open_running(port: int) -> None:
     language()
     url = f"http://127.0.0.1:{port}/"
@@ -8414,7 +8463,6 @@ def main():
     if watch:
         read_game_settings()
     language()  # before the first profile: it is created in this language
-    threading.Thread(target=dictionary, daemon=True).start()  # so that the first answer does not wait for it
     C = Paths(characters.set_up(BASE, args.folder, damaged))
     global GAME_LOG
     GAME_LOG = Path(args.game_log) if args.game_log else find_game_log()
@@ -8448,6 +8496,9 @@ def main():
             continue
     if not server:
         sys.exit(translation.ls("No free port found."))
+    if running := another_one(STATUS["port"], first):
+        server.server_close()
+        return open_running(running)
 
     try:
         begin_introduction()
@@ -8459,6 +8510,7 @@ def main():
         threading.Thread(target=room_loop, daemon=True).start()
     if args.game_data:
         gamedata.DIR = Path(args.game_data).resolve()
+    threading.Thread(target=dictionary, daemon=True).start()  # so that the first answer does not wait for it
     OFFLINE = images.OFFLINE = tree.OFFLINE = args.offline
     if args.releases:
         updates.RELEASES = args.releases

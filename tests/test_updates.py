@@ -289,6 +289,55 @@ class AlreadyRunning(unittest.TestCase):
         self.assertLess(time.monotonic() - start, 3, "all at the same time")
         self.assertEqual(server.armory_here([*ports, *slow, p := self.serve((ok + mark, 0))]), p)
 
+    def start(self, base: Path, port: int):
+        """A real one"""
+        p = subprocess.Popen([sys.executable, "-X", "utf8", str(ROOT / "_app/server.py"), "--offline", "--no-logger", "--no-overlay", "--no-browser", "--base", str(base), "--port", str(port)], stdout=subprocess.PIPE,
+                             stderr=subprocess.STDOUT, text=True, encoding="utf-8", env={**os.environ, "BROWSER": "true", "TMPDIR": str(self.mine), "TEMP": str(self.mine), "TMP": str(self.mine)})
+        self.addCleanup(p.stdout.close)
+        self.addCleanup(p.wait)
+        self.addCleanup(p.kill)
+        return p
+
+    def test_the_same_folder_with_another_port(self):
+        """The second one only asked the twenty ports that it would take itself. Then both ran, and every item was saved twice."""
+        base = self.mine / "characters"
+        shutil.copytree(ROOT / "tests" / "demo", base)
+        with socket.socket() as a, socket.socket() as b:
+            a.bind(("127.0.0.1", 0))
+            b.bind(("127.0.0.1", 0))
+            ports = a.getsockname()[1], b.getsockname()[1]
+        both = [self.start(base, p) for p in ports]  # at the same time: the first one does not answer yet
+        until = time.monotonic() + 60
+        while (ended := [p for p in both if p.poll() is not None]) == [] and time.monotonic() < until:
+            time.sleep(.1)
+        self.assertEqual(len(ended), 1)
+        self.assertRegex(ended[0].stdout.read(), rf"PoE 2 Armory is already running: http://127.0.0.1:({ports[0]}|{ports[1]})/")
+        self.assertEqual(ended[0].returncode, 0)
+
+    def test_one_that_does_not_answer(self):
+        with mock.patch.object(server, "mark_folder", lambda port: 0), mock.patch.object(server, "ALONE_S", .1), mock.patch.object(server, "_LANGUAGE", "en"):
+            with self.assertRaises(SystemExit) as e:
+                server.another_one(8737, False)
+            self.assertIn("Quit it first", str(e.exception))
+            self.assertIsNone(server.another_one(8737, True), "after an update the new version starts in any case")
+
+    def test_the_mark(self):
+        with mock.patch.object(server.tempfile, "gettempdir", lambda: str(self.mine)), mock.patch.dict(server._MARKS, clear=True):
+            self.assertIsNone(server.mark_folder(8738))
+            mark = next(iter(server._MARKS.values()))
+            self.assertIsNone(server.mark_folder(8738), "it is its own")
+            with mock.patch.dict(server._MARKS, clear=True):  # as another process sees it
+                self.assertEqual(server.mark_folder(8900), 8738)
+                with mock.patch.object(server, "BASE", self.mine / "another"):
+                    self.assertIsNone(server.mark_folder(8900), "other characters")
+                    next(iter(server._MARKS.values())).close()
+                server._MARKS.clear()
+                mark.close()
+                self.assertIsNone(server.mark_folder(8900), "the other one has ended")
+                next(iter(server._MARKS.values())).close()
+        with mock.patch.object(server.tempfile, "gettempdir", lambda: str(self.mine / "nowhere")):
+            self.assertIsNone(server.mark_folder(8738), "without a folder for temporary files the app starts as before")
+
     def test_nobody_is_asked_about_a_free_port(self):
         """Windows takes two seconds to say that nobody listens there."""
         with socket.socket() as s:

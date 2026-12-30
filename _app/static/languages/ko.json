@@ -2167,6 +2167,7 @@
     "There is no character folder “{0}”, and there is none at all in {1}.": "캐릭터 폴더 “{0=}”이(가) 없고, {1=}에는 하나도 없습니다.",
     "There is no character folder “{0}”. In {1} there are: {2}.": "캐릭터 폴더 “{0=}”이(가) 없습니다. {1=}에 있는 폴더: {2=}",
     "No free port found.": "사용할 수 있는 포트가 없습니다.",
+    "Another Armory is using these characters, but it does not answer. Quit it first: tray icon → “Quit Armory”. If there is no icon, restart your PC.": "다른 Armory가 이 캐릭터들을 사용 중이지만 응답하지 않습니다. 먼저 종료하세요: 알림 영역 아이콘 → “Armory 종료”. 아이콘이 없으면 PC를 다시 시작하세요.",
     "The app does not understand how it was started: {0}": "앱이 어떤 옵션으로 시작되었는지 이해할 수 없습니다: {0=}",
     "--port needs a number from 1 to 65535, not “{0}”.": "--port에는 1부터 65535까지의 숫자가 필요합니다. “{0=}”은(는) 사용할 수 없습니다.",
     "Could not check for a running Armory: {0}": "실행 중인 Armory가 있는지 확인하지 못했습니다: {0}",

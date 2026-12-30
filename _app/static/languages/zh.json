@@ -2167,6 +2167,7 @@
     "There is no character folder “{0}”, and there is none at all in {1}.": "沒有角色資料夾「{0=}」，{1=} 裡也完全沒有。",
     "There is no character folder “{0}”. In {1} there are: {2}.": "沒有角色資料夾「{0=}」。{1=} 裡有：{2=}。",
     "No free port found.": "找不到可用的連接埠。",
+    "Another Armory is using these characters, but it does not answer. Quit it first: tray icon → “Quit Armory”. If there is no icon, restart your PC.": "另一個 Armory 正在使用這些角色，但沒有回應。請先結束它：系統匣圖示 →「結束 Armory」。如果沒有圖示，請重新啟動電腦。",
     "The app does not understand how it was started: {0}": "程式看不懂啟動時的選項：{0=}",
     "--port needs a number from 1 to 65535, not “{0}”.": "--port 需要 1 到 65535 之間的數字，不能是「{0=}」。",
     "Could not check for a running Armory: {0}": "無法檢查是否已有 Armory 在執行：{0}",

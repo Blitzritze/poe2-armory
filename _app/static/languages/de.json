@@ -2168,6 +2168,7 @@
     "There is no character folder “{0}”, and there is none at all in {1}.": "Es gibt keinen Charakterordner „{0=}“, und in {1=} liegt gar keiner.",
     "There is no character folder “{0}”. In {1} there are: {2}.": "Es gibt keinen Charakterordner „{0=}“. In {1=} liegen: {2=}.",
     "No free port found.": "Kein freier Port gefunden.",
+    "Another Armory is using these characters, but it does not answer. Quit it first: tray icon → “Quit Armory”. If there is no icon, restart your PC.": "Eine andere Armory benutzt diese Charaktere, antwortet aber nicht. Beende sie zuerst: Taskleisten-Symbol → „Armory beenden“. Wenn dort kein Symbol ist, starte deinen PC neu.",
     "The app does not understand how it was started: {0}": "Die App versteht nicht, wie sie gestartet wurde: {0=}",
     "--port needs a number from 1 to 65535, not “{0}”.": "--port braucht eine Zahl von 1 bis 65535, nicht „{0=}“.",
     "Could not check for a running Armory: {0}": "Prüfung auf eine laufende Armory fehlgeschlagen: {0}",

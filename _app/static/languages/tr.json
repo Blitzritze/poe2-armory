@@ -2168,6 +2168,7 @@
     "There is no character folder “{0}”, and there is none at all in {1}.": "“{0=}” adında bir karakter klasörü yok, {1=} içinde de hiç yok.",
     "There is no character folder “{0}”. In {1} there are: {2}.": "“{0=}” adında bir karakter klasörü yok. {1=} içinde bunlar var: {2=}.",
     "No free port found.": "Boş bağlantı noktası bulunamadı.",
+    "Another Armory is using these characters, but it does not answer. Quit it first: tray icon → “Quit Armory”. If there is no icon, restart your PC.": "Başka bir Armory bu karakterleri kullanıyor ama yanıt vermiyor. Önce onu kapat: tepsi simgesi → “Armory’den çık”. Simge yoksa bilgisayarını yeniden başlat.",
     "The app does not understand how it was started: {0}": "Uygulama nasıl başlatıldığını anlamıyor: {0=}",
     "--port needs a number from 1 to 65535, not “{0}”.": "--port için 1 ile 65535 arasında bir sayı gerekir, “{0=}” değil.",
     "Could not check for a running Armory: {0}": "Çalışan bir Armory olup olmadığı kontrol edilemedi: {0}",

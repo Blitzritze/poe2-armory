@@ -2168,6 +2168,7 @@
     "There is no character folder “{0}”, and there is none at all in {1}.": "Il n’y a pas de dossier de personnage « {0=} », et il n’y en a aucun dans {1=}.",
     "There is no character folder “{0}”. In {1} there are: {2}.": "Il n’y a pas de dossier de personnage « {0=} ». Dans {1=} il y a : {2=}.",
     "No free port found.": "Aucun port libre trouvé.",
+    "Another Armory is using these characters, but it does not answer. Quit it first: tray icon → “Quit Armory”. If there is no icon, restart your PC.": "Une autre Armory utilise ces personnages, mais ne répond pas. Quitte-la d’abord : icône de la zone de notification → « Quitter Armory ». S’il n’y a pas d’icône, redémarre ton PC.",
     "The app does not understand how it was started: {0}": "L’app ne comprend pas comment elle a été lancée : {0=}",
     "--port needs a number from 1 to 65535, not “{0}”.": "--port a besoin d’un nombre de 1 à 65535, pas « {0=} ».",
     "Could not check for a running Armory: {0}": "Impossible de vérifier si Armory tourne déjà : {0}",
