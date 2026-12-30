@@ -37,7 +37,7 @@ class BrowserWindow {
   hide() { this.visible = false; note(this.name, 'hide'); }
   isVisible() { return this.visible; } isFocused() { return this.visible; } isDestroyed() { return false; }
 }
-const display = { workArea: { x: 0, y: 0, width: 1920, height: 1040 } };
+const display = { bounds: { x: 0, y: 0, width: 1920, height: 1080 }, workArea: { x: 0, y: 0, width: 1920, height: 1040 } };
 const electron = {
   app: { requestSingleInstanceLock: () => true, on: () => {}, whenReady: () => Promise.resolve(), quit: () => note('app quit'), getAppMetrics: () => [] },
   BrowserWindow,
@@ -46,7 +46,7 @@ const electron = {
     unregister: k => { keys.delete(k); note('hotkey off', k); }, unregisterAll: () => keys.clear(),
   },
   ipcMain: { handle: (c, f) => handlers.set(c, f), on: (c, f) => handlers.set(c, f) },
-  screen: { getDisplayMatching: () => display, getPrimaryDisplay: () => display, getDisplayNearestPoint: () => display, getCursorScreenPoint: () => ({ x: 0, y: 0 }) },
+  screen: { getAllDisplays: () => [display], getDisplayMatching: () => display, getPrimaryDisplay: () => display, getDisplayNearestPoint: () => display, getCursorScreenPoint: () => ({ x: 0, y: 0 }) },
   shell: { openExternal: u => note('open', u) },
   Tray: class { on() {} setToolTip(t) { note('tooltip', t); } setContextMenu(m) { menu = m; note('menu', m.map(x => (x.label ? `${x.label}${x.checked === undefined ? '' : x.checked ? ' [x]' : ' [ ]'}` : '-')).join(' | ')); } },
   Menu: { buildFromTemplate: m => m },
