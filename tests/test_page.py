@@ -18,9 +18,9 @@ import wanted  # noqa: E402
 
 # Takes these functions, or constants of one line and objects, out of a script of the page and runs a scenario with them
 RUN = r"""
-const fs = require('fs'), path = require('path'), [file, names, scenario, cases] = process.argv.slice(1);
+const fs = require('fs'), path = require('path'), [file, names, scenario, cases] = JSON.parse(fs.readFileSync(0, 'utf8'));  // a command line of Windows has at most 32,767 characters
 const read = f => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n'), code = read(file);  // Git gives them other line endings on Windows. Scenarios can use “code”
-const parts = JSON.parse(names).map(name => {
+const parts = names.map(name => {
   const [n, other] = name.split(':').reverse(), from = other ? read(path.join(path.dirname(file), other)) : code;
   const m = from.match(new RegExp(`^(?:async )?function ${n}\\([^]*?^}`, 'm')) || from.match(new RegExp(`^const ${n} = \\{\\n[^]*?^};`, 'm')) || from.match(new RegExp(`^const ${n} = .*`, 'm'));
   if (!m) throw new Error(`${n} is not in ${file}`);
@@ -28,7 +28,7 @@ const parts = JSON.parse(names).map(name => {
 });
 const whole = parts.join('\n') + '\n' + scenario;
 if (!cases) new Function(whole)();
-else (async () => { const out = []; for (const c of JSON.parse(cases)) out.push(await new Function('given', whole)(c)); console.log(JSON.stringify(out)); })();  // all in one process
+else (async () => { const out = []; for (const c of cases) out.push(await new Function('given', whole)(c)); console.log(JSON.stringify(out)); })();  // all in one process
 """
 
 
@@ -44,7 +44,7 @@ class Page(unittest.TestCase):
         if asks := [n for n in names if n in ("api", "app.js:api", "saveOnLeaving")]:  # they say for which character they ask
             where = "" if asks == ["api"] else "app.js:"
             names, scenario = [f"{where}sending", *([f"{where}asksAi"] if asks != ["saveOnLeaving"] else []), *names], "globalThis.TOUR ??= null; globalThis.SETUP ??= { profileStart: 'Übung 1' };" + scenario
-        r = subprocess.run(["node", "-e", RUN, str(STATIC / file), json.dumps(names), scenario, *([json.dumps(cases, ensure_ascii=False)] if cases else [])], capture_output=True, text=True, encoding="utf-8", timeout=20)
+        r = subprocess.run(["node", "-e", RUN], input=json.dumps([str(STATIC / file), names, scenario, cases or None]), capture_output=True, text=True, encoding="utf-8", timeout=20)
         self.assertEqual(r.returncode, 0, r.stderr)
         return json.loads(r.stdout)
 
