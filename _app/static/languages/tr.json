@@ -1038,7 +1038,6 @@
     "Pinned": "Sabitlendi",
     "Quit Armory": "Armory’den çık",
     "This key does not work.": "Bu tuş kullanılamaz.",
-    "You need single letters and digits in the game. Use an F key or combine with Ctrl/Alt/Shift.": "Tek başına harfler ve rakamlar sana oyunda lazım. Bir F tuşu kullan veya Ctrl/Alt/Shift ile birleştir.",
     "{0} is used by the game ({1}).": "{0} oyun tarafından kullanılıyor ({1}).",
     "This key is already in use.": "Bu tuş zaten kullanılıyor.",
     "This key is already taken by another program or invalid.": "Bu tuşu başka bir program kullanıyor veya tuş geçersiz.",
@@ -1609,7 +1608,10 @@
     "Three questions are being answered already, this one is number {0} in line": "Üç soru zaten yanıtlanıyor, bu soru {0}. sırada bekliyor",
     "<b>The comparison of items still needs this:</b> {0}. Everything else works without it. You can add it at any time: the Settings tab opens the setup again.": "<b>Eşya karşılaştırması için hâlâ gereken:</b> {0}. Geri kalan her şey bunsuz da çalışır. İstediğin zaman ekleyebilirsin: Ayarlar sekmesi kurulumu yeniden açar.",
     "Setup of this character": "Bu karakterin kurulumu",
-    "No skill gems yet. Turn on Gem mode and copy your first one in the game.": "Henüz Skill Gem yok. Gem modunu aç ve oyunda ilkini kopyala."
+    "No skill gems yet. Turn on Gem mode and copy your first one in the game.": "Henüz Skill Gem yok. Gem modunu aç ve oyunda ilkini kopyala.",
+    "You need this key in the game. Use an F key or combine with Ctrl/Alt/Shift.": "Bu tuş sana oyunda lazım. Bir F tuşu kullan veya Ctrl/Alt/Shift ile birleştir.",
+    "The overlay opens with {0}, but you need this key in the game. You can choose a different one in the Settings tab.": "Overlay {0} ile açılıyor, ama bu tuş sana oyunda lazım. Ayarlar sekmesinde başka bir tuş seçebilirsin.",
+    "You need this key in the game. Please choose a different one.": "Bu tuş sana oyunda lazım. Lütfen başka bir tuş seç."
   },
   "server": {
     "Texts of your game": "Oyununun metinleri",

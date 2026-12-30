@@ -1038,7 +1038,6 @@
     "Pinned": "Angeheftet",
     "Quit Armory": "Armory beenden",
     "This key does not work.": "Diese Taste geht nicht.",
-    "You need single letters and digits in the game. Use an F key or combine with Ctrl/Alt/Shift.": "Einzelne Buchstaben und Ziffern brauchst du im Spiel. Nimm eine F-Taste oder kombiniere mit Strg/Alt/Umschalt.",
     "{0} is used by the game ({1}).": "{0} ist im Spiel belegt ({1}).",
     "This key is already in use.": "Diese Taste ist schon vergeben.",
     "This key is already taken by another program or invalid.": "Diese Taste ist schon von einem anderen Programm belegt oder ungültig.",
@@ -1609,7 +1608,10 @@
     "Three questions are being answered already, this one is number {0} in line": "Drei Fragen werden gerade beantwortet, diese ist Nummer {0} in der Schlange",
     "<b>The comparison of items still needs this:</b> {0}. Everything else works without it. You can add it at any time: the Settings tab opens the setup again.": "<b>Für den Vergleich von Items fehlt noch:</b> {0}. Alles andere klappt auch so. Du kannst es jederzeit ergänzen: Der Tab Einstellungen öffnet die Einrichtung wieder.",
     "Setup of this character": "Einrichtung dieses Charakters",
-    "No skill gems yet. Turn on Gem mode and copy your first one in the game.": "Noch keine Skill-Gems. Schalte den Gem-Modus ein und kopiere dein erstes im Spiel."
+    "No skill gems yet. Turn on Gem mode and copy your first one in the game.": "Noch keine Skill-Gems. Schalte den Gem-Modus ein und kopiere dein erstes im Spiel.",
+    "You need this key in the game. Use an F key or combine with Ctrl/Alt/Shift.": "Diese Taste brauchst du im Spiel. Nimm eine F-Taste oder kombiniere mit Strg/Alt/Umschalt.",
+    "The overlay opens with {0}, but you need this key in the game. You can choose a different one in the Settings tab.": "Das Overlay öffnet sich mit {0}, aber diese Taste brauchst du im Spiel. Im Tab Einstellungen kannst du eine andere wählen.",
+    "You need this key in the game. Please choose a different one.": "Diese Taste brauchst du im Spiel. Bitte wähle eine andere."
   },
   "server": {
     "Texts of your game": "Texte deines Spiels",

@@ -1038,7 +1038,6 @@
     "Pinned": "Fixado",
     "Quit Armory": "Fechar o Armory",
     "This key does not work.": "Esta tecla não funciona.",
-    "You need single letters and digits in the game. Use an F key or combine with Ctrl/Alt/Shift.": "Você precisa das letras e números sozinhos no jogo. Use uma tecla F ou combine com Ctrl/Alt/Shift.",
     "{0} is used by the game ({1}).": "{0} é usado pelo jogo ({1}).",
     "This key is already in use.": "Esta tecla já está em uso.",
     "This key is already taken by another program or invalid.": "Esta tecla já é usada por outro programa ou é inválida.",
@@ -1609,7 +1608,10 @@
     "Three questions are being answered already, this one is number {0} in line": "Três perguntas já estão sendo respondidas, esta é a número {0} da fila",
     "<b>The comparison of items still needs this:</b> {0}. Everything else works without it. You can add it at any time: the Settings tab opens the setup again.": "<b>Para comparar itens ainda falta:</b> {0}. Todo o resto funciona sem isso. Você pode adicionar a qualquer momento: a aba Configurações abre a configuração inicial de novo.",
     "Setup of this character": "Configuração inicial deste personagem",
-    "No skill gems yet. Turn on Gem mode and copy your first one in the game.": "Ainda não há Skill Gems. Ligue o modo Gemas e copie a primeira no jogo."
+    "No skill gems yet. Turn on Gem mode and copy your first one in the game.": "Ainda não há Skill Gems. Ligue o modo Gemas e copie a primeira no jogo.",
+    "You need this key in the game. Use an F key or combine with Ctrl/Alt/Shift.": "Você precisa desta tecla no jogo. Use uma tecla F ou combine com Ctrl/Alt/Shift.",
+    "The overlay opens with {0}, but you need this key in the game. You can choose a different one in the Settings tab.": "O overlay abre com {0}, mas você precisa dessa tecla no jogo. Você pode escolher outra na aba Configurações.",
+    "You need this key in the game. Please choose a different one.": "Você precisa desta tecla no jogo. Escolha outra."
   },
   "server": {
     "Texts of your game": "Textos do seu jogo",

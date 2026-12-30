@@ -227,7 +227,7 @@ Keep this table up to date and push it with every group. State: open, done, gone
 | 49. Hint in the search field | done | | Measured in all eleven languages and both designs from 380 to 1600 px. In very narrow windows “Undo” is only its symbol |
 | 51. Amounts from 100 on | done | | Measured with amounts up to 99,999 in every tab of the stash from 380 to 1600 px. The number gets smaller with the slot, and in small slots 12,345 is “12k” |
 | 68. Only with the mouse | done | | Each of these areas is one stop for Tab, the arrow keys, Home and End move in it. Tried with the keyboard only at 380, 900 and 1300 px. The tree itself is still for the mouse, its lists name the points |
-| 69. Keys for the overlay | open | | |
+| 69. Keys for the overlay | done | | On Windows with the game: set the hotkey to Space in the Settings of the overlay, it has to be refused. Whoever has such a key already is told once when the overlay opens, and below the key |
 | 70. Browser that stores nothing | open | | |
 | **F** | | | Tests, numbers, push: |
 | 17. Damaged settings | open | | |

@@ -1038,7 +1038,6 @@
     "Pinned": "Закреплено",
     "Quit Armory": "Закрыть Armory",
     "This key does not work.": "Эта клавиша не подходит.",
-    "You need single letters and digits in the game. Use an F key or combine with Ctrl/Alt/Shift.": "Отдельные буквы и цифры нужны тебе в игре. Возьми F-клавишу или сочетание с Ctrl/Alt/Shift.",
     "{0} is used by the game ({1}).": "{0} занята игрой ({1}).",
     "This key is already in use.": "Эта клавиша уже используется.",
     "This key is already taken by another program or invalid.": "Эта клавиша уже занята другой программой или недопустима.",
@@ -1609,7 +1608,10 @@
     "Three questions are being answered already, this one is number {0} in line": "Уже обрабатываются три вопроса, этот — номер {0} в очереди",
     "<b>The comparison of items still needs this:</b> {0}. Everything else works without it. You can add it at any time: the Settings tab opens the setup again.": "<b>Для сравнения предметов ещё не хватает:</b> {0}. Всё остальное работает и без этого. Добавить можно в любой момент: настройка снова открывается на вкладке «Настройки».",
     "Setup of this character": "Настройка этого персонажа",
-    "No skill gems yet. Turn on Gem mode and copy your first one in the game.": "Skill Gems пока нет. Включи режим «Камни» и скопируй в игре первый."
+    "No skill gems yet. Turn on Gem mode and copy your first one in the game.": "Skill Gems пока нет. Включи режим «Камни» и скопируй в игре первый.",
+    "You need this key in the game. Use an F key or combine with Ctrl/Alt/Shift.": "Эта клавиша нужна тебе в игре. Возьми F-клавишу или сочетание с Ctrl/Alt/Shift.",
+    "The overlay opens with {0}, but you need this key in the game. You can choose a different one in the Settings tab.": "Оверлей открывается клавишей {0}, но она нужна тебе в игре. Другую можно выбрать на вкладке «Настройки».",
+    "You need this key in the game. Please choose a different one.": "Эта клавиша нужна тебе в игре. Выбери другую."
   },
   "server": {
     "Texts of your game": "Тексты твоей игры",

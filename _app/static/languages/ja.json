@@ -1037,7 +1037,6 @@
     "Pinned": "固定",
     "Quit Armory": "Armoryを終了",
     "This key does not work.": "このキーは使えません。",
-    "You need single letters and digits in the game. Use an F key or combine with Ctrl/Alt/Shift.": "文字キーや数字キーはゲームで使います。Fキーを使うか、Ctrl/Alt/Shiftと組み合わせてください。",
     "{0} is used by the game ({1}).": "{0}はゲームで使われています（{1}）。",
     "This key is already in use.": "このキーはすでに使われています。",
     "This key is already taken by another program or invalid.": "このキーは別のプログラムが使っているか、無効なキーです。",
@@ -1608,7 +1607,10 @@
     "Three questions are being answered already, this one is number {0} in line": "すでに3つの質問に回答中です。この質問は{0}番目に待っています",
     "<b>The comparison of items still needs this:</b> {0}. Everything else works without it. You can add it at any time: the Settings tab opens the setup again.": "<b>アイテムの比較にはまだ次が必要です：</b>{0}。それ以外はなくても使えます。いつでも追加できます。「設定」タブからセットアップをもう一度開けます。",
     "Setup of this character": "このキャラクターのセットアップ",
-    "No skill gems yet. Turn on Gem mode and copy your first one in the game.": "Skill Gemはまだありません。ジェムモードをオンにして、ゲームで最初の1つをコピーしてください。"
+    "No skill gems yet. Turn on Gem mode and copy your first one in the game.": "Skill Gemはまだありません。ジェムモードをオンにして、ゲームで最初の1つをコピーしてください。",
+    "You need this key in the game. Use an F key or combine with Ctrl/Alt/Shift.": "このキーはゲームで使います。Fキーを使うか、Ctrl/Alt/Shiftと組み合わせてください。",
+    "The overlay opens with {0}, but you need this key in the game. You can choose a different one in the Settings tab.": "オーバーレイは{0}で開きますが、このキーはゲームで使います。「設定」タブで別のキーを選べます。",
+    "You need this key in the game. Please choose a different one.": "このキーはゲームで使います。別のキーを選んでください。"
   },
   "server": {
     "Texts of your game": "ゲームのテキスト",

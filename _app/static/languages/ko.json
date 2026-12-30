@@ -1037,7 +1037,6 @@
     "Pinned": "고정됨",
     "Quit Armory": "Armory 종료",
     "This key does not work.": "이 키는 쓸 수 없습니다.",
-    "You need single letters and digits in the game. Use an F key or combine with Ctrl/Alt/Shift.": "글자 키와 숫자 키는 게임에서 쓰입니다. F 키를 쓰거나 Ctrl/Alt/Shift와 조합하세요.",
     "{0} is used by the game ({1}).": "{0}: 게임에서 사용하는 키입니다({1}).",
     "This key is already in use.": "이미 사용 중인 키입니다.",
     "This key is already taken by another program or invalid.": "다른 프로그램이 쓰고 있거나 사용할 수 없는 키입니다.",
@@ -1608,7 +1607,10 @@
     "Three questions are being answered already, this one is number {0} in line": "이미 질문 세 개에 답하는 중이에요. 이 질문은 대기 {0}번째예요",
     "<b>The comparison of items still needs this:</b> {0}. Everything else works without it. You can add it at any time: the Settings tab opens the setup again.": "<b>아이템 비교에 아직 필요한 것:</b> {0}. 나머지는 없어도 모두 작동합니다. 언제든지 추가할 수 있습니다. 설정 탭에서 초기 설정을 다시 열 수 있습니다.",
     "Setup of this character": "이 캐릭터의 초기 설정",
-    "No skill gems yet. Turn on Gem mode and copy your first one in the game.": "아직 Skill Gem이 없습니다. 젬 모드를 켜고 게임에서 첫 번째 Skill Gem을 복사하세요."
+    "No skill gems yet. Turn on Gem mode and copy your first one in the game.": "아직 Skill Gem이 없습니다. 젬 모드를 켜고 게임에서 첫 번째 Skill Gem을 복사하세요.",
+    "You need this key in the game. Use an F key or combine with Ctrl/Alt/Shift.": "이 키는 게임에서 쓰입니다. F 키를 쓰거나 Ctrl/Alt/Shift와 조합하세요.",
+    "The overlay opens with {0}, but you need this key in the game. You can choose a different one in the Settings tab.": "오버레이가 {0} 키로 열리는데, 이 키는 게임에서 쓰입니다. 설정 탭에서 다른 키를 선택할 수 있습니다.",
+    "You need this key in the game. Please choose a different one.": "이 키는 게임에서 쓰입니다. 다른 키를 선택하세요."
   },
   "server": {
     "Texts of your game": "게임 텍스트",

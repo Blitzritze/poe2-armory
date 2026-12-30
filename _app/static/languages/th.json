@@ -1037,7 +1037,6 @@
     "Pinned": "ปักหมุดแล้ว",
     "Quit Armory": "ปิด Armory",
     "This key does not work.": "ใช้ปุ่มนี้ไม่ได้",
-    "You need single letters and digits in the game. Use an F key or combine with Ctrl/Alt/Shift.": "ตัวอักษรและตัวเลขเดี่ยว ๆ ต้องใช้ในเกม ให้ใช้ปุ่ม F หรือกดร่วมกับ Ctrl/Alt/Shift",
     "{0} is used by the game ({1}).": "เกมใช้ {0} อยู่ ({1})",
     "This key is already in use.": "ปุ่มนี้ถูกใช้แล้ว",
     "This key is already taken by another program or invalid.": "โปรแกรมอื่นใช้ปุ่มนี้อยู่ หรือปุ่มนี้ใช้ไม่ได้",
@@ -1608,7 +1607,10 @@
     "Three questions are being answered already, this one is number {0} in line": "กำลังตอบอยู่สามคำถาม คำถามนี้อยู่คิวที่ {0}",
     "<b>The comparison of items still needs this:</b> {0}. Everything else works without it. You can add it at any time: the Settings tab opens the setup again.": "<b>การเปรียบเทียบไอเทมยังขาด:</b> {0} ส่วนอื่นใช้ได้โดยไม่ต้องมี เพิ่มได้ทุกเมื่อ: เปิดการตั้งค่าเริ่มต้นได้อีกครั้งจากแท็บการตั้งค่า",
     "Setup of this character": "การตั้งค่าเริ่มต้นของตัวละครนี้",
-    "No skill gems yet. Turn on Gem mode and copy your first one in the game.": "ยังไม่มี Skill Gem เปิดโหมดหินแล้วคัดลอกอันแรกของคุณในเกม"
+    "No skill gems yet. Turn on Gem mode and copy your first one in the game.": "ยังไม่มี Skill Gem เปิดโหมดหินแล้วคัดลอกอันแรกของคุณในเกม",
+    "You need this key in the game. Use an F key or combine with Ctrl/Alt/Shift.": "ปุ่มนี้ต้องใช้ในเกม ให้ใช้ปุ่ม F หรือกดร่วมกับ Ctrl/Alt/Shift",
+    "The overlay opens with {0}, but you need this key in the game. You can choose a different one in the Settings tab.": "โอเวอร์เลย์เปิดด้วย {0} แต่ปุ่มนี้ต้องใช้ในเกม เลือกปุ่มอื่นได้ในแท็บการตั้งค่า",
+    "You need this key in the game. Please choose a different one.": "ปุ่มนี้ต้องใช้ในเกม โปรดเลือกปุ่มอื่น"
   },
   "server": {
     "Texts of your game": "ข้อความของเกม",

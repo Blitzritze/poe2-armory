@@ -17,6 +17,8 @@ try { if (!fs.existsSync(SETTINGS_FILE)) fs.renameSync(path.join(__dirname, 'ein
 const DEFAULTS = { hotkey: 'F2', opacity: 0.93, pinned: false, window: null, tracker: true, tracker_pos: null,
   card: true, card_place: 'top', card_seconds: 8,  // the card after copying an item
   room: false, room_windows: ['inventory', 'character', 'skills', 'passives', 'world'] };  // the windows of the game the overlay makes room for
+// Letters and digits are skills and the chat. The others the game needs itself, for flasks, menus, the chat and to move
+const neededByGame = hotkey => /^([A-Z0-9]|Num\d|Space|Enter|Return|Tab|Backspace|Delete|Left|Right|Up|Down|Escape)$/i.test(hotkey);
 const usedByGame = hotkey => ({ F1: L('performance display'), F8: L('screenshot') })[hotkey];
 let settings = { ...DEFAULTS, ...readSettings() };
 let win = null, tray = null;
@@ -58,7 +60,7 @@ function writeSettings() { try { fs.writeFileSync(SETTINGS_FILE, JSON.stringify(
 const baseUrl = () => `http://127.0.0.1:${port}`;
 // http://127.0.0.1:8737@example.com/ begins like the address of the app, but it is another computer
 const isOwn = url => { try { return new URL(url).origin === baseUrl(); } catch { return false; } };
-const publicSettings = () => ({ hotkey: settings.hotkey, opacity: settings.opacity, pinned: settings.pinned, tracker: settings.tracker !== false,
+const publicSettings = () => ({ hotkey: settings.hotkey, hotkey_needed: neededByGame(settings.hotkey), opacity: settings.opacity, pinned: settings.pinned, tracker: settings.tracker !== false,
   card: settings.card !== false, card_place: settings.card_place, card_seconds: settings.card_seconds, answers: settings.answers !== false, room: !!settings.room, room_windows: settings.room_windows, hotkeyError: hotkeyError, gameSeen: gameSeen, port });
 
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -475,9 +477,9 @@ ipcMain.handle('ov:reset', () => {
 ipcMain.handle('ov:hotkey', (e, hotkey) => {
   if (!/^((Control|Alt|Shift)\+){0,3}[^+]+$/.test(hotkey)) return { ok: false, error: L('This key does not work.') };
   const keyOnly = !hotkey.includes('+');
-  if (keyOnly && /^([A-Z0-9]|Num\d)$/.test(hotkey)) return { ok: false, error: L('You need single letters and digits in the game. Use an F key or combine with Ctrl/Alt/Shift.') };
+  if (neededByGame(hotkey)) return { ok: false, error: L('You need this key in the game. Use an F key or combine with Ctrl/Alt/Shift.') };
   if (keyOnly && usedByGame(hotkey)) return { ok: false, error: L`${hotkey} is used by the game (${usedByGame(hotkey)}).` };
-  if (hotkey === 'Escape' || hotkey === 'Control+Alt+C') return { ok: false, error: L('This key is already in use.') };
+  if (hotkey === 'Control+Alt+C') return { ok: false, error: L('This key is already in use.') };
   releaseHotkey();
   let ok = false;
   try { ok = globalShortcut.register(hotkey, toggleWindow); } catch { ok = false; }

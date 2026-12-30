@@ -26,6 +26,7 @@
     $('#ov-close').title = L`Close (Esc or ${$('#ov-hotkey').textContent})`;
     $('#ov-status').innerHTML = settings.hotkeyError
       ? L`<span class="error">This key is taken by another program. Please choose a different one.</span>`
+      : settings.hotkey_needed ? L('<span class="warning">You need this key in the game. Please choose a different one.</span>')
       : settings.gameSeen ? L('<span class="good">Game detected, hotkey ready.</span>')
         : L('<span class="quiet">The game has not been in the foreground yet. The hotkey becomes active as soon as it is.</span>');
   };
@@ -111,6 +112,15 @@
     if ((e.key === 'Escape' && !e.ctrlKey && !e.altKey) || matches(e)) { e.preventDefault(); ov.hide(); }
   });
 
+  // Until December 2026 the app also took keys like Space. Whoever has one keeps it and is told once, below the key it always stands
+  const tellHotkey = () => {
+    if (!settings.hotkey_needed || document.querySelector('dialog[open]')) return;
+    try {
+      if (localStorage.getItem('armory-hotkey-told') === settings.hotkey) return;
+      localStorage.setItem('armory-hotkey-told', settings.hotkey);
+    } catch { return; }
+    showMessage(L`The overlay opens with ${$('#ov-hotkey').textContent}, but you need this key in the game. You can choose a different one in the Settings tab.`);
+  };
   // Get fresh data right away when opening, and draw the tree again
-  ov.onShow(() => { again(); poll(true); if (window.showTree && $('#tab-tree').classList.contains('active')) window.showTree(); });
+  ov.onShow(() => { again().then(tellHotkey); poll(true); if (window.showTree && $('#tab-tree').classList.contains('active')) window.showTree(); });
 })();

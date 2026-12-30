@@ -1038,7 +1038,6 @@
     "Pinned": "Épinglé",
     "Quit Armory": "Quitter Armory",
     "This key does not work.": "Cette touche ne fonctionne pas.",
-    "You need single letters and digits in the game. Use an F key or combine with Ctrl/Alt/Shift.": "Les lettres et les chiffres seuls servent en jeu. Prends une touche F ou combine avec Ctrl/Alt/Maj.",
     "{0} is used by the game ({1}).": "{0} est utilisé par le jeu ({1}).",
     "This key is already in use.": "Cette touche est déjà utilisée.",
     "This key is already taken by another program or invalid.": "Cette touche est déjà prise par un autre programme ou n’est pas valide.",
@@ -1609,7 +1608,10 @@
     "Three questions are being answered already, this one is number {0} in line": "Trois questions sont déjà en cours, celle-ci est numéro {0} dans la file",
     "<b>The comparison of items still needs this:</b> {0}. Everything else works without it. You can add it at any time: the Settings tab opens the setup again.": "<b>Pour comparer les objets, il manque encore :</b> {0}. Tout le reste fonctionne sans. Tu peux l’ajouter à tout moment : l’onglet Réglages rouvre la configuration.",
     "Setup of this character": "Configuration de ce personnage",
-    "No skill gems yet. Turn on Gem mode and copy your first one in the game.": "Pas encore de Skill Gems. Active le mode Gemmes et copie la première dans le jeu."
+    "No skill gems yet. Turn on Gem mode and copy your first one in the game.": "Pas encore de Skill Gems. Active le mode Gemmes et copie la première dans le jeu.",
+    "You need this key in the game. Use an F key or combine with Ctrl/Alt/Shift.": "Cette touche sert en jeu. Prends une touche F ou combine avec Ctrl/Alt/Maj.",
+    "The overlay opens with {0}, but you need this key in the game. You can choose a different one in the Settings tab.": "L’overlay s’ouvre avec {0}, mais cette touche te sert en jeu. Tu peux en choisir une autre dans l’onglet Réglages.",
+    "You need this key in the game. Please choose a different one.": "Cette touche sert en jeu. Choisis-en une autre."
   },
   "server": {
     "Texts of your game": "Textes de ton jeu",

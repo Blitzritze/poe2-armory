@@ -1096,15 +1096,17 @@ class Overlay(Page):
         usual = [1550, 229]
         self.assertEqual(self.tracker(*((n, pos, "bottom") for n, pos in ((1, None), (1, (300, 400)), (2, (2500, 200)), (1, (2500, 200)), (1, (300, 1100))))), [usual, [300, 400], [2500, 200], usual, usual])
 
-    def test_a_hotkey_that_you_need_for_typing(self):
-        """A letter or a digit alone would open the overlay in the middle of a message. The digits of the number pad are typed as well."""
-        shown = self.run_page("../overlay/main.js", [], r"""
+    def test_a_hotkey_that_you_need_in_the_game(self):
+        """A letter or a digit alone would open the overlay in the middle of a message. The digits of the number pad are typed as well.
+        Space, Enter, Tab and the others alone were taken too, but then the game does not get them any more."""
+        shown = self.run_page("../overlay/main.js", ["neededByGame"], r"""
             const ipcMain = { handle: (name, f) => { hotkey = f; } }, L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), settings = {}, writeSettings = () => {}, trayMenu = () => {}, releaseHotkey = () => {}, toggleWindow = () => {};
             const usedByGame = () => '', publicSettings = () => settings, globalShortcut = { register: () => true, unregister() {} }; let hotkey;
             eval(code.match(/^ipcMain\.handle\('ov:hotkey', [^]*?\n\}\);/m)[0]);
-            const r = hotkey(null, given); return r.ok || r.error.split('.')[0];""", "F2", "A", "5", "Num5", "Control+Num5", "Control+5", "Alt+A")
-        no = "You need single letters and digits in the game"
-        self.assertEqual(shown, [True, no, no, no, True, True, True])
+            const r = hotkey(null, given); return r.ok || r.error.split('.')[0];""", "F2", "A", "5", "Num5", "Control+Num5", "Control+5", "Alt+A",
+                              "Space", "Enter", "Tab", "Backspace", "Delete", "Left", "Down", "Escape", "Control+Space", "Shift+Tab", "Insert", "F12")
+        no = "You need this key in the game"
+        self.assertEqual(shown, [True, no, no, no, True, True, True, *[no] * 8, True, True, True, True])
 
     def test_the_quest_tracker_on_top_of_the_taskbar(self):
         """It lies above the taskbar, so you can put it there. With the taskbar at the top of the screen it jumped away at every start."""
@@ -1138,6 +1140,16 @@ class OverlayPanel(Page):
               return [$('#ov-pin').classes.has('on'), $('#ov-tracker').checked, $('#ov-status').innerHTML.includes('Game detected'), $('#ov-room-more').innerHTML.includes('data-room="inventory"'), $('#ov-autostart').checked];
             });""", "", '#tabs [data-tab="settings"]', "#ov-settings")
         self.assertEqual(shown, [[True, False, True, True, True]] * 3)
+
+    def test_a_hotkey_from_an_earlier_version(self):
+        """Whoever has Space keeps it, is told once, and below the key it always stands."""
+        shown = self.run_page("overlay.js", [], self.WORLD.replace("eval(code);", """const told = [], kept = {}, localStorage = { getItem: k => kept[k] ?? null, setItem: (k, x) => { kept[k] = x; } }, showMessage = t => told.push(t.split(',')[0]);
+            globalThis.document.querySelector = () => null; Object.assign(program, given); eval(code);""") + r"""
+            return wait().then(async () => {
+              opened(); await wait(); opened(); await wait();
+              return [told, $('#ov-status').innerHTML.includes('You need this key in the game'), program.hotkey];
+            });""", {"hotkey": "Space", "hotkey_needed": True}, {"hotkey": "F2", "hotkey_needed": False})
+        self.assertEqual(shown, [[["The overlay opens with Space"], True, "Space"], [[], False, "F2"]])
 
     def test_the_start_with_windows_in_the_menu(self):
         """The menu next to the clock showed how it was when the overlay started, also after a click on the switch in the panel."""

@@ -1037,7 +1037,6 @@
     "Pinned": "已釘選",
     "Quit Armory": "結束 Armory",
     "This key does not work.": "這個按鍵不能使用。",
-    "You need single letters and digits in the game. Use an F key or combine with Ctrl/Alt/Shift.": "單獨的字母和數字鍵在遊戲中會用到。請使用 F 鍵，或搭配 Ctrl/Alt/Shift。",
     "{0} is used by the game ({1}).": "{0} 已被遊戲使用（{1}）。",
     "This key is already in use.": "這個按鍵已經在使用了。",
     "This key is already taken by another program or invalid.": "這個按鍵已被其他程式使用，或是無效的按鍵。",
@@ -1608,7 +1607,10 @@
     "Three questions are being answered already, this one is number {0} in line": "已有三個問題正在回答，這個問題排在第 {0} 位",
     "<b>The comparison of items still needs this:</b> {0}. Everything else works without it. You can add it at any time: the Settings tab opens the setup again.": "<b>比較物品還需要：</b>{0}。其他功能沒有它也能使用。你隨時可以補上：從「設定」分頁可以再次開啟初始設定。",
     "Setup of this character": "這個角色的初始設定",
-    "No skill gems yet. Turn on Gem mode and copy your first one in the game.": "還沒有 Skill Gem。請開啟寶石模式，並在遊戲中複製第一顆。"
+    "No skill gems yet. Turn on Gem mode and copy your first one in the game.": "還沒有 Skill Gem。請開啟寶石模式，並在遊戲中複製第一顆。",
+    "You need this key in the game. Use an F key or combine with Ctrl/Alt/Shift.": "這個按鍵在遊戲中會用到。請使用 F 鍵，或搭配 Ctrl/Alt/Shift。",
+    "The overlay opens with {0}, but you need this key in the game. You can choose a different one in the Settings tab.": "覆蓋視窗用 {0} 開啟，但這個按鍵在遊戲中會用到。你可以在「設定」分頁選擇其他按鍵。",
+    "You need this key in the game. Please choose a different one.": "這個按鍵在遊戲中會用到，請選擇其他按鍵。"
   },
   "server": {
     "Texts of your game": "遊戲文字",
