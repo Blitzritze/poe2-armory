@@ -1782,6 +1782,8 @@
     "Not a must, but any chaos resistance helps against chaos damage.": "不是必要的，但只要有混沌抗性，就能減輕混沌傷害。",
     "Movement Speed: {0}%": "Movement Speed：{0}%",
     "Goal before maps: 25–30% (boots).": "打地圖前的目標：25–30%（鞋子）。",
+    "Resistances, Movement Speed and Life: the app does not know your gear yet": "抗性、Movement Speed 和生命：應用程式還不知道你的裝備",
+    "Click “Overwrite gear” in the Character tab, then copy every item you wear with Ctrl+Alt+C. An export code of Path of Building 2 brings your gear as well.": "在角色分頁按「覆寫裝備」，再用 Ctrl+Alt+C 複製你裝備的每件物品。Path of Building 2 的匯出代碼也能帶入你的裝備。",
     "The first waystones have area level 65.": "最初的 Waystone 區域等級是 65。",
     "Ascendancy points: {0} of 8": "昇華點數：{0}/8",
     "Passive tree: 1 point missing to the final target ({0})": "天賦樹：離最終目標（{0}）還差 1 點",
@@ -2624,7 +2626,8 @@
       "{0} charm slots are empty": "有 {0} 個護符欄位是空的",
       "Every charm protects you against something by itself.": "每個護符都會自動替你抵擋某種傷害。",
       "A flask or charm is switched on in Path of Building 2, so they are higher than in the game. Switch it off there, then generate and copy the code again.": "Path of Building 2 中有藥劑或護符處於開啟狀態，因此數值比遊戲中高。請在那裡關閉，再重新產生並複製代碼。",
-      "Delirium Drop": "譫妄戰利品"
+      "Delirium Drop": "譫妄戰利品",
+      "Resistances, Movement Speed and Life: the app does not know your gear yet": "抗性、移動速度 和生命：應用程式還不知道你的裝備"
     }
   }
 }

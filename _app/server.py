@@ -883,14 +883,19 @@ def endgame_checks() -> list[dict]:
     char, b = z["char"], z["calculated"]
     r7 = poeitem.resi_in_act(b["total"], char, 7)
     p = []
-    for e in ("fire", "cold", "lightning"):
+    known = bool(z["equip"])  # without gear the 0% would be wrong
+    if not known:
+        p.append({"text": "Resistances, Movement Speed and Life: the app does not know your gear yet", "ok": False,
+                  "tip": "Click “Overwrite gear” in the Character tab, then copy every item you wear with Ctrl+Alt+C. An export code of Path of Building 2 brings your gear as well."})
+    for e in ("fire", "cold", "lightning") if known else ():
         v = r7[e]["value"]
         p.append({"text": f"{poeitem.ELEM_NAME[e]} res in the endgame: {v}% (uncapped {r7[e]['uncapped']}%)", "ok": v >= 75,
                   "tip": "" if v >= 75 else f"{75 - v}% missing. The full penalty applies in the endgame."})
-    p.append({"text": f"Chaos res in the endgame: {r7['chaos']['value']}%", "ok": r7["chaos"]["value"] > 0,
-              "tip": "Not a must, but any chaos resistance helps against chaos damage." if r7["chaos"]["value"] <= 0 else ""})
-    ms = b["total"].get("ms", 0)
-    p.append({"text": f"Movement Speed: {ms}%", "ok": ms >= 25, "tip": "" if ms >= 25 else "Goal before maps: 25–30% (boots)."})
+    if known:
+        p.append({"text": f"Chaos res in the endgame: {r7['chaos']['value']}%", "ok": r7["chaos"]["value"] > 0,
+                  "tip": "Not a must, but any chaos resistance helps against chaos damage." if r7["chaos"]["value"] <= 0 else ""})
+        ms = b["total"].get("ms", 0)
+        p.append({"text": f"Movement Speed: {ms}%", "ok": ms >= 25, "tip": "" if ms >= 25 else "Goal before maps: 25–30% (boots)."})
     lv = int(char.get("level") or 1)
     p.append({"text": f"Level {lv}", "ok": lv >= 65, "tip": "" if lv >= 65 else "The first waystones have area level 65."})
     asc = ascendancy_points()
@@ -905,7 +910,7 @@ def endgame_checks() -> list[dict]:
                       "ok": remaining == 0, "tip": ""})
     except Exception:  # noqa: BLE001
         pass
-    if b.get("life_estimated"):
+    if known and b.get("life_estimated"):
         es = b.get("es_estimated") or b["total"].get("es", 0)
         p.append({"text": f"Life (estimated): {b['life_estimated']}, Energy Shield: {es}", "ok": None, "tip": ""})
     return p

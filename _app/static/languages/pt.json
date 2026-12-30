@@ -1783,6 +1783,8 @@
     "Not a must, but any chaos resistance helps against chaos damage.": "Não é obrigatório, mas qualquer resistência a caos ajuda contra dano de caos.",
     "Movement Speed: {0}%": "Movement Speed: {0}%",
     "Goal before maps: 25–30% (boots).": "Meta antes dos mapas: 25–30% (botas).",
+    "Resistances, Movement Speed and Life: the app does not know your gear yet": "Resistências, Movement Speed e vida: o app ainda não conhece o seu equipamento",
+    "Click “Overwrite gear” in the Character tab, then copy every item you wear with Ctrl+Alt+C. An export code of Path of Building 2 brings your gear as well.": "Clique em “Substituir equipamento” na aba Personagem e depois copie cada item que você usa com Ctrl+Alt+C. Um código de exportação do Path of Building 2 também traz o seu equipamento.",
     "The first waystones have area level 65.": "As primeiras waystones têm nível de área 65.",
     "Ascendancy points: {0} of 8": "Pontos de ascendência: {0} de 8",
     "Passive tree: 1 point missing to the final target ({0})": "Árvore de passivas: falta 1 ponto para o objetivo final ({0})",
@@ -2687,7 +2689,8 @@
       "A newer flask recovers much more.": "Um frasco mais novo recupera muito mais.",
       "Every charm protects you against something by itself.": "Cada patuá protege você sozinho contra alguma coisa.",
       "A flask or charm is switched on in Path of Building 2, so they are higher than in the game. Switch it off there, then generate and copy the code again.": "Há um frasco ou patuá ativado no Path of Building 2, por isso eles são maiores do que no jogo. Desative-o lá e depois gere e copie o código de novo.",
-      "Delirium Drop": "Item de Delírio"
+      "Delirium Drop": "Item de Delírio",
+      "Resistances, Movement Speed and Life: the app does not know your gear yet": "Resistências, velocidade de movimento e vida: o app ainda não conhece o seu equipamento"
     }
   }
 }

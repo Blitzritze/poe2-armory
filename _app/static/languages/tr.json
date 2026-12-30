@@ -1783,6 +1783,8 @@
     "Not a must, but any chaos resistance helps against chaos damage.": "Şart değil ama her kaos direnci kaos hasarına karşı işe yarar.",
     "Movement Speed: {0}%": "Movement Speed: %{0}",
     "Goal before maps: 25–30% (boots).": "Haritalardan önceki hedef: %25–30 (çizme).",
+    "Resistances, Movement Speed and Life: the app does not know your gear yet": "Dirençler, Movement Speed ve can: uygulama ekipmanını henüz bilmiyor",
+    "Click “Overwrite gear” in the Character tab, then copy every item you wear with Ctrl+Alt+C. An export code of Path of Building 2 brings your gear as well.": "Karakter sekmesinde “Ekipmanın üzerine yaz”a tıkla, sonra kuşandığın her eşyayı Ctrl+Alt+C ile kopyala. Path of Building 2’nin dışa aktarma kodu da ekipmanını getirir.",
     "The first waystones have area level 65.": "İlk Waystone’ların bölge seviyesi 65’tir.",
     "Ascendancy points: {0} of 8": "Ascendancy puanları: {0}/8",
     "Passive tree: 1 point missing to the final target ({0})": "Pasif ağacı: son hedefe 1 puan kaldı ({0})",

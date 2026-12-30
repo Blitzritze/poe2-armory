@@ -1783,6 +1783,8 @@
     "Not a must, but any chaos resistance helps against chaos damage.": "Pas indispensable, mais chaque résistance au chaos aide contre les dégâts de chaos.",
     "Movement Speed: {0}%": "Movement Speed : {0} %",
     "Goal before maps: 25–30% (boots).": "Objectif avant les maps : 25–30 % (bottes).",
+    "Resistances, Movement Speed and Life: the app does not know your gear yet": "Résistances, Movement Speed et vie : l’app ne connaît pas encore ton équipement",
+    "Click “Overwrite gear” in the Character tab, then copy every item you wear with Ctrl+Alt+C. An export code of Path of Building 2 brings your gear as well.": "Clique sur « Remplacer l’équipement » dans l’onglet Personnage, puis copie chaque objet que tu portes avec Ctrl+Alt+C. Un code d’export de Path of Building 2 apporte aussi ton équipement.",
     "The first waystones have area level 65.": "Les premières waystones ont le niveau de zone 65.",
     "Ascendancy points: {0} of 8": "Points d’ascendance : {0} sur 8",
     "Passive tree: 1 point missing to the final target ({0})": "Arbre des talents : il manque 1 point jusqu’à la cible finale ({0})",
@@ -2685,7 +2687,8 @@
       "A newer flask recovers much more.": "Un Flacon plus récent rend beaucoup plus.",
       "Every charm protects you against something by itself.": "Chaque Charme te protège tout seul contre quelque chose.",
       "A flask or charm is switched on in Path of Building 2, so they are higher than in the game. Switch it off there, then generate and copy the code again.": "Un Flacon ou un Charme est activé dans Path of Building 2, elles sont donc plus élevées que dans le jeu. Désactive-le là-bas, puis génère et copie le code à nouveau.",
-      "Delirium Drop": "Butin de Délire"
+      "Delirium Drop": "Butin de Délire",
+      "Resistances, Movement Speed and Life: the app does not know your gear yet": "Résistances, vitesse de déplacement et vie : l’app ne connaît pas encore ton équipement"
     }
   }
 }

@@ -1782,6 +1782,8 @@
     "Not a must, but any chaos resistance helps against chaos damage.": "필수는 아니지만, 카오스 저항은 조금만 있어도 카오스 피해를 줄여 줍니다.",
     "Movement Speed: {0}%": "Movement Speed: {0}%",
     "Goal before maps: 25–30% (boots).": "맵에 들어가기 전 목표: 25~30% (장화).",
+    "Resistances, Movement Speed and Life: the app does not know your gear yet": "저항, Movement Speed, 생명력: 앱이 아직 장비를 몰라요",
+    "Click “Overwrite gear” in the Character tab, then copy every item you wear with Ctrl+Alt+C. An export code of Path of Building 2 brings your gear as well.": "캐릭터 탭에서 “장비 덮어쓰기”를 클릭한 다음, 장착한 아이템을 모두 Ctrl+Alt+C로 복사하세요. Path of Building 2의 내보내기 코드로도 장비를 가져올 수 있습니다.",
     "The first waystones have area level 65.": "첫 Waystone의 지역 레벨은 65입니다.",
     "Ascendancy points: {0} of 8": "전직 포인트: {0}/8",
     "Passive tree: 1 point missing to the final target ({0})": "패시브 트리: 최종 목표({0})까지 1포인트 남음",
@@ -2642,7 +2644,8 @@
       "{0} charm slots are empty": "호신부 슬롯 {0}개가 비어 있음",
       "Every charm protects you against something by itself.": "호신부는 저마다 무언가로부터 저절로 지켜 줍니다.",
       "A flask or charm is switched on in Path of Building 2, so they are higher than in the game. Switch it off there, then generate and copy the code again.": "Path of Building 2에서 플라스크나 호신부가 켜져 있어 게임보다 높습니다. 그곳에서 끈 다음 코드를 다시 생성해 복사하세요.",
-      "Delirium Drop": "환영 전리품"
+      "Delirium Drop": "환영 전리품",
+      "Resistances, Movement Speed and Life: the app does not know your gear yet": "저항, 이동 속도, 생명력: 앱이 아직 장비를 몰라요"
     }
   }
 }

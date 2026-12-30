@@ -1782,6 +1782,8 @@
     "Not a must, but any chaos resistance helps against chaos damage.": "No es imprescindible, pero cualquier resistencia al caos ayuda contra el daño de caos.",
     "Movement Speed: {0}%": "Movement Speed: {0} %",
     "Goal before maps: 25–30% (boots).": "Meta antes de los mapas: 25–30 % (botas).",
+    "Resistances, Movement Speed and Life: the app does not know your gear yet": "Resistencias, Movement Speed y vida: la app aún no conoce tu equipo",
+    "Click “Overwrite gear” in the Character tab, then copy every item you wear with Ctrl+Alt+C. An export code of Path of Building 2 brings your gear as well.": "Haz clic en «Sobrescribir equipo» en la pestaña Personaje y copia después cada objeto que llevas con Ctrl+Alt+C. Un código de exportación de Path of Building 2 también trae tu equipo.",
     "The first waystones have area level 65.": "Las primeras waystones tienen nivel de área 65.",
     "Ascendancy points: {0} of 8": "Puntos de ascendencia: {0} de 8",
     "Passive tree: 1 point missing to the final target ({0})": "Árbol de pasivas: falta 1 punto para el objetivo final ({0})",
@@ -2700,7 +2702,8 @@
       "Every charm protects you against something by itself.": "Cada vial te protege solo contra algo.",
       "A flask or charm is switched on in Path of Building 2, so they are higher than in the game. Switch it off there, then generate and copy the code again.": "En Path of Building 2 hay un frasco o un vial activado, por eso son más altos que en el juego. Desactívalo allí y luego genera y copia el código de nuevo.",
       "Notable": "Pasiva notable",
-      "Delirium Drop": "Botín de delirio"
+      "Delirium Drop": "Botín de delirio",
+      "Resistances, Movement Speed and Life: the app does not know your gear yet": "Resistencias, velocidad de movimiento y vida: la app aún no conoce tu equipo"
     }
   }
 }

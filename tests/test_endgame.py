@@ -28,6 +28,13 @@ class Checks(unittest.TestCase):
         self.assertEqual(said, {0: (False, "Ascension 1"), 1: (False, "Ascension 1"), 2: (False, "Ascension 2"), 3: (False, "Ascension 2"),
                                 4: (False, "Ascension 3"), 5: (False, "Ascension 3"), 6: (True, ""), 8: (True, "")})
 
+    def test_without_gear(self):
+        """“135% missing” for a character whose gear nobody has recorded yet."""
+        ring = poeitem.parse("Item Class: Rings\nRarity: Rare\nDoom Hold\nSapphire Ring\n--------\nRequires: Level 12\n--------\nItem Level: 20\n--------\n{ Prefix Modifier }\n+24 to maximum Life")
+        without, with_ring = ([(c["text"].split(":")[0], c["ok"]) for c in self.checks(6, equip)] for equip in ({}, {"ring1": ring}))
+        self.assertEqual(without, [("Resistances, Movement Speed and Life", False), ("Level 70", True), ("Ascendancy points", True)])
+        self.assertEqual([t for t, _ in with_ring][:5], ["Fire res in the endgame", "Cold res in the endgame", "Lightning res in the endgame", "Chaos res in the endgame", "Movement Speed"])
+
 
 class Waystone(unittest.TestCase):
     def test_the_head_and_a_price_are_no_modifiers(self):

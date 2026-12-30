@@ -1782,6 +1782,8 @@
     "Not a must, but any chaos resistance helps against chaos damage.": "ไม่จำเป็น แต่มีค่าต้านทานเคออสเท่าไหร่ก็ช่วยลดความเสียหายเคออสได้",
     "Movement Speed: {0}%": "Movement Speed: {0}%",
     "Goal before maps: 25–30% (boots).": "เป้าหมายก่อนลงแมพ: 25–30% (รองเท้า)",
+    "Resistances, Movement Speed and Life: the app does not know your gear yet": "ค่าต้านทาน Movement Speed และพลังชีวิต: แอปยังไม่รู้จักอุปกรณ์ของคุณ",
+    "Click “Overwrite gear” in the Character tab, then copy every item you wear with Ctrl+Alt+C. An export code of Path of Building 2 brings your gear as well.": "คลิก “เขียนทับอุปกรณ์” ในแท็บตัวละคร แล้วคัดลอกไอเทมทุกชิ้นที่สวมใส่ด้วย Ctrl+Alt+C โค้ดส่งออกของ Path of Building 2 ก็มีอุปกรณ์ของคุณเช่นกัน",
     "The first waystones have area level 65.": "Waystone ชุดแรกมีเลเวลพื้นที่ 65",
     "Ascendancy points: {0} of 8": "แต้ม Ascendancy: {0} จาก 8",
     "Passive tree: 1 point missing to the final target ({0})": "ตารางพาสซีฟ: อีก 1 แต้มจะถึงเป้าหมายสุดท้าย ({0})",
@@ -2690,7 +2692,8 @@
       "Every charm protects you against something by itself.": "ของขลังแต่ละอันช่วยป้องกันบางอย่างให้เอง",
       "A flask or charm is switched on in Path of Building 2, so they are higher than in the game. Switch it off there, then generate and copy the code again.": "มีขวดยาหรือของขลังเปิดอยู่ใน Path of Building 2 ค่าจึงสูงกว่าในเกม ปิดในโปรแกรมนั้น แล้วสร้างและคัดลอกโค้ดอีกครั้ง",
       "This build is empty: no items, no gems and no passives. Import your character in Path of Building 2 first (“Passive Tree and Jewels” and “Items and Skills”), then generate and copy the code again.": "บิลด์นี้ว่างเปล่า ไม่มีไอเทม ไม่มีหินสกิล และไม่มีพาสซีฟ นำเข้าตัวละครใน Path of Building 2 ก่อน (“Passive Tree and Jewels” และ “Items and Skills”) แล้วสร้างและคัดลอกโค้ดอีกครั้ง",
-      "Delirium Drop": "ของดรอปจากเดลิเรียม"
+      "Delirium Drop": "ของดรอปจากเดลิเรียม",
+      "Resistances, Movement Speed and Life: the app does not know your gear yet": "ค่าต้านทาน ความเร็วในการเคลื่อนที่ และพลังชีวิต: แอปยังไม่รู้จักอุปกรณ์ของคุณ"
     }
   }
 }

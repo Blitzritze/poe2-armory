@@ -1783,6 +1783,8 @@
     "Not a must, but any chaos resistance helps against chaos damage.": "Не обязательно, но любое сопротивление хаосу помогает против урона хаосом.",
     "Movement Speed: {0}%": "Movement Speed: {0}%",
     "Goal before maps: 25–30% (boots).": "К картам желательно 25–30% (сапоги).",
+    "Resistances, Movement Speed and Life: the app does not know your gear yet": "Сопротивления, Movement Speed и здоровье: приложение ещё не знает твоей экипировки",
+    "Click “Overwrite gear” in the Character tab, then copy every item you wear with Ctrl+Alt+C. An export code of Path of Building 2 brings your gear as well.": "Нажми «Перезаписывать экипировку» на вкладке «Персонаж», затем скопируй каждый надетый предмет с помощью Ctrl+Alt+C. Экипировку можно взять и из кода экспорта Path of Building 2.",
     "The first waystones have area level 65.": "У первых waystones уровень области 65.",
     "Ascendancy points: {0} of 8": "Очки восхождения: {0} из 8",
     "Passive tree: 1 point missing to the final target ({0})": "Дерево пассивок: до финальной цели не хватает 1 очка ({0})",
@@ -2676,7 +2678,8 @@
       "Every charm protects you against something by itself.": "Каждый оберег сам защищает от чего-то.",
       "A flask or charm is switched on in Path of Building 2, so they are higher than in the game. Switch it off there, then generate and copy the code again.": "В Path of Building 2 включён флакон или оберег, поэтому они выше, чем в игре. Выключи это там, затем создай и скопируй код заново.",
       "A newer flask recovers much more.": "Новый флакон восстанавливает намного больше.",
-      "Delirium Drop": "Добыча из Делириума"
+      "Delirium Drop": "Добыча из Делириума",
+      "Resistances, Movement Speed and Life: the app does not know your gear yet": "Сопротивления, скорость передвижения и здоровье: приложение ещё не знает твоей экипировки"
     }
   }
 }

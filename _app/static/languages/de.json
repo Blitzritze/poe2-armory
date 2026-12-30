@@ -1783,6 +1783,8 @@
     "Not a must, but any chaos resistance helps against chaos damage.": "Kein Muss, aber jede Chaos-Resi hilft gegen Chaos-Schaden.",
     "Movement Speed: {0}%": "Movement Speed: {0} %",
     "Goal before maps: 25–30% (boots).": "Ziel vor den Maps: 25–30 % (Stiefel).",
+    "Resistances, Movement Speed and Life: the app does not know your gear yet": "Resistenzen, Movement Speed und Leben: Die App kennt deine Ausrüstung noch nicht",
+    "Click “Overwrite gear” in the Character tab, then copy every item you wear with Ctrl+Alt+C. An export code of Path of Building 2 brings your gear as well.": "Klick im Charakter auf „Ausrüstung überschreiben“ und kopier dann jedes Item, das du trägst, mit Strg+Alt+C. Ein Export-Code von Path of Building 2 bringt deine Ausrüstung auch mit.",
     "The first waystones have area level 65.": "Die ersten Waystones haben Gebietsstufe 65.",
     "Ascendancy points: {0} of 8": "Aszendenz-Punkte: {0} von 8",
     "Passive tree: 1 point missing to the final target ({0})": "Passivbaum: 1 Punkt fehlt bis zum Endziel ({0})",
@@ -2618,7 +2620,8 @@
       "A flask or charm is switched on in Path of Building 2, so they are higher than in the game. Switch it off there, then generate and copy the code again.": "In Path of Building 2 ist ein Fläschchen oder eine Phiole eingeschaltet, deshalb sind sie höher als im Spiel. Schalte das dort aus, dann erzeuge und kopiere den Code neu.",
       "ailments are harder to apply (your build needs them)": "Gegner schwerer mit Beeinträchtigungen zu treffen (dein Build braucht sie)",
       "enemies inflict ailments more easily": "Gegner verursachen leichter Beeinträchtigungen",
-      "make it magic with Transmutation first": "erst mit einer Umwandlungssphäre magisch machen"
+      "make it magic with Transmutation first": "erst mit einer Umwandlungssphäre magisch machen",
+      "Resistances, Movement Speed and Life: the app does not know your gear yet": "Resistenzen, Bewegungsgeschwindigkeit und Leben: Die App kennt deine Ausrüstung noch nicht"
     }
   }
 }
