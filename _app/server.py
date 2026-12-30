@@ -5125,7 +5125,7 @@ def craft_steps(item: dict, text: str, slot: str | None, where: str) -> dict:
     return {**out, "steps": found, "way": crafts.way(item, stash), "places": crafts.places(item)}
 
 
-OTHER_WORDS = {"es": "Energy Shield", "mana": "Mana", "spirit": "Spirit", "life_regen": "Life regeneration", "mana_regen": "Mana regeneration", "move": "movement speed"}
+OTHER_WORDS = {"es": "Energy Shield", "ward": "Runic Ward", "mana": "Mana", "spirit": "Spirit", "life_regen": "Life regeneration", "mana_regen": "Mana regeneration", "move": "movement speed"}
 
 
 def effect_words(e: dict | None) -> str:

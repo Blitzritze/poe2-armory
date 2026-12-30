@@ -146,7 +146,7 @@ The Character tab then shows the average damage per hit of your skills, and how 
 - **Mana cost**, **Life cost**, **Area**, **Duration**, **Cooldown** and **Projectiles** of the skill, if they change. A lower cost is green
 - **Largest hit** for each kind of damage: how large a single hit can be that you survive with full Life
 
-Damage is calculated as in the skill window of the game: with full Life and Mana, without an enemy, and without damage of a random element. The largest hits and the damage in brackets are for the enemy you choose: normal monsters of your level, a boss or a pinnacle boss. Charges, other temporary effects and ailments such as Ignite are not included.
+Damage is calculated as in the skill window of the game: with full Life and Mana, without an enemy, and without damage of a random element. The largest hits and the damage in brackets are for the enemy you choose: normal monsters of your level, a boss or a pinnacle boss. The largest hits contain Life, Energy Shield and Runic Ward. Charges, other temporary effects and ailments such as Ignite are not included.
 
 **What to look for** in the Character tab shows for every slot the modifier you are missing most, and what it changes on top of everything you wear. More of a resistance that is full already does not count. The slot with the most room for improvement comes first.
 

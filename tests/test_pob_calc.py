@@ -319,6 +319,16 @@ class Checks(unittest.TestCase):
         self.assertEqual(pob_calc.defence_changes(STATS, {**STATS, "FireMaximumHitTaken": 1000, "ChaosMaximumHitTaken": 800}),
                          [{"key": "fire", "before": 1111, "after": 1000, "percent": -10.0}, {"key": "chaos", "before": None, "after": 800, "percent": None}])
 
+    def test_runic_ward_counts_once(self):
+        """The largest hits contain it, like Life and Energy Shield. So it has a number, but no weight of its own."""
+        a, b = ({**STATS, "Ward": x, "PhysicalMaximumHitTaken": 1000 + x} for x in (200, 300))
+        other = pob_calc.other_changes(a, b)
+        self.assertEqual(other, [{"key": "ward", "percent": 50.0}])
+        effect = {"skills": [], "defence": pob_calc.defence_changes(a, b), "other": other}
+        self.assertEqual(pob_calc.worth(effect), pob_calc.worth({**effect, "other": []}))
+        words = (ROOT / "_app/static/pob-calc.js").read_text(encoding="utf-8").split("const other = {", 1)[1].split("};", 1)[0]
+        self.assertEqual({k for k in {*pob_calc.OTHER, *pob_calc.CHANCES} if f"{k}: L" not in words}, set(), "every number has a word on the page")
+
 
 class Now(unittest.TestCase):
     """What the window in the character tab shows without any item."""
@@ -1449,6 +1459,25 @@ class Scripts(unittest.TestCase):
 
 @unittest.skipUnless(os.environ.get("ARMORY_POB") and pob_calc.find(), "needs Path of Building 2 and ARMORY_POB=1")
 class Real(unittest.TestCase):
+    def test_runic_ward(self):
+        """The largest hits already contain it, so it is a number of its own beside them, like Energy Shield."""
+        def armour(ward):
+            return "\n".join(["Item Class: Body Armours", "Rarity: Rare", "Test Shell", "Runefather's Grasping Mail", "--------", f"Runic Ward: {ward} (augmented)", "--------", "Item Level: 80", "--------",
+                              '{ Prefix Modifier "Test" (Tier: 1) }', f"+{ward - 550}(10-200) to maximum Runic Ward"])
+        ring = "\n".join(["Item Class: Rings", "Rarity: Rare", "Test Loop", "Ruby Ring", "--------", "Item Level: 80", "--------", '{ Prefix Modifier "Runic" (Tier: 1) }', "+40(37-49) to maximum Runic Ward"])
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(pob_calc, "COPIES", Path(d)):
+            p = pob_calc.Process(pob_calc.find())
+            try:
+                bare = p.ask("load", pob_calc.build(CHARACTER, {}, "None"))["stats"]
+                self.assertEqual(p.ask("item", 1, "Ring 1", ring)["stats"]["Ward"] - bare.get("Ward", 0), 40)
+                worn = p.ask("load", pob_calc.build(CHARACTER, {"body": armour(600)}, "None"))["stats"]
+                more = p.ask("item", 1, "Body Armour", armour(660))["stats"]
+                self.assertEqual((worn["Ward"], more["Ward"]), (600, 660))
+                self.assertGreater(more["PhysicalMaximumHitTaken"], worn["PhysicalMaximumHitTaken"])
+                self.assertIn({"key": "ward", "percent": 10.0}, pob_calc.other_changes(worn, more))
+            finally:
+                p.stop()
+
     def test_catalysts(self):
         """The game shows the value without the quality of the jewellery. It has to count for worn, new and imported items."""
         def ring(*lines, quality="Life"):

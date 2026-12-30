@@ -55,7 +55,7 @@ CHOSEN = {ours: effect for effect, ours in pob_code.CHOSEN.items()}
 IN_GAME = {"life": ("Life", "Life"), "mana": ("Mana", "Mana"), "es": ("Energy Shield", "EnergyShield"), "spirit": ("Spirit", "Spirit"),
            "str": ("Strength", "Str"), "dex": ("Dexterity", "Dex"), "int": ("Intelligence", "Int")}
 HITS = {"physical": "PhysicalMaximumHitTaken", **{e: f"{e.title()}MaximumHitTaken" for e in poeitem.ELEMENTS}}
-OTHER = {"life": "Life", "es": "EnergyShield", "mana": "Mana", "spirit": "Spirit", "life_regen": "LifeRegenRecovery", "mana_regen": "ManaRegenRecovery", "stun": "StunThreshold",
+OTHER = {"life": "Life", "es": "EnergyShield", "ward": "Ward", "mana": "Mana", "spirit": "Spirit", "life_regen": "LifeRegenRecovery", "mana_regen": "ManaRegenRecovery", "stun": "StunThreshold",
          "move": "EffectiveMovementSpeedMod"}
 CHANCES = {"evade": "EvadeChance", "deflect": "DeflectChance", "block": "EffectiveBlockChance"}
 _STATE = re.compile(r"^(Recovers |Consumes |Currently has |Lasts |Right click|Used (?:when|automatically)|Can only|\()")  # of flasks and charms, not a modifier

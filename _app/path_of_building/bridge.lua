@@ -92,7 +92,7 @@ end
 
 -- Results ------------------------------------------------------------------------------------------------------------------
 -- Names as in the output of the sources
-local STATS = { "Life", "Mana", "EnergyShield", "Spirit", "SpiritUnreserved", "Str", "Dex", "Int", "FireResistTotal", "ColdResistTotal", "LightningResistTotal",
+local STATS = { "Life", "Mana", "EnergyShield", "Ward", "Spirit", "SpiritUnreserved", "Str", "Dex", "Int", "FireResistTotal", "ColdResistTotal", "LightningResistTotal",
 	"ChaosResistTotal", "PhysicalMaximumHitTaken", "FireMaximumHitTaken", "ColdMaximumHitTaken", "LightningMaximumHitTaken", "ChaosMaximumHitTaken",
 	"LifeRegenRecovery", "ManaRegenRecovery", "EffectiveMovementSpeedMod", "EvadeChance", "DeflectChance", "EffectiveBlockChance", "StunThreshold" }
 local DAMAGE = { "AverageDamage", "Speed", "TotalDot", "ManaCostRaw", "LifeCost", "AreaOfEffectMod", "Duration", "Cooldown", "ProjectileCount" }

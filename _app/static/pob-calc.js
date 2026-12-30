@@ -50,7 +50,7 @@ function pobShort(p, digits = 0, lines = false) {  // lines: a list instead of o
   const parts = Object.entries(groups).map(([what, names]) => `${names.join(', ')}: ${what}`);
   const hits = p.defence.filter(d => round(d.percent ?? 100)).map(d => `<span class="e-${d.key}">${d.key === 'physical' ? L('Physical') : ELEM[d.key]}</span> ${d.percent == null ? `${d.before ?? '∞'} → ${d.after ?? '∞'}` : percentSpan(round(d.percent))}`);
   if (hits.length) parts.push(L`Largest hits: ${hits.join(', ')}`);
-  const other = { life: L('Life'), es: LS('Energy Shield'), mana: L('Mana'), spirit: L('Spirit'), life_regen: L('Life regeneration'), mana_regen: L('Mana regeneration'), stun: L('Stun Threshold'), move: L('Movement Speed'),
+  const other = { life: L('Life'), es: LS('Energy Shield'), ward: LS('Runic Ward'), mana: L('Mana'), spirit: L('Spirit'), life_regen: L('Life regeneration'), mana_regen: L('Mana regeneration'), stun: L('Stun Threshold'), move: L('Movement Speed'),
     evade: L('Chance to evade'), deflect: L('Chance to deflect'), block: L('Chance to block') };
   const also = (p.other || []).filter(o => round(o.percent ?? o.points)).map(o => `${other[o.key]} ${o.points == null ? percentSpan(round(o.percent)) : signSpan(round(o.points), false, '%')}`);
   if (also.length) parts.push(L`Your character: ${also.join(', ')}`);
