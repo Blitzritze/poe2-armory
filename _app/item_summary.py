@@ -10,8 +10,8 @@ from item_card import EXTRA, PARTS, SPELLS, WEAPON, unused
 
 ONE_SIDED = 5  # so many times heavier is “mostly”
 FIXED = {"ms": 1.2, "lvl_all": 8, "lvl_phys": 8, "cast_speed": 1, "spell_more": 1, "spell_inc": .3, **dict.fromkeys(EXTRA, .6), "crit_spell": .3,
-         "charm_slots": 5, "spirit": .2}  # for each point
-RELATIVE = {"evasion": 6, "armour": 6, "mana": 4, "regen": 3, "dps": 100, "aps": 5, "crit_weapon": 5,
+         "charm_slots": 5, "spirit": .2, "block": .5}  # for each point
+RELATIVE = {"evasion": 6, "armour": 6, "mana": 4, "regen": 3, "dps": 100, "aps": 5, "crit_weapon": 5, "reload": 5,
             "quantity": 10, "per_s": 10, "uses": 10, "charges_per_s": 10, "duration": 8, "instant": 6, "cost": 4, "max": 4, "quality": 2}  # if it doubles or is gone
 
 

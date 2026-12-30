@@ -187,7 +187,7 @@ Keep this table up to date and push it with every group. State: open, done, gone
 | 52. Quest instead of boss in a guide | done | 05758b7 | a second entry from earlier goes, its tick and reward stay |
 | 62. Full disk loses an answer | done | a88f3e5 | the five checks show it in place; lists, search strings, the patch status and the build in a window with “Copy” |
 | **B** | | | Tests, numbers, push: |
-| 21. Block chance, reload time | open | | |
+| 21. Block chance, reload time | done | | |
 | 27. Unknown modifiers | open | | |
 | 28. Range of chances with “?” | open | | |
 | 31. Changed modifiers after a patch | open | | |

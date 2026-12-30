@@ -344,7 +344,7 @@ def values(item: dict | None) -> dict:
     local = cl in ARMOUR_CLASSES or type_ == "offhand"
     if local:
         for label, val in item["properties"]:
-            key = {"Armour": "armour", "Evasion Rating": "evasion", "Energy Shield": "es", "Runic Ward": "ward"}.get(label)
+            key = {"Armour": "armour", "Evasion Rating": "evasion", "Energy Shield": "es", "Runic Ward": "ward", "Block chance": "block"}.get(label)
             if key:
                 w[key] = int(_num(val))
     if cl == "Sceptres":
@@ -371,13 +371,13 @@ def values(item: dict | None) -> dict:
     return w
 
 
-WEAPON_KEYS = ("dps", "dps_phys", "dps_ele", "dps_chaos", "aps", "crit_weapon")
+WEAPON_KEYS = ("dps", "dps_phys", "dps_ele", "dps_chaos", "aps", "crit_weapon", "reload")
 
 
 def weapon_values(item: dict) -> dict:
     """Damage of an attack weapon from its properties (they already include the local mods). Caster weapons have none."""
     phys = ele = chaos = 0.0
-    aps = crit = 0.0
+    aps = crit = reload = 0.0
     for label, val in item.get("properties", []):
         if label.endswith("Damage"):
             total_avg = sum((_decimal(a) + _decimal(b)) / 2 for a, b in re.findall(r"(\d+(?:[.,]\d+)?)-(\d+(?:[.,]\d+)?)", val))
@@ -391,10 +391,12 @@ def weapon_values(item: dict) -> dict:
             aps = _num(val)
         elif label == "Critical Hit Chance":
             crit = _num(val)
+        elif label == "Reload Time":  # only crossbows
+            reload = _num(val)
     if not aps or not (phys or ele or chaos):
         return {}
     return {"dps_phys": round(phys * aps, 1), "dps_ele": round(ele * aps, 1), "dps_chaos": round(chaos * aps, 1),
-            "dps": round((phys + ele + chaos) * aps, 1), "aps": round(aps, 2), "crit_weapon": round(crit, 2)}
+            "dps": round((phys + ele + chaos) * aps, 1), "aps": round(aps, 2), "crit_weapon": round(crit, 2), "reload": round(reload, 2)}
 
 
 # --- More stats: every mod line that is not a fixed stat, added up by its pattern ---------------------
@@ -402,8 +404,9 @@ _NUMBER_RX = re.compile(r"[+-]?\d+(?:[.,]\d+)?")
 # The whole line: “Break #% increased Armour” or “Allies in your Presence have #% increased Attack Speed” are not local
 _LOCAL_ARMOUR = re.compile(r"#% increased (Armour|Evasion Rating|Energy Shield|Runic Ward|Armour and Evasion|Armour and Energy Shield|"
                            r"Evasion and Energy Shield|Armour, Evasion and Energy Shield)|# to (maximum Energy Shield|maximum Runic Ward|Evasion Rating|Armour)")
-_LOCAL_WEAPON = re.compile(r"Adds # to # (\w+ )?Damage|#% increased (Physical Damage|Attack Speed|Critical Hit Chance|Critical Damage Bonus)|"
+_LOCAL_WEAPON = re.compile(r"Adds # to # (\w+ )?Damage|#% increased (Physical Damage|Attack Speed|Critical Hit Chance|Critical Damage Bonus|Reload speed)|"
                            r"#% to Critical (Hit Chance|Damage Bonus)|# to Accuracy Rating")
+_LOCAL_SHIELD = re.compile(r"#% increased Block chance|#% Chance to Block|#% to Block chance")
 
 
 def mod_template(line: str) -> tuple[str, list[float]]:
@@ -447,7 +450,7 @@ def more_stats(item: dict | None) -> dict[str, list[float]]:
         if not line or line.endswith(".") or any(rx.match(line) for rx, _ in _PATTERNS) or any(rx.match(line) for rx, _ in _GLOBAL_DEF):
             continue
         t, v = mod_template(line)
-        if local_def and _LOCAL_ARMOUR.fullmatch(t):
+        if local_def and _LOCAL_ARMOUR.fullmatch(t) or type_ == "offhand" and _LOCAL_SHIELD.fullmatch(t):
             continue  # already part of the base value of the armour
         if type_ == "weapon" and (_LOCAL_WEAPON.fullmatch(t) or cl == "Sceptres" and t == "#% increased Spirit"):  # a rune in a bow changes the Spirit of the character
             t += " (local to the weapon)"
@@ -715,7 +718,7 @@ def calculate(equip: dict, char: dict) -> dict:
 
 DELTA_KEYS = [
     ("life_eq", "Life (incl. {0}× Str)", ""), ("es", "Energy Shield", ""), ("ward", "Runic Ward", ""), ("evasion", "Evasion", ""),
-    ("armour", "Armour", ""), ("mana", "Mana", ""), ("spirit", "Spirit", ""), ("ms", "Movement Speed", "%"),
+    ("armour", "Armour", ""), ("block", "Block chance", "%"), ("mana", "Mana", ""), ("spirit", "Spirit", ""), ("ms", "Movement Speed", "%"),
     ("lvl_all", "+Level all Spells", ""), ("lvl_phys", "+Level Physical Spells", ""),
     ("spell_more", "More Spell Damage", "%"), ("spell_inc", "Increased Spell Damage", "%"),
     ("extra_lightning", "Extra Lightning", "%"), ("extra_cold", "Extra Cold", "%"),
@@ -724,8 +727,9 @@ DELTA_KEYS = [
     ("regen", "Life regeneration/s", ""), ("str", "Strength", ""), ("dex", "Dexterity", ""),
     ("int", "Intelligence", ""), ("charm_slots", "Charm slots", ""),
     ("dps", "Total weapon DPS", ""), ("dps_phys", "Physical DPS", ""), ("dps_ele", "Elemental DPS", ""),
-    ("dps_chaos", "Chaos DPS", ""), ("aps", "Attacks per second", ""), ("crit_weapon", "Weapon crit chance", "%"),
+    ("dps_chaos", "Chaos DPS", ""), ("aps", "Attacks per second", ""), ("reload", "Reload time", " s"), ("crit_weapon", "Weapon crit chance", "%"),
 ]
+LOWER_IS_BETTER = {"reload"}  # nobody without a crossbow has one, so it is only compared between two of them
 ATTR_NAME = {"str": "Str", "dex": "Dex", "int": "Int", "level": "Level"}
 ELEM_NAME = {"fire": "Fire", "cold": "Cold", "lightning": "Lightning", "chaos": "Chaos"}
 
@@ -1006,9 +1010,9 @@ def change(now: dict, new: dict, char: dict, n: int, own: set[str]) -> dict:
     deltas = []
     for k, label, unit in DELTA_KEYS:
         a, b = before["total"].get(k, 0), after["total"].get(k, 0)
-        if round(b - a, 2) != 0:
+        if round(b - a, 2) != 0 and (k not in LOWER_IS_BETTER or a and b):
             deltas.append({"key": k, "label": label.format(life_per_str()), "before": a, "after": b,
-                           "delta": round(b - a, 2), "unit": unit})
+                           "delta": round(b - a, 2), "unit": unit, **({"lower_is_better": True} if k in LOWER_IS_BETTER else {})})
     resi = []
     for act_key, act in (("resi", before["act"]), ("resi_next", before["act"] + 1)):
         for e in ELEMENTS if act <= LAST_ACT else ():

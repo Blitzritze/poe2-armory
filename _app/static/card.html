@@ -60,7 +60,7 @@ setDesign();
 'use strict';
 const $card = document.getElementById('card'), bridge = window.itemCard || { ready() {}, onShow() {} };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const number = digits => new Intl.NumberFormat(window.LANGUAGE.locale || 'en', { maximumFractionDigits: digits }), n = x => number(x < .1 ? 2 : 1).format(x);  // a small change would be −0
+const number = digits => new Intl.NumberFormat(window.LANGUAGE.locale || 'en', { maximumFractionDigits: digits }), n = (x, unit) => number(x < .1 || unit === ' s' ? 2 : 1).format(x);  // a small change would be −0, and seconds are shown as in the game
 const ELEMENT = { fire: L('Fire'), cold: L('Cold'), lightning: L('Lightning'), chaos: L('Chaos') };
 let names = {};
 // Names of items in a text of the server, as they are in the game. All at once: “Bone Wand” must not be replaced in a whole name that contains it, and “Arc” not in “Arcane”
@@ -69,7 +69,7 @@ function inGame(t) {
   return all.length ? (t || '').replace(new RegExp(`(?<![\\w-])(?:${all.join('|')})(?!\\w)`, 'g'), k => names[k.replace(/’/g, "'")] ?? k) : t || '';
 }
 
-const row = r => { const d = (r.after ?? 0) - (r.before ?? 0); return `<div class="row"><span>${esc(LS(r.label))}</span><span class="${r.good ? 'good' : 'bad'}">${d > 0 ? '+' : d < 0 ? '−' : ''}${n(Math.abs(d))}${esc(r.unit || '')}</span></div>`; };
+const row = r => { const d = (r.after ?? 0) - (r.before ?? 0); return `<div class="row"><span>${esc(LS(r.label))}</span><span class="${r.good ? 'good' : 'bad'}">${d > 0 ? '+' : d < 0 ? '−' : ''}${n(Math.abs(d), r.unit)}${esc(r.unit || '')}</span></div>`; };
 const step = ([a, b]) => `${a} → <span class="${b > a ? 'good' : b < a ? 'bad' : ''}">${b}%</span>`;
 const resi = (r, act) => `<span class="e-${r.element}">${ELEMENT[r.element]}</span><span>${r.now && r.now[0] !== r.now[1] ? step(r.now) : ''}</span>` +
   `<span>${r.next && r.next[0] !== r.next[1] ? `<span class="quiet">${act >= 6 ? L('Endgame') : L`Act ${act + 1}`}:</span> ${step(r.next)}` : ''}</span>`;

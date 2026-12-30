@@ -51,6 +51,29 @@ class Summary(unittest.TestCase):
         s = answer(item("Boots", "+100 to maximum Life", "+5 to Dexterity"), boots=item("Boots", "+20% to Fire Resistance", "+3 to Intelligence"))
         self.assertEqual((s["tone"], s["gains"][0]["key"], s["losses"][0]["element"], s["losses"][0]["act"]), ("mixed", "life_eq", "fire", 4))
 
+    def test_the_block_chance_of_a_shield(self):
+        """It was not compared at all. The modifiers of the shield are in the number already, so they do not stand there a second time."""
+        shield = lambda block, *mods: poeitem.parse(f"Item Class: Shields\nRarity: Rare\nX\nBase\n--------\nBlock chance: {block}% (augmented)\nArmour: 100\n--------\nItem Level: 30\n--------\n" + "\n".join(mods))  # noqa: E731
+        low, high = shield(25), shield(31, "24% increased Block chance")
+        v = compared(high, offhand=low)["variants"][0]
+        self.assertEqual([(d["key"], d["label"], d["before"], d["after"], d["unit"]) for d in v["deltas"]], [("block", "Block chance", 25, 31, "%")])
+        self.assertEqual(([x["label"] for x in v["more"]], v["summary"]["tone"], v["summary"]["gains"][0]["key"]), ([], "better", "block"))
+        self.assertEqual(answer(low, offhand=high)["tone"], "worse")
+        self.assertIn("Block chance: 25 -> 31 (+6%)", poeitem.comparison_text(high, compared(high, offhand=low)))
+
+    def test_the_reload_time_of_a_crossbow(self):
+        """The shorter one is better. Another weapon has none, and that is no loss and no gain."""
+        weapon = lambda cls, reload, *mods: poeitem.parse(f"Item Class: {cls}\nRarity: Rare\nX\nBase\n--------\nPhysical Damage: 10-20\nCritical Hit Chance: 5.00%\nAttacks per Second: 1.60\n"  # noqa: E731
+                                                          + (f"Reload Time: {reload} (augmented)\n" if reload else "") + "--------\nItem Level: 30\n--------\n" + "\n".join(mods))
+        slow, fast, bow = weapon("Crossbows", "0.80"), weapon("Crossbows", "0,65"), weapon("Bows", "")
+        v = compared(fast, focus=["attacks"], weapon=slow)["variants"][0]
+        self.assertEqual([(d["key"], d["before"], d["after"], d["unit"], d["lower_is_better"]) for d in v["deltas"]], [("reload", .8, .65, " s", True)])
+        self.assertEqual((v["summary"]["tone"], answer(slow, focus=["attacks"], weapon=fast)["tone"]), ("better", "worse"))
+        self.assertEqual([x["label"] for x in compared(weapon("Crossbows", "0.65", "23% increased Reload speed"), weapon=slow)["variants"][0]["more"]], ["x% increased Reload speed (local to the weapon)"])
+        self.assertIn("Reload time: 0.8 -> 0.65 (-0.15 s) (lower is better)", poeitem.comparison_text(fast, compared(fast, weapon=slow)))
+        for new, old in ((slow, bow), (bow, slow)):
+            self.assertEqual(compared(new, weapon=old)["variants"][0]["deltas"], [])
+
     def test_nothing_comes_after_the_endgame(self):
         """The penalty to the resistances rises with every act and ends with -60% in the endgame. There is no “Act 8” that takes another 10%."""
         for act, more, acts in ((7, 0, [7]), (6, -10, [6, 7])):

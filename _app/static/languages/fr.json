@@ -2454,7 +2454,9 @@
     "Behind a point of one weapon set your tree has other points, which the game does not allow: {0}. Please correct your tree.": "Derrière un point d’un ensemble d’armes, ton arbre a d’autres points, ce que le jeu n’autorise pas : {0}. Corrige ton arbre.",
     "Your tree needs a look: the game log does not say what you have confirmed. Please compare it with the game in the Passive Tree tab.": "Ton arbre est à vérifier : le journal du jeu ne dit pas ce que tu as confirmé. Compare-le avec le jeu dans l’onglet Arbre des talents.",
     "An answer of the AI could not be saved: {0}": "Une réponse de l’IA n’a pas pu être enregistrée : {0}",
-    "The answer of the AI could not be saved. The disk may be full, or another program has a file open. Copy the answer if you still need it.": "La réponse de l’IA n’a pas pu être enregistrée. Le disque est peut-être plein, ou un autre programme a ouvert un fichier. Copie la réponse si tu en as encore besoin."
+    "The answer of the AI could not be saved. The disk may be full, or another program has a file open. Copy the answer if you still need it.": "La réponse de l’IA n’a pas pu être enregistrée. Le disque est peut-être plein, ou un autre programme a ouvert un fichier. Copie la réponse si tu en as encore besoin.",
+    "Block chance": "Chances de blocage",
+    "Reload time": "Temps de rechargement"
   },
   "_same_as_game": {
     "texts": {

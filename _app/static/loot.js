@@ -6,7 +6,7 @@
 //   allNumbers(va, …)  the whole comparison, folded up
 const MOST_POINTS = 4;  // of each kind, the others are in the list of all numbers
 const nextAct = n => (n > 6 ? L('in the endgame') : L`in Act ${n}`);
-const signed = (x, unit = '') => `${x > 0 ? '+' : ''}${finer(x)(x)}${unit}`;
+const signed = (x, unit = '') => `${x > 0 ? '+' : ''}${forUnit(unit, x)(x)}${unit}`;
 
 function pointHtml(p, line = false) {  // line: as a part of the sentence
   const value = x => (line ? x : `<b>${x}</b>`);

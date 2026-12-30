@@ -1382,11 +1382,16 @@ class SmallChanges(Page):
         return "\n".join([self.BEFORE, *(next(z for z in code.splitlines() if z.startswith(f"const {n} = ")) for n in names)])
 
     def test_in_the_list_of_all_numbers(self):
-        shown = self.run_page("app.js", ["fmt", "finer", "deltaRow"], self.BEFORE.replace("esc = x => x, ", "") + "return deltaRow('', ...given).replace(/<[^>]+>/g, '');", *self.CASES)
+        shown = self.run_page("app.js", ["fmt", "exact", "finer", "forUnit", "deltaRow"], self.BEFORE.replace("esc = x => x, ", "") + "return deltaRow('', ...given).replace(/<[^>]+>/g, '');", *self.CASES)
         self.assertEqual(shown, ["0.2 → 0.18 -0.02", "0.2 → 0.25 +0.05", "5 → 5.05 +0.05", "197 → 55 -142", "1.3 → 1.1 -0.1", "7 → 7 0", "0 → 0.05 +0.05"])
 
+    def test_seconds(self):
+        """The reload time of a crossbow: 0.8 → 0.65 was “0.8 → 0.7 -0.2”."""
+        row = self.run_page("app.js", ["fmt", "exact", "finer", "forUnit", "deltaRow"], self.BEFORE.replace("esc = x => x, ", "") + "return deltaRow('', ...given, ' s', true).replace(/<span class=\"plus\">/, '✓').replace(/<[^>]+>/g, '');", (.8, .65), (.65, .8))
+        self.assertEqual(row, ["0.8 s → 0.65 s ✓-0.15 s", "0.65 s → 0.8 s +0.15 s"])
+
     def test_in_the_answer(self):
-        shown = self.run_page("loot.js", ["signed", "pointHtml"], self.functions("fmt", "finer") + "return pointHtml({ kind: 'value', label: 'x', before: given[0], after: given[1] }, true);", *self.CASES[:5])
+        shown = self.run_page("loot.js", ["signed", "pointHtml"], self.functions("fmt", "exact", "finer", "forUnit") + "\nreturn pointHtml({ kind: 'value', label: 'x', before: given[0], after: given[1] }, true);", *self.CASES[:5])
         self.assertEqual(shown, ["x -0.02", "x +0.05", "x +0.05", "x -142", "x -0.1"])
 
     def test_lines_of_items_in_the_words_of_the_game(self):

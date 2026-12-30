@@ -2453,7 +2453,9 @@
     "Behind a point of one weapon set your tree has other points, which the game does not allow: {0}. Please correct your tree.": "ต่อจากแต้มของชุดอาวุธหนึ่ง ตารางพาสซีฟของคุณมีแต้มอื่นอยู่ ซึ่งเกมไม่อนุญาต: {0} กรุณาแก้ตารางของคุณ",
     "Your tree needs a look: the game log does not say what you have confirmed. Please compare it with the game in the Passive Tree tab.": "กรุณาดูตารางพาสซีฟของคุณ: ล็อกของเกมไม่ได้บอกว่าคุณยืนยันอะไร กรุณาเทียบกับในเกมในแท็บตารางพาสซีฟ",
     "An answer of the AI could not be saved: {0}": "บันทึกคำตอบของ AI ไม่ได้: {0}",
-    "The answer of the AI could not be saved. The disk may be full, or another program has a file open. Copy the answer if you still need it.": "บันทึกคำตอบของ AI ไม่ได้ ดิสก์อาจเต็ม หรือมีโปรแกรมอื่นเปิดไฟล์อยู่ คัดลอกคำตอบไว้ถ้ายังต้องใช้"
+    "The answer of the AI could not be saved. The disk may be full, or another program has a file open. Copy the answer if you still need it.": "บันทึกคำตอบของ AI ไม่ได้ ดิสก์อาจเต็ม หรือมีโปรแกรมอื่นเปิดไฟล์อยู่ คัดลอกคำตอบไว้ถ้ายังต้องใช้",
+    "Block chance": "โอกาสบล็อก",
+    "Reload time": "เวลาบรรจุกระสุน"
   },
   "_same_as_game": {
     "texts": {

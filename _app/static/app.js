@@ -9,7 +9,9 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = n => (Math.round(n * 10) / 10 + 0).toLocaleString(Language.locale);  // + 0: never “-0”
 // A change that one decimal would hide gets a second one: 0.2 → 0.18 charges per second
-const finer = (...changes) => (changes.some(c => c && Math.abs(c) < .1) ? n => (Math.round(n * 100) / 100 + 0).toLocaleString(Language.locale) : fmt);
+const exact = n => (Math.round(n * 100) / 100 + 0).toLocaleString(Language.locale);
+const finer = (...changes) => (changes.some(c => c && Math.abs(c) < .1) ? exact : fmt);
+const forUnit = (unit, change) => (unit === ' s' ? exact : finer(change));  // seconds as in the game: 0.65 of a crossbow is not 0.7
 const ELEM = { fire: L('Fire'), cold: L('Cold'), lightning: L('Lightning'), chaos: L('Chaos') };
 const ATTR = { str: 'Str', dex: 'Dex', int: 'Int', level: L('Level') };
 const PLACE_ACT = { 'clearfell encampment': 1, 'the ardura caravan': 2, 'ardura caravan': 2, 'ziggurat encampment': 3, 'kingsmarch': 4,
@@ -390,7 +392,7 @@ async function loadDrops() {
 }
 const CATEGORY = { gear: L('Gear'), currency: L('Currency'), flask: L('Flask'), charm: L('Charm'), other: L('Other') };
 function deltaRow(label, before, after, unit = '', lowerIsBetter = false) {
-  const d = after - before, better = lowerIsBetter ? d < 0 : d > 0, show = finer(d);
+  const d = after - before, better = lowerIsBetter ? d < 0 : d > 0, show = forUnit(unit, d);
   const cls = d === 0 ? 'same' : better ? 'plus' : 'minus';
   return `<div class="delta"><span>${label}</span><span><span class="vn">${show(before)}${unit} → ${show(after)}${unit}</span> <span class="${cls}">${d > 0 ? '+' : ''}${show(d)}${unit}</span></span></div>`;
 }
