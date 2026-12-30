@@ -214,7 +214,7 @@ Every random step lists all modifiers that can come, not only the good ones, eac
 - It does not say what an item is worth.
 - **Empty sockets:** the text of an item says how many sockets it has, but not how many runes are in them. The app works it out from the values of the runes. Sometimes one strong rune and two weak ones give the same, then it says **only if a socket is empty**, and you have to look in the game.
 - **Catalysts** make the modifiers of one type on a ring or amulet stronger. The app shows each of yours with full quality, which is 20% on most items. How much a single catalyst adds is not known to the app.
-- Not included: fluxes and the quality of weapons and armour. Flasks, charms and jewels have no steps.
+- Not included: fluxes, Vaal Infusers, the Orb of Extraction, the Mirror of Kalandra, Hinekora's Lock, and the quality of weapons and armour. Flasks, charms and jewels have no steps.
 - After crafting, copy the item again. The next steps are then for the new item.
 
 ### Verdicts
@@ -265,7 +265,7 @@ A new character has no ascendancy yet. After you have chosen one in the game, th
 - If one weapon is used in several sets, click **Use the weapon of set 1** in the empty set. It then changes along with the first one.
 - The values of the character panel belong to set 1, so have that set active when you read them in. Below the inventory you see what is different with the other set, and a warning if you do not meet a requirement there.
 
-**Charm slots:** you can have six at most, and most characters have fewer. The app counts them: one or two from the belt, and one each from the Medallion quest (tick it off), the notable Hunter's Talisman (in your tree or on your amulet), a Rune of Liberation in your weapon and an Idol of Maxarius in your body armour. The line below the inventory shows what it found. If that is wrong, choose the number there. A new charm is only compared with the slots you have.
+**Charm slots:** you can have six at most, and most characters have fewer. The app counts them: one or two from the belt, and one each from the Medallion quest (tick it off), the notable Hunter's Talisman (in your tree or on your amulet), the notable Intricate Sigils of the Ritualist, a Rune of Liberation in your weapon and an Idol of Maxarius in your body armour. The line below the inventory shows what it found. If that is wrong, choose the number there. A new charm is only compared with the slots you have.
 
 **Gear according to the guide** shows what your guide wants for each slot, and the AI knows it too. It comes from a build file or from a screenshot of the gear section. A screenshot counts for the act that is chosen on it, otherwise for yours.
 
