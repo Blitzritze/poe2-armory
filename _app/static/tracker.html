@@ -117,7 +117,7 @@ function render() {
   if (data.map) {
     const m = data.map;
     h += L`<div class="map${m.inside ? '' : ' pause'}"><div class="map-name">${esc(m.name)} <span>· Level ${esc(m.level)}</span></div>` +
-      L`<div class="map-values"><b id="timer">${mmss(mapSeconds())}</b>${m.inside ? '' : L(' paused')} · ${m.deaths} death${m.deaths === 1 ? '' : 's'} · ${m.items} items</div></div>`;
+      L`<div class="map-values"><b id="timer">${mmss(mapSeconds())}</b>${m.inside ? '' : L(' paused')} · ${m.deaths} death${m.deaths === 1 ? '' : 's'} · ${m.items} item${m.items === 1 ? '' : 's'}</div></div>`;
     if (!quests) { document.getElementById('list').innerHTML = h; reportHeight(); return; }
   }
   if (data.here.length) h += L`<div class="group here">Here · ${esc(data.area)}</div>` + data.here.map(q => row(q, true)).join('');

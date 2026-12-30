@@ -593,7 +593,7 @@ function searchTree() {
     if (n.t !== 'start' && [n.n, n.name, ...n.s, ...n.values].some(s => s.toLowerCase().includes(TREE.search)) && isThere(k)) TREE.hits.add(k);
   }
   $('#tree-hits').textContent = TREE.search.length >= 2 ? TREE.hits.size : '';
-  $('#tree-hits').title = L`${TREE.hits.size} hits`;
+  $('#tree-hits').title = L`${TREE.hits.size} hit${TREE.hits.size === 1 ? '' : 's'}`;
 }
 // The hint in the search field. How much room it has depends on the window, the language and “Undo” next to it: where the whole one does not fit, it is shorter
 function searchHint() {
@@ -694,6 +694,7 @@ function renderTreePage() {
       (info.guide_text ? L`<div class="small" style="margin-top:8px">The build file of your guide has no tree. This is what it says:</div>${buildNote(info.guide_text)}` : '')
     : (info.next || []).length ? info.next.map(k => nodeRow(k, true)).join('') : L('<div class="good">Target reached.</div>');
   if (info.later) next += info.later.amount === 1 ? L`<div class="quiet small">According to the guide, one more point follows, from level ${info.later.level}.</div>`
+    : info.later.amount === 1 ? L`<div class="quiet small">According to the guide, 1 more point follows, from level ${info.later.level}.</div>`
     : L`<div class="quiet small">According to the guide, ${info.later.amount} more points follow, the first from level ${info.later.level}.</div>`;
   drawAgain($('#tree-next'), next);
   const ask = treeAsk(info.log);
@@ -779,7 +780,7 @@ async function askTreeLog(data) {
     const a = await api('/api/tree/log', { ...data, target: TREE.targetChoice || undefined });
     if (a.import) {
       rememberImport('current', a);
-      TREE.message = L`<span class="good">${a.import.recognised} points read from the game log.</span> ` + (a.import.added.length || a.import.removed.length
+      TREE.message = L`<span class="good">${a.import.recognised} point${a.import.recognised === 1 ? '' : 's'} read from the game log.</span> ` + (a.import.added.length || a.import.removed.length
         ? L`+${a.import.added.length} new, −${a.import.removed.length} removed.` : L('Your tree was right already.'));
     }
     loaded(a);
@@ -836,7 +837,7 @@ async function readScreenshot(kind, picture, button) {
     const name = k => TREE.K[k]?.name || k;
     const important = l => l.filter(k => ['notable', 'keystone'].includes(TREE.K[k]?.t)).map(name);
     const added = a.import.added, path = a.import.removed;
-    TREE.message = L`<span class="good">${a.import.recognised} allocated nodes recognised (${esc(LS(a.import.source))}).</span> ` +
+    TREE.message = L`<span class="good">${a.import.recognised} allocated node${a.import.recognised === 1 ? '' : 's'} recognised (${esc(LS(a.import.source))}).</span> ` +
       (added.length ? L`+${added.length} new${important(added).length ? ': ' + esc(important(added).join(', ')) : ''}. ` : L('No new nodes. ')) +
       (path.length ? L`−${path.length} removed${important(path).length ? ': ' + esc(important(path).join(', ')) : ''}. ` : '') +
       (kind === 'target' && !a.import.whole ? L('The screenshot shows only part of the target: only that area was replaced. ') : '') +

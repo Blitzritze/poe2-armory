@@ -1303,7 +1303,7 @@ def tree_from_log() -> dict:
         b.update(changed=now(), from_log=now(), source="the game log")
         b["log"]["until"] = tree_log.last_key(GAME_LOG)
         write_json(C.tree, status)
-    add_to_history(f"Passive tree: {len(b['nodes'])} points read from the game log")
+    add_to_history("Passive tree: 1 point read from the game log" if len(b["nodes"]) == 1 else f"Passive tree: {len(b['nodes'])} points read from the game log")
     add_quests_from_guide()
     return {"before": {x: old[x] for x in ("nodes", "attributes")}, "recognised": len(b["nodes"]), "added": [k for k in b["nodes"] if k not in old["nodes"]],
             "removed": [k for k in old["nodes"] if k not in b["nodes"]]}
@@ -3147,7 +3147,7 @@ def load_game_data(reason: str) -> None:
         own = gamedata.affected(b["changes"], own_items())
         gamedata.set_status(affected=own if b["changes"] else gamedata.status().get("affected", []))
         if own:
-            set_notification("game_data", "Game data changed", f"{len(own)} mod(s) on your items have new values. Details in the settings.")
+            set_notification("game_data", "Game data changed", "1 mod on your items has a new value. Details in the settings." if len(own) == 1 else f"{len(own)} mods on your items have new values. Details in the settings.")
         STATUS["game_data"] = {"running": True, "text": "fixed lists and skills"}
         LOADING.step("game_data", b["pages"], b["pages"] + facts, "fixed lists and skills")
         check_facts()
@@ -7855,12 +7855,12 @@ def setup_status() -> dict:
          "info": f"Synced {a['time'][8:10]}.{a['time'][5:7]}. {a['time'][11:16]} at level {a.get('level')}" if a else "",
          "why": "The app calculates your base attributes and resistances from the values in the game. Only then are requirements and resistances correct."},
         {"id": "tree", "title": "Passive Tree", "required": False, "done": bool(current_n or ok.get("tree")),
-         "info": f"Current {current_n} points, target {target_n}", "why": "The app shows what is missing according to your guide and which point comes next." if no_ai else
+         "info": f"Current 1 point, target {target_n}" if current_n == 1 else f"Current {current_n} points, target {target_n}", "why": "The app shows what is missing according to your guide and which point comes next." if no_ai else
                 "The AI sees what you have allocated and what is missing according to the guide."},
         {"id": "skills", "title": "Skills", "required": False, "done": bool(skills_n or ok.get("skills")),
-         "info": f"{skills_n} skills", "why": "Gem requirements count towards your attributes, +level mods are rated per skill."},
+         "info": "1 skill" if skills_n == 1 else f"{skills_n} skills", "why": "Gem requirements count towards your attributes, +level mods are rated per skill."},
         {"id": "stash", "title": "Stash", "required": False, "done": bool(stash_n or ok.get("stash")),
-         "info": f"{stash_n} kinds", "why": "The app shows for every item which essences, runes and bones from your stash fit." if no_ai else "The AI only suggests crafts with currency you actually have."},
+         "info": "1 kind" if stash_n == 1 else f"{stash_n} kinds", "why": "The app shows for every item which essences, runes and bones from your stash fit." if no_ai else "The AI only suggests crafts with currency you actually have."},
     ]
     for x in s:
         x["skipped"] = not x["done"] and not x["required"] and x["id"] in (e.get("skipped") or [])

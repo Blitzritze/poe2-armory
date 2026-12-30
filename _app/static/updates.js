@@ -20,7 +20,7 @@ function changeSections(v) {
     if (!always) room -= n;
   }
   const total = all.reduce((n, [, items]) => n + items.length, 0);
-  const list = total ? `<b>${L`All ${total} changes by area`}</b>` + all.map(([area, items]) => `<details><summary>${esc(area)} <span class="quiet small">${items.length}</span></summary>${changeList(items)}</details>`).join('') : '';
+  const list = total ? `<b>${total === 1 ? L('1 change by area') : L`All ${total} changes by area`}</b>` + all.map(([area, items]) => `<details><summary>${esc(area)} <span class="quiet small">${items.length}</span></summary>${changeList(items)}</details>`).join('') : '';
   return first.join('') + (rest.length || list ? `<details class="change-more"><summary>${L('See more')}</summary>${rest.join('')}${list}</details>` : '');
 }
 function changesHtml(versions) {

@@ -39,7 +39,7 @@ function renderEndgame() {
       L`<div><div class="quiet small">Deaths</div><div class="camp-large">${a.deaths}</div></div>` +
       L`<div><div class="quiet small">Items</div><div class="camp-large">${a.items.length}</div></div></div>`
     : L('<div class="quiet small">No map right now. The timer starts as soon as you enter one.</div>');
-  $('#eg-map-stat').innerHTML = L`Today <b>${st.today}</b> maps · average <b>${mmss(st.average_s)}</b> · deaths <b>${st.deaths}</b> · items <b>${st.items}</b> · ${st.total} in total`;
+  $('#eg-map-stat').innerHTML = L`Today <b>${st.today}</b> map${st.today === 1 ? '' : 's'} · average <b>${mmss(st.average_s)}</b> · deaths <b>${st.deaths}</b> · items <b>${st.items}</b> · ${st.total} in total`;
   $('#eg-map-list').innerHTML = m.runs.length
     ? L`<table class="eg-table"><tr><th>Start</th><th>Map</th><th>${L('Level', 'area')}</th><th>Time</th><th>Deaths</th><th>Items</th></tr>` +
       m.runs.map(l => `<tr><td>${shortTime(l.start)}</td><td>${esc(G(l.name))}</td>` +

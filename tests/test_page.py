@@ -1818,6 +1818,23 @@ class Acts(Page):
         self.assertEqual(shown, [["Act 3", "Act 3", "Act 2, Act 3"], ["Akt 3", "Akt 3", "Akt 2, Akt 3"], ["アクト3", "アクト3", "アクト2, アクト3"], ["第 3 章", "第 3 章", "第 2 章, 第 3 章"]])
         self.assertEqual([p.name for p in STATIC.glob("*.js") if "L('Act ')" in p.read_text(encoding="utf-8")], [])  # the word alone, with the number behind it
 
+    def test_one_of_something(self):
+        """The small window said “1 items” and “1 Items”, and the other lists did the same with one skill, slot, point or map."""
+        words = f"""
+            const Language = require({json.dumps(str(STATIC / "language.js"))}), fs = require('fs'), {{ L, LS }} = Language, esc = String;
+            const file = l => JSON.parse(fs.readFileSync({json.dumps(str(STATIC / "languages"))} + '/' + l + '.json', 'utf8'));
+            Language.activate(given[0], given[0] === 'en' ? null : file(given[0]), file('de'));"""
+        cases = [[lang, n] for lang in ("en", "de", "es", "fr", "pt", "ru") for n in (1, 2)]
+        small = self.run_page("tracker.html", ["render", "mmss", "mapSeconds"], words + """
+            const box = {}, data = { here: [], rest: [], map: { name: '-', level: 1, seconds_now: 0, deaths: given[1], items: given[1] } }, reportHeight = () => {}, document = { getElementById: id => box[id] ??= {} };
+            render();
+            return box.list.innerHTML.replace(/<[^>]+>/g, '').split(' · ').slice(-2).join(' · ');""", *cases)
+        self.assertEqual(small, ["1 death · 1 item", "2 deaths · 2 items", "1 Tod · 1 Item", "2 Tode · 2 Items", "1 muerte · objetos: 1", "2 muertes · objetos: 2", "1 mort · objets\u00a0: 1", "2 morts · objets\u00a0: 2",
+                                 "1 morte · itens: 1", "2 mortes · itens: 2", "смерти: 1 · предметы: 1", "смерти: 2 · предметы: 2"])
+        death = self.run_page("death.js", ["deathHow"], words + "const fmt = String; return deathHow({ damage: 900, seconds: given[1], hits: 3, pool: 1000 }).replace(/<[^>]+>/g, '').trim();", *cases[:10])
+        self.assertEqual(death, ["900 damage in 1 second, 3 hits.", "900 damage in 2 seconds, 3 hits.", "900 Schaden in 1 Sekunde, 3 Treffer.", "900 Schaden in 2 Sekunden, 3 Treffer.", "900 de daño en 1 segundo, 3 golpes.",
+                                 "900 de daño en 2 segundos, 3 golpes.", "900 dégâts en 1 seconde, 3 coups.", "900 dégâts en 2 secondes, 3 coups.", "900 de dano em 1 segundo, 3 golpes.", "900 de dano em 2 segundos, 3 golpes."])
+
     def test_the_endgame_is_not_act_7(self):
         """The campaign has six acts. In the last one the loot said “In Act 7”, and after it the small window was called “Act Endgame”, in Chinese “第 終局 章”."""
         words = f"""

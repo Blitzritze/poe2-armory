@@ -60,10 +60,10 @@ function buildCard(b, i) {
   const level = b.target.startsWith('level:') ? b.target.slice(6) : '', key = level ? 'level' : b.target, options = BUILD_TARGETS();
   if (!options.some(([k]) => k === key)) options.push([key, buildTargetName(key)]);
   const row = (part, title, content, now) => `<div class="build-row" data-part="${part}"><b>${title}</b><span>${content}${now ? ` · ${now}` : ''}</span></div>`;
-  const skip = key === 'skip', names = new Set(b.skills.map(s => s.skill)).size, places = new Set(b.gear.map(g => g.slot)).size, points = n => L`${n} points`, skills = n => L`${n} skills`, slots = n => L`${n} slots`;
+  const skip = key === 'skip', names = new Set(b.skills.map(s => s.skill)).size, places = new Set(b.gear.map(g => g.slot)).size, skills = n => L`${n} skill${n === 1 ? '' : 's'}`, slots = n => L`${n} slot${n === 1 ? '' : 's'}`;
   return `<div class="build-card${skip ? ' skip' : ''}"><div class="build-title"><b>${esc(b.name)}</b><label class="small">${L('For')} <select data-build="${i}">${options.map(([k, t]) => `<option value="${k}" ${k === key ? 'selected' : ''}>${t}</option>`).join('')}</select>${level ? ` <input type="number" min="1" max="100" value="${level}" data-level="${i}" aria-label="${L('Level')}">` : ''}</label></div>
     <div class="quiet small">${[b.author ? L`by ${esc(b.author)}` : '', esc(b.ascendancy)].filter(Boolean).join(' · ')}</div>
-    ${row('tree', L('Passive Tree'), b.tree ? points(b.tree.amount) : L('nothing in the file'), b.tree && !skip && buildNow(b.now.tree, points))}
+    ${row('tree', L('Passive Tree'), b.tree ? pointsText(b.tree.amount) : L('nothing in the file'), b.tree && !skip && buildNow(b.now.tree, pointsText))}
     ${row('skills', L('Skills'), names ? skills(names) : L('nothing in the file'), names && !skip && buildNow(b.now.skills, skills))}
     ${row('gear', L('Gear'), places ? slots(places) : L('nothing in the file'), places && !skip && buildNow(b.now.gear, slots))}
     ${b.infos.length ? `<ul class="build-infos small">${b.infos.map(x => `<li>${esc(LS(x))}</li>`).join('')}</ul>` : ''}

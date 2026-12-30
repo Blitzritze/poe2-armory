@@ -113,7 +113,7 @@ async function previewPobCode(code, r) {
           `<div class="small pob-gems">${gems.map(s => `<div>${pobGem(s)} ${s.same ? L('<span class="quiet">same as now</span>') : s.now ? L('<span class="warning">changed</span>') : L('<span class="good">new</span>')}</div>`).join('')}` +
           (r.weapon_supports.length ? `<div>${esc(LS('Weapon'))}<span class="quiet">: ${r.weapon_supports.map(n => esc(G(n))).join(', ')}</span></div>` : '') + '</div>' +
           (r.missing_skills.length ? L`<div class="quiet small pob-note">Not in the code, stays as it is: ${r.missing_skills.map(n => esc(G(n))).join(', ')}</div>` : '')) : '') +
-        (p ? pobPart('passives', !p.same && !other, L('Passive Tree'), `${L`${p.amount} points`} · ${pobState(p.same, p.now ? L`${p.now} points` : '')}`) : '') +
+        (p ? pobPart('passives', !p.same && !other, L('Passive Tree'), `${pointsText(p.amount)} · ${pobState(p.same, p.now ? pointsText(p.now) : '')}`) : '') +
         (w ? pobPart('who', newer, L('Level and class'), `${named(w)} · ${named(w) === named(w.now) ? L('<span class="quiet">same as now</span>') : L`now ${named(w.now)}`}${w.level && w.level_stays ? ` · ${L`your level ${w.now.level} stays`}` : ''}`) : '');
       update();
     };

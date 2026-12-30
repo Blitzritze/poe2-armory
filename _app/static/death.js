@@ -12,7 +12,7 @@ window.loadDeath = (time = DEATH_TIME) => {
 function deathHow(s, how) {  // only what the numbers say for sure
   if (!s.damage) return L('<div class="quiet small">The numbers next to the bars could not be read, so only the shares are known.</div>');
   const each = Math.round(s.damage / s.hits), part = Math.round(each / s.pool * 100);
-  const all = !s.seconds || !s.hits ? L`<b>${fmt(s.damage)}</b> damage.` : s.hits === 1 ? L`<b>${fmt(s.damage)}</b> damage in ${fmt(s.seconds)} seconds, 1 hit.` : L`<b>${fmt(s.damage)}</b> damage in ${fmt(s.seconds)} seconds, ${s.hits} hits.`;
+  const all = !s.seconds || !s.hits ? L`<b>${fmt(s.damage)}</b> damage.` : s.hits === 1 ? L`<b>${fmt(s.damage)}</b> damage in ${fmt(s.seconds)} second${s.seconds === 1 ? '' : 's'}, 1 hit.` : L`<b>${fmt(s.damage)}</b> damage in ${fmt(s.seconds)} second${s.seconds === 1 ? '' : 's'}, ${s.hits} hits.`;
   const say = how === 'many' ? L`Many hits one after the other: on average ${fmt(each)}, that is ${part}% of your Life and Energy Shield. One of them can still have been much larger.` : how !== 'big' ? '' :
     s.hits === 1 ? L`One big hit: that is ${part}% of your Life and Energy Shield.` : s.hits < 5 ? L`Few big hits: on average ${fmt(each)}, that is ${part}% of your Life and Energy Shield.` : L`Big hits: on average ${fmt(each)}, that is ${part}% of your Life and Energy Shield.`;
   return `<div>${all} ${say}</div>`;
