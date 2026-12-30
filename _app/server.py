@@ -2217,13 +2217,15 @@ def quest_texts(quests: list[dict]) -> dict[str, str]:
     return {a: b for a, b in out.items() if a and a != b}
 
 
-def words_for_ai(system: str) -> str:
-    """If the AI answers in the language of the game, it uses the words of the game. Names stay English, the display replaces them."""
+def words_for_ai(system: str, prompt: str = "") -> str:
+    """If the AI answers in the language of the game, it uses the words of the game. The other names stay English, the display replaces them."""
     d = dictionary()
     if not d or translation.answer_code() != d.code:
         return system
-    return (f"{system}\n\nThe player's game runs in the language of your answer. Write about stats and modifiers with the words of the game, never with the "
-            f"English ones (English = in the game):\n{game_language.game_words(d)}")
+    system += ("\n\nThe player's game runs in the language of your answer. Write about stats, modifiers and types of items with the words of the game, never with the "
+               "English ones or a translation of your own. Currency has its name of the game here as well (English = in the game):\n")
+    limit = ai.limit_chars()
+    return system + game_language.game_words(d, prompt, limit and max(0, limit - len(system) - len(prompt)))
 
 
 def texts_ready() -> str:
@@ -3201,7 +3203,7 @@ def settings_file() -> Path:
 
 
 ai.settings_file = settings_file
-ai.words_of_game = lambda system: words_for_ai(system)
+ai.words_of_game = lambda system, prompt: words_for_ai(system, prompt)
 
 
 # --- Language of the interface ----------------------------------------------------------------------------------------

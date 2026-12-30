@@ -72,6 +72,21 @@ class Dictionary(unittest.TestCase):
         self.assertEqual(self.d.shown("Exalted Orb"), "Erhabene Sphäre")
         self.assertEqual(self.d.shown("Something else"), "Something else")
 
+    def test_the_words_of_a_question(self):
+        """The AI only got the usual values and made up the rest: “Präzisionswert”, the game says “Treffgenauigkeit”."""
+        self.d.data["names"] += [["Größere Erhabene Sphäre", "Greater Exalted Orb", "ITEM", "Currency"], ["Göttliche Sphäre", "Divine Orb", "ITEM", "Currency"]]
+        self.d.to_local._add("# to Accuracy Rating", "# zu Treffgenauigkeit", None)
+        usual = gl.game_words(self.d)
+        question = ("Item Class: Rings\nEvade 12%, Accuracy 84%\n--------\nGain 28(26-30)% of Damage as Extra Cold Damage\n  P 31% of nothing / 12(8-14)% increased Charges gained: T4/5\n"
+                    "+(8-14)% increased maximum Charges (rune)\nGain 31% of Damage as Extra Lightning Damage\n- Greater Exalted Orb (2x)\nTrapsetter")
+        more = gl.game_words(self.d, question).removeprefix(usual).strip().split("\n")
+        self.assertEqual(more, ["- # to Accuracy Rating = # zu Treffgenauigkeit", "- Gain #% of Damage as Extra Cold Damage = Verursacht #% des Schadens als extra Kälteschaden",
+                                "- #% increased Charges gained = #% erhöhte erhaltene Füllungen", "- Rings = Ringe", "- Greater Exalted Orb = Größere Erhabene Sphäre"],
+                         "each with a new word, and nothing that is not in the question")
+        for most in (0, len(usual) + 60, len(usual) + 200):
+            short = gl.game_words(self.d, question, most)
+            self.assertTrue(short.startswith(usual) and len(short) <= max(most, len(usual)), "a small model has little room")
+
     def test_the_type_of_item_that_was_loaded_first(self):
         """In Thai “+11 to all Attributes” of an amulet was read as another modifier if a helmet was copied before it: one of theirs has this line, and eight more."""
         helmets, amulets = (("+5 zu allen Attributen<br>Und noch eine Zeile", "+5 to all Attributes<br>And one more line"),), (("+(10-12) zu allen Attributen", "+(10-12) to all Attributes"),)
@@ -873,6 +888,9 @@ class Copying(unittest.TestCase):
             self.assertEqual(server.words_for_ai("x"), "x")
             server.set_language_of_game("de")
             self.assertIn("# to Intelligence = # zu Intelligenz", server.words_for_ai("x"))
+            self.assertIn("Exalted Orb = Erhabene Sphäre", server.words_for_ai("x", "- Exalted Orb (3x)"))
+            with mock.patch.object(server.ai, "limit_chars", lambda: 900):
+                self.assertNotIn("Exalted Orb = ", server.words_for_ai("x", "- Exalted Orb (3x)" + "." * 800))
             with self.assertRaises(RuntimeError):
                 server.set_language("xx")
         finally:

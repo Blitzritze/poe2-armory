@@ -1190,9 +1190,50 @@ def _matching(d: Dictionary, wish: str, amount: int = 100) -> list[tuple[str, st
     return [p for p in sorted(points, key=lambda p: (-points[p], len(p[0]))) if points[p]][:amount]
 
 
-def game_words(d: Dictionary) -> str:
-    """How the game calls the usual values in its own language, for the answers of the AI."""
-    return "\n".join(f"- {x} = {y}" for x in _SEARCHED if (y := d.local(x)) != x)
+# Values that a question can name outside of a modifier, “Evade 20%, Deflect 10%”, and a modifier that has their words
+_NAMED_VALUES = {
+    "Accuracy": "# to Accuracy Rating", "Evade|Evasion": "#% increased Evasion Rating", "Deflect": "#% increased Deflection Rating", "Block": "#% increased Block chance",
+    "Runic Ward": "#% increased Runic Ward", "Stun Threshold": "# to Stun Threshold", "Stun Buildup": "#% increased Stun Buildup", "Ailment Threshold": "#% increased Elemental Ailment Threshold",
+    "Crit": "#% increased Critical Hit Chance", "Critical Damage|Crit(ical)? Bonus": "#% increased Critical Damage Bonus", "Projectile": "#% increased Projectile Damage",
+    "Area of Effect|AoE": "#% increased Area of Effect", "Mana [Cc]ost|Cost": "#% reduced Mana Cost of Skills", "Cost Efficiency": "#% increased Mana Cost Efficiency",
+    "Reload": "#% increased Reload Speed", "Cooldown": "#% increased Cooldown Recovery Rate", "Duration": "#% increased Skill Effect Duration", "Presence": "#% increased Presence Area of Effect",
+    "Leech": "Leech #% of Physical Attack Damage as Life", "Thorns": "#% increased Thorns damage", "Armour Break": "Break #% increased Armour", "Damage over Time": "#% increased Damage over Time",
+    "Freeze": "#% increased Freeze Buildup", "Chill": "#% increased Chill Duration on Enemies", "Ignite": "#% increased Ignite Magnitude", "Shock": "#% increased chance to Shock",
+    "Poison": "#% increased Chance to Poison", "Bleed": "#% increased Magnitude of Bleeding you inflict", "Curse": "#% increased Curse Magnitudes", "Totem": "#% increased Totem Damage",
+    "Minion": "Minions deal #% increased Damage", "Warcr(y|ies)": "#% increased Warcry Speed", "Charm": "#% increased Charm Effect Duration", "Life [Rr]egeneration": "#% increased Life Regeneration rate"}
+
+
+def _values_in(question: str, d: Dictionary) -> list[str]:
+    """The modifiers and values in a question without their numbers. One is enough for all with the same words: each has at least one word that none before it has."""
+    pieces = (re.sub(r"^[-PS•] | \((?:rune|implicit|enchant|crafted|fractured|desecrated)\)$|: T\d.*$", "", z.strip()) for x in question.split("\n") if "#" not in x for z in (x, *re.split(r" / |; ", x)))
+    lines = [_VALUE.sub("#", z) for z in dict.fromkeys(pieces) if 5 < len(z) < 160 and not z.startswith("Grants Skill:")]
+    named = [x for k, x in _NAMED_VALUES.items() if re.search(rf"\b(?:{k})", question)]
+    words = lambda t: {w.casefold().rstrip("s") for w in re.findall(r"[A-Za-z]{3,}", t)} - {"the", "and", "you", "your", "with", "from", "for", "when", "increased"}  # noqa: E731
+    known, out = set().union(*map(words, _SEARCHED)), []
+    for x in dict.fromkeys([*named, *lines]):
+        if words(x) - known and d.local(x) != x:
+            known |= words(x)
+            out.append(x)
+    return out
+
+
+def game_words(d: Dictionary, question: str = "", most: int | None = None) -> str:
+    """How the game calls things in its own language, for the answers of the AI: the usual values and every value, type of item and currency that stands in the question.
+    most: so many characters at most, for a model with little room. The usual values always come along."""
+    line = lambda a, b: f"- {a} = {b}"  # noqa: E731
+    rows = [line(x, y) for x in _SEARCHED if (y := d.local(x)) != x]
+    named = lambda name: re.search(rf"(?<![\w-]){re.escape(name)}(?![\w-])", question)  # noqa: E731
+    more = [(x, d.local(x)) for x in _values_in(question, d)]
+    more += [(a, b) for a, b in d.local_classes.items() if a != b and (poeitem.slot_type(a) != "other" or a in ("Jewels", "Waystones", "Skill Gems", "Support Gems")) and named(a)]
+    for name, local in sorted({(x[1], x[0]) for x in d.data["names"] if x[2:] in (["ITEM", "Currency"], ["ITEM", "Omen"]) and x[0] != x[1] and x[1] in question}, key=lambda x: -len(x[0])):
+        if named(name):
+            more.append((name, local))
+            question = question.replace(name, "")  # “Essence of Command” is not meant by “Lesser Essence of Command”
+    for x in dict.fromkeys(line(*x) for x in more):
+        if most is not None and sum(map(len, rows)) + len(rows) + len(x) > most:
+            break
+        rows.append(x)
+    return "\n".join(rows)
 
 
 def glossary(d: Dictionary, wish: str = "") -> str:
