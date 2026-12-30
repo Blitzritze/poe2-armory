@@ -376,6 +376,13 @@ class ExampleCharacter(Profile):
         with mock.patch.dict(server._EXAMPLE, tracker_until=0):
             self.assertEqual(self.ask("/api/tracker", example=False)["example"], False)
 
+    def test_the_ring_of_the_example_can_have_its_modifiers(self):
+        """The second ring had item level 20 with “of the Drake”, +(16-20)% to Fire Resistance, which needs 24."""
+        for f in (introduction.EXAMPLE / "gear.txt", ROOT / "tests" / "demo" / "Briarwen" / "gear.txt"):
+            ring = f.read_text(encoding="utf-8").split("ring2:")[1].split("gloves:")[0]
+            self.assertIn("of the Drake", ring)
+            self.assertGreaterEqual(poeitem.parse(ring.strip())["ilvl"], 24, f.parent.name)
+
     def test_the_example_card_fits_the_real_one(self):
         item = poeitem.parse("Item Class: Rings\nRarity: Rare\nTest Loop\nSapphire Ring\n--------\nRequires: Level 20\n--------\nItem Level: 40\n--------\n+35 to maximum Life\n+25% to Cold Resistance\n")
         with mock.patch.dict(server.CARD):
