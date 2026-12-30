@@ -175,6 +175,20 @@ class Lists(Folder):
         less = self.load({**self.SPLIT, "Idol": []})["changes"]
         self.assertEqual([(c["name"], c["kind"], len(c["pages"])) for c in less], [("Fox Idol", "removed", 50)], "a real change is still reported")
 
+    def test_a_rune_in_a_list_of_its_own(self):
+        """The Raven-Touched Shard is alone in a list “CongealedMist”, and the app only read the lists it knew by name. What a rune gives with the Shaman is no rune."""
+        entry = lambda type_, name, text: {"type": type_, "Name": f'<a class="whiteitem SoulCore" href="X">{name}</a>', "str": f'<span class="KeywordPopups">{text}</span>'}  # noqa: E731
+        page = gamedata.read_page("new ModsView(" + json.dumps({"normal": [self.MOD], "Rune": [entry("socketable", "Desert Rune", "+14% to Fire Resistance")], "CongealedMist": [entry("socketable", "Raven-Touched Shard", "Raven-Touched")],
+                                                                "bonded": [entry("bonded", "Desert Rune", "5% increased maximum Life")], "opt": {"a": 1}, "gen": ["x"]}) + ");")
+        self.assertEqual(page["sockets"], [["Desert Rune", "+14% to Fire Resistance"], ["Raven-Touched Shard", "Raven-Touched"]])
+
+    def test_a_rune_the_app_finds_now_is_not_new_in_the_game(self):
+        self.load(self.ONE)
+        more = {**self.SPLIT, "Rune": [*self.RUNES, "Raven-Touched Shard"]}
+        gamedata.set_status(reader=gamedata.READER - 1)
+        self.assertEqual(self.load(more)["amount"], 0)
+        self.assertEqual([(c["name"], c["kind"]) for c in self.load({**more, "Idol": ["Fox Idol", "Owl Idol"]})["changes"]], [("Owl Idol", "new")], "one that comes later is")
+
     def test_internal_names_are_no_part_of_a_modifier(self):
         """The page shows them where the game has no words. With them, every Time-Lost jewel with a larger radius contradicted the data."""
         larger = {**self.MOD, "Name": "Greater", "ModFamilyList": ["Radius"], "str": "Upgrades Radius to Medium<br>local jewel effect base radius [150]"}

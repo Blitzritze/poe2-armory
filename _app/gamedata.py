@@ -31,9 +31,9 @@ UA = {"User-Agent": "PoE2-Armory-local/1.0 (private tool)", "Accept-Encoding": "
 PAUSE_S = 0.5          # between two pages
 INDEX_PAGE = "Modifiers"  # this page lists all pages with mods
 FORMAT = 2             # raise this when the structure of the stored data changes
-READER = 6             # raise this when more or something else is read from the pages: everything is loaded again once, and the old data stays until then
+READER = 7             # raise this when more or something else is read from the pages: everything is loaded again once, and the old data stays until then
 SHORTER_DAYS = 3       # a page with far fewer modifiers than before counts if it still says the same after so many days
-SOCKETABLE = ("socketable", "Rune", "SoulCore", "UniqueRune", "Idol", "AbyssalEye")  # until 22 December 2026 poe2db had all of them in the first list
+SOCKETABLE = ("socketable", "Rune", "SoulCore", "UniqueRune", "Idol", "AbyssalEye")  # until 22 December 2026 poe2db had all of them in the first list. There are more: see read_page()
 OPENED = ("soul", "chronomancy", "destruction", "marksman", "decay", "berserking")  # modifiers that only come as long as the item has a rune with “Can roll Soul modifiers”
 _OPENS = re.compile(rf"^Can roll ({'|'.join(OPENED)}) modifiers$", re.I)
 OWN_LISTS = {"Grasping Mail": "Body Armours", "Trarthan Cannon": "Crossbows"}  # bases with other modifiers than the rest of their type, so each has a page of its own
@@ -126,7 +126,8 @@ def read_page(text: str) -> dict:
          "desecrated": entries("desecrated"), "corrupted": entries("corrupted"), "upgraded": entries("corruption_upgrade"), "bloodmark": entries("bloodmark"),
          "otherworldly": entries("breach_otherworldly"), **{k: entries(k) for k in OPENED}}
     d.update(weights=weights, marks=marks)
-    d["sockets"] = [[plain(x["Name"]), plain(x["str"])] for k in SOCKETABLE for x in j.get(k) or []]
+    # Each kind has a list of its own, the Raven-Touched Shard is alone in “CongealedMist”. The type says what goes into a socket, no matter what the list is called
+    d["sockets"] = [[plain(x["Name"]), plain(x["str"])] for k, mods in j.items() if isinstance(mods, list) for x in mods if isinstance(x, dict) and (k in SOCKETABLE or x.get("type") == "socketable")]
     if not d["normal"]:
         raise ValueError("no normal mods on the page")
     return d
@@ -1121,6 +1122,8 @@ def update(patch: str, items: list[dict], progress=lambda i, n: None, source=fet
         if n >= 20 and ok / n < 0.8:
             raise RuntimeError(f"New data only matches {ok} of {n} mods on your items, old data stays.")
         changes = compare_data(old, new) if old else []
+        if not same_reader:  # the app finds more on the pages than before, so a rune that was not there is not new in the game
+            changes = [c for c in changes if (c["part"], c["kind"]) != ("sockets", "new")]
         stamp = datetime.now().strftime(TIME_FORMAT)
         _write("mods.json", {"format": FORMAT, "source": "poe2db.tw", "loaded": stamp, "pages": new, "bases": bases})
         report = {"time": stamp, "patch": patch, "pages": len(new), "errors": errors, "sample": [ok, n], "first_time": not old,
