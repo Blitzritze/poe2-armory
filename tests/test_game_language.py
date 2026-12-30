@@ -488,6 +488,11 @@ class Lines(unittest.TestCase):
                                  ["Verursacht (4-111) bis (6-167) physischen Schaden", "Deals (4-111) to (6-167) Physical Damage"], ["Maximal (4-8) Spalten", "Limit (4-8) Fissures"],
                                  ["Zusätzliche Effekte durch Qualität:", "Additional Effects From Quality:"], ["+(0-4) zu maximalen Spalten", "+(0-4) to Fissure Limit"], ["Ranken", "Vines"],
                                  ["Jede Ranke verlangsamt um 15%", "Each attached Vine Slows enemy by 15%"], ["Zusätzliche Effekte durch Qualität:", "Additional Effects From Quality:"]])
+        self.assertEqual([d.part("Entangle", x) for x in ("Fissures", "Vines", "Explosion")], ["Spalten", "Ranken", "Explosion"])
+        self.assertEqual(d.part("Volcano", "Fissures"), "Fissures", "another skill can have another word for it")
+        with mock.patch.object(server, "dictionary", lambda: d):
+            self.assertEqual(server.with_parts([{"name": "Entangle", "part": "Vines"}, {"name": "Entangle", "part": "Beam"}, {"name": "Frostbolt", "part": None}]),
+                             [{"name": "Entangle", "part": "Vines", "part_in_game": "Ranken"}, {"name": "Entangle", "part": "Beam"}, {"name": "Frostbolt", "part": None}])
 
     def test_what_is_clear_in_a_section_of_a_skill(self):
         def pairs(german, english):

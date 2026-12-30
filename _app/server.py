@@ -5616,6 +5616,15 @@ def with_words(answer: dict, *texts) -> dict:
     return {**answer, "in_game": {k: v for k, v in words.items() if v != k}} if d else answer
 
 
+def with_parts(skills: list[dict]) -> list[dict]:
+    """The same skills. Their parts get the name that the game has for them."""
+    if d := dictionary():
+        for s in skills:
+            if s["part"] and (name := d.part(s["name"], s["part"])) != s["part"]:
+                s["part_in_game"] = name
+    return skills
+
+
 def pob_effect(before: dict | None, after: dict | None, only: int | None = None) -> dict | None:
     """only: the weapon set to compare, for passives that count in no other. Otherwise every skill with the first one it works with, and Life and defences with the first."""
     if not before or not after or "sets" not in before or "sets" not in after:
@@ -7250,7 +7259,7 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/pob-calc/skills":
                 return self._json(with_words(r := pob_supports(), *pob_words(r)))
             if u.path == "/api/pob-calc":
-                return self._json(with_words(r := pob_status(), *(s[k] for s in r.get("skills", []) for k in ("name", "part"))))
+                return self._json(with_words(r := pob_status(), *(s["name"] for s in with_parts(r.get("skills", [])))))
             if u.path == "/api/tree/data":
                 class_ = (tree.find_class(read_char().get("class", ""))[0] or {}).get("name", "Druid") \
                     if (tree.DIR / "compact.json").exists() else "Druid"

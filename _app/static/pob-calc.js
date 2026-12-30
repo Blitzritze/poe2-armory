@@ -128,7 +128,7 @@ function renderPobCalc(p) {
     const known = Object.values(p.hits || {}).filter(x => x != null), least = known.length ? Math.min(...known) : null, limit = v => (v == null ? L('immune') : fmt(v));
     const hits = p.ok ? Object.entries(p.hits).map(([k, v]) => `<div class="value-tile"><span class="value-label${k === 'physical' ? '' : ` e-${k}`}">${k === 'physical' ? L('Physical') : ELEM[k]}</span><b class="${v === least ? 'pob-least' : ''}">${limit(v)}</b>` +
       (p.next_hits && p.next_hits[k] !== v ? `<span class="small quiet">${actName(p.next_act)}: ${limit(p.next_hits[k])}</span>` : '') + '</div>').join('') : '';
-    const skills = p.ok ? p.skills.map(s => `<div class="row"><span>${esc(gameWord(s.name))}${s.part ? ` <span class="quiet small">${esc(gameWord(s.part))}</span>` : ''}${s.minion ? L(' <span class="quiet small">(minions)</span>') : ''}</span><span class="value">` +
+    const skills = p.ok ? p.skills.map(s => `<div class="row"><span>${esc(gameWord(s.name))}${s.part ? ` <span class="quiet small">${esc(s.part_in_game || gameWord(s.part))}</span>` : ''}${s.minion ? L(' <span class="quiet small">(minions)</span>') : ''}</span><span class="value">` +
       (s.over_time ? L`${fmt(Math.floor(s.over_time))} per second` : fmt(Math.floor(s.hit)) + (s.enemy == null ? '' : ` <span class="quiet">(${fmt(Math.floor(s.enemy))})</span>`)) + '</span></div>').join('') : '';
     const waiting = L`<div class="thinking small">Path of Building 2 ${esc(p.version)} is starting and calculates your character</div>`;
     const choice = `<select id="pob-enemy" title="${esc(L('The largest hits and the damage in brackets depend on it'))}">${p.enemies.map(e => `<option value="${e}" ${e === p.enemy ? 'selected' : ''}>${enemy[e]}</option>`).join('')}</select>`;

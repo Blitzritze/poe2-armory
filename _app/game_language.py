@@ -958,6 +958,10 @@ class Dictionary:
             self.seen[text] = self._shown(text)
         return self.seen[text]
 
+    def part(self, skill: str, name: str) -> str:
+        """A part of a skill, “Fissures” of Entangle. The page of the skill says it. Other skills can have another word for the same one."""
+        return next((local for local, english in self.data["gems"].get(skill, ()) if english == name), None) or self.shown(name)
+
     def compared(self, text: str, *values: list) -> str:
         """A line of the comparison: “Lost: 10% increased Duration”, or a stat with x for its value, “x% increased Rarity of Items found”. values: what the items have there."""
         if m := next((m for rx in _COMPARED if (m := rx.match(text))), None):
