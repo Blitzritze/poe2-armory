@@ -80,10 +80,12 @@ async function loadTreeTexts() {
 }
 window.addEventListener('gamelanguage', () => { if (TREE.ready) loadTreeTexts().then(() => { renderTreePage(); draw(); }); });
 
+// The browser keeps a picture under its address, so the state of the file is in it
+const pictureUrl = name => '/api/tree/file?name=' + name + (TREE.info?.pictures?.[name] ? '&of=' + TREE.info.pictures[name] : '');
 async function loadSprite(n) {
   const [meta, image] = await Promise.all([
-    loadJson('/api/tree/file?name=' + n + '.json&v=' + TREE.version),
-    new Promise((ok, failed) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => failed(new Error(n + '.webp')); i.src = '/api/tree/file?name=' + n + '.webp&v=' + TREE.version + (TOUR ? '&example=1' : ''); }),
+    loadJson(pictureUrl(n + '.json')),
+    new Promise((ok, failed) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => failed(new Error(n + '.webp')); i.src = pictureUrl(n + '.webp') + (TOUR ? '&example=1' : ''); }),
   ]);
   TREE.img[n] = image;
   for (const [k, v] of Object.entries(meta.frames)) TREE.fr[k] = { ...v.frame, image: n };

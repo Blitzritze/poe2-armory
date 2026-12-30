@@ -65,6 +65,28 @@ class TreeWithoutNetwork(unittest.TestCase):
                 self.assertIn("error", json.loads(get("/api/tree/data").content))
 
 
+class PicturesOfTheTree(unittest.TestCase):
+    def test_the_browser_keeps_them(self):
+        """The answer had “no-store” and “max-age” at once, so every opening of the tab loaded all of them again. The address says which state of the picture it is."""
+        with a_server(self), tempfile.TemporaryDirectory() as folder, mock.patch.object(server.tree, "DIR", Path(folder)), \
+                mock.patch.object(server.tree, "find_class", lambda text: ({"name": "Witch"}, None)):
+            (Path(folder) / "assets").mkdir()
+            picture = Path(folder) / "assets/background-witch.webp"
+
+            def ask(address):
+                with urllib.request.urlopen(f"http://127.0.0.1:{server.STATUS['port']}/api/tree/file?name={picture.name}{address}", timeout=30) as r:
+                    return r.read(), r.headers.get_all("Cache-Control")
+            before = None
+            for body in (b"one", b"another"):
+                picture.write_bytes(body)
+                state = server.tree.pictures("Witch")
+                self.assertEqual(list(state), [picture.name], "only what is there")
+                self.assertNotEqual(state, before)
+                before = state
+                self.assertEqual(ask("&of=" + state[picture.name]), (body, ["max-age=31536000, immutable"]))
+            self.assertEqual(ask(""), (b"another", ["no-store"]), "without its state the address does not change with the picture")
+
+
 class QuestionsInLine(unittest.TestCase):
     """A page has six connections. With six questions to the AI nothing else on it worked, and whoever closed it did not know what became of them."""
 

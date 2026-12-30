@@ -7,6 +7,7 @@ and not passed on.
 """
 from __future__ import annotations
 
+import contextlib
 import functools
 import heapq
 import itertools
@@ -65,6 +66,16 @@ def _load(rel: str, target: Path) -> None:
 def image_files(class_: str) -> list[str]:
     names = [f"{s}.{e}" for s in SPRITES for e in ("json", "webp")]
     return names + [f"background-{class_.lower()}.json", f"background-{class_.lower()}.webp"]
+
+
+def pictures(class_text: str) -> dict[str, str]:
+    """{name: state of the file} of the pictures that are on this PC. It becomes a part of their address."""
+    out = {}
+    for n in image_files((find_class(class_text)[0] or {}).get("name", "Druid")):
+        with contextlib.suppress(OSError):
+            s = (DIR / "assets" / n).stat()
+            out[n] = f"{s.st_mtime_ns:x}-{s.st_size:x}"
+    return out
 
 
 def ensure(class_: str = "Druid", progress=lambda i, n: None) -> None:
