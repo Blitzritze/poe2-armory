@@ -635,6 +635,7 @@
     "Click to show": "Клик — показать",
     "Click to change": "Клик — изменить",
     "Amount of “{0}”:": "Количество «{0}»:",
+    "“{0}” is not a whole number. The amount stays as it is.": "«{0}» — не целое число. Количество остаётся прежним.",
     "Earlier answers": "Прошлые ответы",
     "Show older answers ({0})": "Показать более старые ответы ({0})",
     "Delete": "Удалить",

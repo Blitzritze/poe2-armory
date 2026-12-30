@@ -634,6 +634,7 @@
     "Click to show": "點擊顯示",
     "Click to change": "點擊修改",
     "Amount of “{0}”:": "「{0}」的數量：",
+    "“{0}” is not a whole number. The amount stays as it is.": "「{0}」不是整數。數量維持不變。",
     "Earlier answers": "先前的回答",
     "Show older answers ({0})": "顯示更早的回答（{0}）",
     "Delete": "刪除",

@@ -98,7 +98,7 @@ function renderStandsOut() {
 
 function charField(k) {
   const el = $(`#char-panel input[data-field="${k}"]`), x = el?.dataset.english && el.value === G(el.dataset.english) ? el.dataset.english : el?.value;  // the place is stored in English
-  return x === '' || x == null ? null : (k === 'place' ? x : +x);
+  return x === '' || x == null ? null : (k === 'place' ? x : wholeAmount(x) ?? +x);  // “1.234” Life
 }
 // The act the values belong to. Until you change it, the field shows the place of the last time, which says nothing about now. After a screenshot it is the place on it.
 // A place the page does not know can be in the language of the game, the server translates it.

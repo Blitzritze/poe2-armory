@@ -635,6 +635,7 @@
     "Click to show": "Göstermek için tıkla",
     "Click to change": "Değiştirmek için tıkla",
     "Amount of “{0}”:": "“{0}” miktarı:",
+    "“{0}” is not a whole number. The amount stays as it is.": "“{0}” tam sayı değil. Miktar olduğu gibi kalıyor.",
     "Earlier answers": "Önceki yanıtlar",
     "Show older answers ({0})": "Daha eski yanıtları göster ({0})",
     "Delete": "Sil",

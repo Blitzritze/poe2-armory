@@ -634,6 +634,7 @@
     "Click to show": "Clic para mostrar",
     "Click to change": "Clic para cambiar",
     "Amount of “{0}”:": "Cantidad de «{0}»:",
+    "“{0}” is not a whole number. The amount stays as it is.": "«{0}» no es un número entero. La cantidad se queda como está.",
     "Earlier answers": "Respuestas anteriores",
     "Show older answers ({0})": "Mostrar respuestas más antiguas ({0})",
     "Delete": "Eliminar",

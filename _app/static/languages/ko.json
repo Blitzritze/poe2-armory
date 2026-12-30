@@ -634,6 +634,7 @@
     "Click to show": "클릭하면 표시",
     "Click to change": "클릭하면 변경",
     "Amount of “{0}”:": "“{0}” 수량:",
+    "“{0}” is not a whole number. The amount stays as it is.": "“{0}”은(는) 정수가 아닙니다. 수량은 그대로 유지됩니다.",
     "Earlier answers": "이전 답변",
     "Show older answers ({0})": "더 오래된 답변 보기 ({0})",
     "Delete": "삭제",

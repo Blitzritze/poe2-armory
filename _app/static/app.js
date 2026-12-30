@@ -692,11 +692,12 @@ function listHtml() {
   const groups = LIST_GROUPS.map(([name]) => [name, []]);
   for (const [n, v] of Object.entries(S.stash.items || {}).sort()) if (v.amount) groups[LIST_GROUPS.findIndex(([, f]) => f(n))][1].push([n, v]);
   return '<div class="list">' + groups.filter(([, l]) => l.length).map(([name, l]) => `<h4>${name}</h4>` + l.map(([n, v]) =>
-    `<div class="list-row">${stashIcon(n)}<span>${esc(G(n))}</span><input type="number" min="0" value="${esc(v.amount)}" data-stash="${esc(n)}" aria-label="${esc(G(n))}"></div>`).join('')).join('') + '</div>';
+    `<div class="list-row">${stashIcon(n)}<span>${esc(G(n))}</span><input type="text" inputmode="numeric" value="${esc(v.amount)}" data-stash="${esc(n)}" aria-label="${esc(G(n))}"></div>`).join('')).join('') + '</div>';
 }
-async function setStash(name, amount) {
-  if (isNaN(amount)) return;
-  try { await api('/api/stash/set', { name, amount: Math.max(0, Math.round(amount)) }); } catch (e) { await showMessage(e.message); }
+async function setStash(name, typed) {
+  const amount = wholeAmount(typed);
+  if (amount === null) return typed.trim() ? showMessage(L`“${typed.trim()}” is not a whole number. The amount stays as it is.`) : undefined;
+  try { await api('/api/stash/set', { name, amount }); } catch (e) { await showMessage(e.message); }
   await poll(true);
 }
 function renderStash() {
@@ -718,7 +719,7 @@ function renderStash() {
     : L('Click a slot to change the amount. Whatever has no slot in these tabs is listed below them.');
   $$('[data-stash]').forEach(inp => inp.addEventListener('change', async () => {
     const typed = inp.value;
-    await setStash(inp.dataset.stash, +typed);
+    await setStash(inp.dataset.stash, typed);
     if (inp.value !== typed) return;  // the arrow keys are faster
     inp.value = inp.defaultValue = stashAmount(inp.dataset.stash);
     renderStash();
@@ -745,7 +746,7 @@ $('#stash').addEventListener('click', async e => {
   const n = el.dataset.name;
   if (el.dataset.choice && n !== wombChoice) { wombChoice = n; renderStash(); return; }
   const fresh = await askText(L`Amount of “${G(n)}”:`, stashAmount(n));
-  if (fresh?.trim()) setStash(n, +fresh);
+  if (fresh != null) setStash(n, fresh);
 });
 
 // ---------- Advisor: AI, goals, quests ----------

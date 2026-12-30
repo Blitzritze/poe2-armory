@@ -9,6 +9,17 @@
 //   showUnsaved(text, answer)       an answer of the AI that could not be saved, with a button to copy it
 //   await chooseScreenshot(hint)    what the server needs to read the picture, or null
 
+// Amounts are whole, so a sign before exactly three digits separates thousands: “1.234”, “1,234”, “1'234” and “1 234” are the same. null: no amount
+const wholeAmount = t => (t = t.normalize('NFKC').trim(), /^(\d+|[1-9]\d{0,2}([.,'’ ]\d{3})+)$/.test(t) ? +t.replace(/\D/g, '') : null);
+// Fields for an amount are of the type “text”: the one for numbers does not tell what it has not understood. The arrow keys work as in that one
+document.addEventListener('keydown', e => {
+  const step = { ArrowUp: 1, ArrowDown: -1 }[e.key], n = step && e.target.matches?.('input[inputmode="numeric"]') ? wholeAmount(e.target.value || '0') : null;
+  if (n === null) return;
+  e.preventDefault();
+  e.target.value = Math.max(0, n + step);
+  e.target.dispatchEvent(new Event('change', { bubbles: true }));
+});
+
 // The last errors of this page, for the self-test (self-test.js). It shortens them itself, after it has taken out names and folders: half a name would stay
 const PAGE_ERRORS = [];
 const rememberError = t => { PAGE_ERRORS.push(String(t).slice(0, 2000)); if (PAGE_ERRORS.length > 5) PAGE_ERRORS.shift(); };
@@ -49,7 +60,7 @@ async function openDialog({ text, yes, no, value }) {
     input = d.querySelector('input');
     if (!input) return;
     input.setAttribute('aria-label', text);
-    if (typeof value === 'number') { input.type = 'number'; input.min = 0; }
+    if (typeof value === 'number') input.inputMode = 'numeric';
     input.value = value;
   });
   if (asksText) return answer === 'yes' ? input.value : null;

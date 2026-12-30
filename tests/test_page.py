@@ -2327,14 +2327,31 @@ class Stash(Page):
 
     def test_an_amount_that_is_not_saved(self):
         """Nobody said so, and the list went on showing the number you had typed."""
-        r = self.run_page("app.js", ["setStash", "renderStash"], self.LIST + r"""
+        r = self.run_page("app.js", ["dialog.js:wholeAmount", "setStash", "renderStash"], self.LIST + r"""
             const api = async (path, d) => { if (given.full) throw new Error('No space left'); stored[d.name] = d.amount; }, showMessage = async t => done.push(t), poll = async () => { done.push('poll'); renderStash(); };
             renderStash();
             const typed = document.activeElement = fields[1]; typed.value = given.typed;
             const saved = typed.change(); if (given.then) typed.value = given.then;
-            return saved.then(() => [stored['Chaos Orb'], shown(), ...done]);""", {"typed": "12"}, {"typed": "-5"}, {"typed": "12", "full": True}, {"typed": "6", "then": "7"})
+            return saved.then(() => [stored['Chaos Orb'], shown(), ...done]);""", {"typed": "12"}, {"typed": "0"}, {"typed": "12", "full": True}, {"typed": "6", "then": "7"})
         self.assertEqual(r, [[12, "1 12", "poll", "cursor in Chaos Orb"], [0, "1 0", "poll", "cursor in Chaos Orb"], [5, "1 5", "No space left", "poll", "cursor in Chaos Orb"],
                              [6, "1 7", "poll"]], "with the arrow keys the next number is there before the first is saved")
+
+    def test_a_thousand_with_a_sign(self):
+        """“1.234” was stored as 1."""
+        same = ["1234", "1.234", "1,234", "1'234", "1’234", "1 234", "1\u00a0234", "1\u202f234", " 1234 ", "１２３４"]
+        no = ["", " ", "1.5", "1,5", "1.23", "1.2345", "12.34", "1234.567", "0.500", "1..234", ".234", "1.", "-5", "+5", "1e3", "5k", "five", "1.234.5"]
+        r = self.run_page("dialog.js", ["wholeAmount"], "return wholeAmount(given);", *same, *no, "0", "007", "12.345.678", "1,234,567")
+        self.assertEqual(r, [1234] * len(same) + [None] * len(no) + [0, 7, 12345678, 1234567])
+
+    def test_what_is_no_amount(self):
+        """It was dropped without a word, and an empty field made 0 of the amount."""
+        r = self.run_page("app.js", ["dialog.js:wholeAmount", "setStash", "renderStash"], self.LIST.replace("L = x => x,", "L = (x, ...v) => (x.raw ? String.raw({ raw: x }, ...v) : x),") + r"""
+            const api = async (path, d) => { done.push(d.amount); }, showMessage = async t => done.push(t), poll = async () => {};
+            renderStash();
+            const typed = document.activeElement = fields[1]; typed.value = given;
+            return typed.change().then(() => [shown(), ...done]);""", "5k", "1.5", "")
+        says = "“{}” is not a whole number. The amount stays as it is."
+        self.assertEqual(r, [["1 5", says.format("5k"), "cursor in Chaos Orb"], ["1 5", says.format("1.5"), "cursor in Chaos Orb"], ["1 5", "cursor in Chaos Orb"]])
 
     def test_the_list_goes_on_while_the_cursor_is_in_it(self):
         """After “Enter” the cursor stays in the field. Whatever you copied in the game then was missing in the list until you clicked somewhere else.
@@ -2353,8 +2370,8 @@ class Stash(Page):
             const done = [], slot = { dataset: { name: 'Chaos Orb' } }, G = n => ({ 'Chaos Orb': 'Chaossphäre' })[n], L = (x, ...v) => String.raw({ raw: x }, ...v), stashAmount = () => 7, poll = () => {};
             const askText = async (text, n) => { done.push(text, n); return given; }, api = (path, d) => done.push(d.name, d.amount), setStash = (n, amount) => done.push(n, amount);
             const on = code.match(/\$\('#stash'\)\.addEventListener\('click', (async e => \{[^]*?\n\})\);/)[1];
-            return eval('(' + on + ')')({ target: { closest: () => slot } }).then(() => done);""", "8", "", None)
-        self.assertEqual(r, [["Amount of “Chaossphäre”:", 7, "Chaos Orb", 8], *[["Amount of “Chaossphäre”:", 7]] * 2])
+            return eval('(' + on + ')')({ target: { closest: () => slot } }).then(() => done);""", "8", None)
+        self.assertEqual(r, [["Amount of “Chaossphäre”:", 7, "Chaos Orb", "8"], ["Amount of “Chaossphäre”:", 7]])
 
 
 class Search(Page):

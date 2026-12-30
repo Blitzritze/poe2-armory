@@ -552,7 +552,7 @@ $('#setup').addEventListener('click', async e => {
       return;
     }
     if (a === 'sync') {
-      const d = setupPanel(f => { const v = $(`#setup-content input[data-value="${f}"]`).value; return v === '' ? null : +v; });
+      const d = setupPanel(f => { const v = $(`#setup-content input[data-value="${f}"]`).value; return v === '' ? null : wholeAmount(v) ?? +v; });
       if ([d.str, d.dex, d.int].some(x => x == null)) return setupMessage(L('Strength, dexterity and intelligence are required.'));
       b.disabled = true;
       await api('/api/sync', d);

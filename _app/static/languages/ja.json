@@ -634,6 +634,7 @@
     "Click to show": "クリックで表示",
     "Click to change": "クリックで変更",
     "Amount of “{0}”:": "「{0}」の数：",
+    "“{0}” is not a whole number. The amount stays as it is.": "「{0}」は整数ではありません。数はそのままです。",
     "Earlier answers": "これまでの回答",
     "Show older answers ({0})": "さらに古い回答を表示（{0}）",
     "Delete": "削除",

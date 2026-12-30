@@ -635,6 +635,7 @@
     "Click to show": "Klicken zum Anzeigen",
     "Click to change": "Klicken zum Ändern",
     "Amount of “{0}”:": "Anzahl „{0}“:",
+    "“{0}” is not a whole number. The amount stays as it is.": "„{0}“ ist keine ganze Zahl. Die Anzahl bleibt, wie sie ist.",
     "Earlier answers": "Frühere Antworten",
     "Show older answers ({0})": "Ältere Antworten anzeigen ({0})",
     "Delete": "Löschen",

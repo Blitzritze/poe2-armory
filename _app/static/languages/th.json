@@ -634,6 +634,7 @@
     "Click to show": "คลิกเพื่อแสดง",
     "Click to change": "คลิกเพื่อแก้ไข",
     "Amount of “{0}”:": "จำนวน “{0}”:",
+    "“{0}” is not a whole number. The amount stays as it is.": "“{0}” ไม่ใช่จำนวนเต็ม จำนวนยังคงเดิม",
     "Earlier answers": "คำตอบก่อนหน้านี้",
     "Show older answers ({0})": "แสดงคำตอบที่เก่ากว่า ({0})",
     "Delete": "ลบ",
