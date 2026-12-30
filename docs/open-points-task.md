@@ -166,7 +166,7 @@ Keep this table up to date and push it with every group. State: open, done, gone
 | Point | State | Commit | Notes, Windows |
 |---|---|---|---|
 | Baseline | done | | 0.28.1, 9,134 values, the same as in windows.json |
-| **A** | | | Tests, numbers, push: |
+| **A** | done | | 1,486 tests with and without a network, 9,134 values the same as before |
 | 11. Level of a build out of its name | done | 1f59392 | |
 | 13. A shield both sets use | done | dc817a4 | |
 | 14. Importing a code can lower the level | done | 6ecf594 | For another class the level of the code counts, if you tick it |
