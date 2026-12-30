@@ -607,7 +607,7 @@ If a file with the ending `.json` can no longer be read, for example after a pow
 | `deaths.json`, `maps.json`, `endgame.json` | Deaths and what the Death Summary said, map runs, endgame checklist |
 | `patch-status.md`, `patch-status.json` | Summary of the patches and what has been evaluated |
 | `history.md` | What happened when |
-| `ai-history.md` | All answers of the AI |
+| `ai-history.md` | All answers of the AI. A comment below an answer has its verdicts, for the app |
 | `images\` | The last screenshots you let the app read. Older ones of the character panel are in `archive\` |
 | `archive\` | Archived loot, old items and backups |
 

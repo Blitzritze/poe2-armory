@@ -102,6 +102,74 @@ class Requests(unittest.TestCase):
         server.switch_profile("Other")
         self.assertEqual((server.C.dir.name, server.STATUS["ai_active"]), ("Other", 0), "and afterwards it works")
 
+    def answers(self, what, *answers):
+        """The result of a question if the AI answers this. The question it got is in self.asked."""
+        given, self.asked = iter(answers), []
+        with mock.patch.object(ai, "ask", lambda prompt, *a, **k: self.asked.append(prompt) or {"answer": next(given), "duration_ms": 1}):
+            return what()
+
+    def test_the_verdicts_in_a_fixed_form(self):
+        names = [server.poeitem.parse(d["text"])["name"] for d in server.read_drops()]
+        block = lambda words: "\n\n[VERDICTS]\n" + "\n".join(f"{i}: {w}" for i, w in enumerate(words, 1)) + "\n[/VERDICTS]"  # noqa: E731
+        words = [("Equip", "Discard", "Keep")[i % 3] for i in range(len(names))]
+        prose = "これは装備しましょう。残りは要りません。"  # nobody can read a verdict in it
+        r = self.answers(lambda: server.answered(server.ai_check([])), prose + block(words))
+        self.assertEqual((r["answer"], len(set(names))), (prose, len(names)))
+        self.assertTrue(self.asked[0].endswith("\n".join(f"{i}: <verdict of {n}>" for i, n in enumerate(names, 1)) + "\n[/VERDICTS]"))
+        self.assertEqual([server.ai_verdict(n) for n in names], words)
+        self.assertTrue(server.ai_advice(names[0]).endswith("**Equip**"), "only the verdict: the text says nothing that can be found")
+        self.assertIn(f"Equip: {names[0]}", server.ANSWERED["text"])
+        self.assertIn("<!-- verdicts: ", server.read(server.C.ai))
+
+        # The text says something else: the block counts, and the page shows the same
+        r = self.answers(lambda: server.ai_check([]), f"### {names[0]}\n**Keep**\n- for later\n\n**Discard:** all others" + block(["Craft", *["Discard"] * (len(names) - 1)]))
+        self.assertTrue(r["answer"].startswith(f"### {names[0]}\n**Craft**\n- for later"))
+        self.assertEqual((server.ai_verdict(names[0]), server.ai_verdict(names[1])), ("Craft", "Discard"))
+        self.assertIn("- for later", server.ai_advice(names[0]))
+        # In a line with others the word stays, but not for this one
+        self.answers(lambda: server.ai_check([]), f"**Discard:** {', '.join(names)}" + block(["Keep", *["Discard"] * (len(names) - 1)]))
+        self.assertEqual((server.ai_verdict(names[0]), server.ai_verdict(names[1])), ("Keep", "Discard"))
+        self.assertTrue(server.ai_advice(names[0]).endswith(")\n**Keep**"), server.ai_advice(names[0]))
+        self.answers(lambda: server.ai_check([]), f"**{names[0]}**\n**Discard** (weak)\n- no Life" + block(["Keep", *["Discard"] * (len(names) - 1)]))
+        self.assertEqual(server.ai_advice(names[0]).partition("\n")[2], f"**{names[0]}**\n**Keep** (weak)\n- no Life")
+        # It does not fit: the text is read as before, and nobody sees the block
+        for wrong in (block(words[:-1]), block([*words, "Keep"]), "", block(["Maybe"] * len(names))):
+            r = self.answers(lambda: server.ai_check([]), f"### {names[0]}\n**Craft**\n- x\n\n**Discard:** all others" + wrong)
+            self.assertNotIn("VERDICTS", r["answer"])
+            self.assertEqual((server.ai_verdict(names[0]), server.ai_verdict(names[1]), r["verdicts"]), ("Craft", "Discard", []))
+
+    def test_the_fixed_form_in_the_other_questions(self):
+        kept = [server.poeitem.parse(a["text"])["name"] for a in server.read_kept()]
+        lines = "\n".join(f"{i}: Craft" for i in range(1, len(kept) + 1))
+        for what in (server.ai_kept, server.ai_overall):
+            r = self.answers(what, f"Nothing to see here.\n[VERDICTS]\n{lines}\n[/VERDICTS]")
+            self.assertEqual((r["answer"], {server.ai_verdict(n) for n in kept}), ("Nothing to see here.", {"Craft"}))
+        with mock.patch.object(server, "read_kept", lambda: []):
+            self.answers(server.ai_overall, "Fine.")
+        self.assertNotIn("[VERDICTS]", self.asked[0], "a full check without kept items asks for no verdicts")
+        helmet = server.state()["equip"]["helmet"]["name"]
+        r = self.answers(lambda: server.ai_question(f"Is {kept[0].lower()} better than my {helmet}?"), f"No, wear the {helmet}.\n\n[VERDICTS]\n1: Discard\n2: None\n[/VERDICTS]")
+        self.assertTrue(self.asked[0].endswith(f"1: <verdict of {kept[0]}>\n2: <verdict of {helmet}>\n[/VERDICTS]"))
+        self.assertIn("Write None", self.asked[0])
+        self.assertEqual((r["answer"], server.ai_verdict(kept[0]), server.ai_verdict(helmet)), (f"No, wear the {helmet}.", "Discard", None))
+        self.answers(lambda: server.ai_question("What next?"), "Level up.")
+        self.assertNotIn("[VERDICTS]", self.asked[0])
+
+    def test_the_fixed_form_of_a_small_model(self):
+        """It is asked about each item alone. Its verdict only counts if it is possible for this item."""
+        names = [server.poeitem.parse(d["text"])["name"] for d in server.read_drops()]
+        with mock.patch.object(ai, "limit_chars", lambda: 40_000):
+            r = self.answers(lambda: server.ai_check([]), *(f"It is weak.\n\n[VERDICTS]\n{i}: Discard\n[/VERDICTS]" for i in range(1, len(names))), f"Nice.\n[VERDICTS]\n{len(names)}: Run\n[/VERDICTS]")
+        self.assertTrue(r["answer"].startswith(f"### {names[0]}\n**Discard**\nIt is weak.\n\n### "))
+        self.assertTrue(r["answer"].endswith(f"### {names[-1]}\nNice.\n\n_No valid verdict for: {names[-1]}_"), r["answer"][-200:])
+        self.assertEqual([server.ai_verdict(n) for n in names[:-1]], ["Discard"] * (len(names) - 1))
+
+    def test_the_reason_to_keep_the_old_item_with_the_fixed_form(self):
+        name, old = server.poeitem.parse(server.read_drops()[0]["text"])["name"], server.state()["equip"]["helmet"]["name"]
+        n = len(server.read_drops())
+        self.answers(lambda: server.ai_check([]), f"### {name}\n**Equip**\n- better\n\n**Keep:** {old} (cold resistance for Act 4)\n\n[VERDICTS]\n1: Equip\n" + "\n".join(f"{i}: Discard" for i in range(2, n + 1)) + "\n[/VERDICTS]")
+        self.assertIn("cold resistance for Act 4", server.replaced_advice(name, old))
+
     def test_the_goals_go_along_with_every_question(self):
         """The guide says so. They were missing in the check of the kept items and of the skills, and for the search strings."""
         server.write_json(server.C.goals, {"goals": [{"id": "1", "text": "Reach 75% Chaos Resistance", "done": False}, {"id": "2", "text": "Get a new staff", "done": True}]})

@@ -1543,25 +1543,26 @@ def ai_advice(name: str) -> str:
 
 
 @functools.lru_cache(maxsize=1)  # the loot list asks twice for every item, and the file grows with every answer
-def _answers(history: str) -> tuple[str, ...]:
-    """The answers in ai-history.md, each with its title, the oldest first."""
-    return tuple(re.split(r"^(?=## \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} · )", history, flags=re.M))
+def _answers(history: str) -> tuple[tuple[str, str, dict], ...]:
+    """The answers in ai-history.md, the oldest first: title, text and the verdicts the AI has given in a fixed form. Older answers have none of these."""
+    parts = (e.partition("\n") for e in re.split(r"^(?=## \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} · )", history, flags=re.M))
+    return tuple((header, *ai.without_stored(body)) for header, _, body in parts)
 
 
 def last_advice(name: str) -> tuple[str, str | None]:
     """→ statement, verdict. An answer without a verdict only counts if no other one has a verdict: it does not take back what was said before."""
     unjudged = None
-    for e in reversed(_answers(read(C.ai))):
-        header, _, body = e.partition("\n")
-        about = _is_about(header, body, name)
+    for header, body, fixed in reversed(_answers(read(C.ai))):
+        about = name in fixed or _is_about(header, body, name)
         others = checked_items(header, name, body if about else "")
         judged = body
         if (asked := _ASKED.match(header)) and "(+" not in header and name not in asked[1].split(", "):  # “**Discard:** all others” are those you have asked about
             judged = "\n".join(z for z in body.splitlines() if not ((t := ai.FOR_ALL.match(z)) and t[2] is not None))
-        rx, verdict = ai.name_rx(name, others), ai.read_verdicts(_with_heading(header, judged, name), [name, *others])[name] if about else None
+        rx = ai.name_rx(name, others)
+        verdict = fixed[name] if name in fixed else ai.read_verdicts(_with_heading(header, judged, name), [name, *others])[name] if about else None
         # Lines about this item; in brackets it is only mentioned to compare another one with it
         lines = [z for z in body.splitlines() if re.search(rx, ai.without_brackets(z))]
-        if name not in e.replace("’", "'"):
+        if name not in fixed and name not in f"{header}\n{body}".replace("’", "'"):
             # A shortened name (“Topaz Ring”) can also mean something else: it only counts with an unambiguous verdict
             if not verdict or not lines:
                 continue
@@ -1573,11 +1574,13 @@ def last_advice(name: str) -> tuple[str, str | None]:
         if verdict and part and not ((t := _VERDICT.search(part)) and translation.canonical(t[1]) == verdict):
             # It is only in the heading of the list or in the line before, or another word comes first: “… it would be worth a **Buy**”
             head, _, rest = part.strip().partition("\n") if part.startswith("#") else ("", "", part.strip())
-            part = f"{head}\n**{verdict}** {rest.lstrip()}"
+            part = f"{part[:t.start(1)]}{verdict}{part[t.end(1):]}" if t and name in fixed else f"{head}\n**{verdict}** {rest.lstrip()}"  # the fixed form counts, not the text
         elif verdict and not part:  # “**Discard:** all others”
             part = next((z for z in body.splitlines() if (t := ai.FOR_ALL.match(z)) and translation.canonical(t[1]) == verdict), "")
         if (one := _ONE.match(header)) and one[1] == name and (not part or _with_heading(header, body, name) != body):
             part = body  # check of a single item: the whole answer is about this item
+        if name in fixed and verdict and not part.strip():
+            part = f"**{verdict}**"
         if not part.strip():
             continue  # name only mentioned in the title, but not judged: look for an older answer
         found = f"({header[3:19]})\n{part.strip()[:1500]}", verdict
@@ -1641,13 +1644,12 @@ def replaced_advice(new: str, old: str) -> str | None:
     """What the AI says about the equipped item that `new` replaces: its reason if you should keep the old one, otherwise None.
 
     Only the latest answer that judges the new item counts. An older “Keep” for the old item was about something else."""
-    for e in reversed(_answers(read(C.ai))):
-        header, _, body = e.partition("\n")
-        if not _is_about(header, body, new):
+    for header, body, fixed in reversed(_answers(read(C.ai))):
+        if new not in fixed and not _is_about(header, body, new):
             continue
         body = _with_heading(header, body, new)
         others = checked_items(header, new, body)
-        verdicts = ai.read_verdicts(body, [new, old, *(x for x in others if x != old)])
+        verdicts = {n: fixed.get(n, v) for n, v in ai.read_verdicts(body, [new, old, *(x for x in others if x != old)]).items()}
         if not verdicts[new]:
             continue
         if verdicts[old] is None and verdicts[new] == "Keep":  # “### Entropy Vise”, “**Keep**”, “- Victory Nails stay on, …”: the new one is only for the stash
@@ -2345,12 +2347,12 @@ ANSWERED: dict = {"id": 0, "title": "", "text": "", "card": False}  # the last a
 _ITEM_VERDICT = re.compile(r"(?m)^#{2,4} +(.+?) *\n+(?!#)\**([^*\n]+?)\** *$")
 
 
-def answer_text(answer: str) -> str:
+def answer_text(answer: str, verdicts: list | None = None) -> str:
     """The most important things of an answer in one or two lines: the verdicts, otherwise how it begins.
 
     The verdicts are already in the language of the app."""
     by_verdict, d = {}, dictionary()
-    for name, word in _ITEM_VERDICT.findall(answer):
+    for name, word in [(n, v) for n, v in verdicts or () if v] or _ITEM_VERDICT.findall(answer):
         v = translation.canonical(word.strip(" .:。："))
         if v in (*translation.VERDICTS, *translation.VERDICTS_WAYSTONE):
             by_verdict.setdefault(v, []).append(d.shown(name.strip("*_` ")) if d else name.strip("*_` "))
@@ -2363,7 +2365,7 @@ def answer_text(answer: str) -> str:
 
 def answered(r: dict, card: bool = False) -> dict:
     """The overlay looks for a new id. card: the verdict is on the card as well."""
-    ANSWERED.update(id=ANSWERED["id"] + 1, title="The AI has answered", text=answer_text(r.get("answer") or ""), card=card)
+    ANSWERED.update(id=ANSWERED["id"] + 1, title="The AI has answered", text=answer_text(r.get("answer") or "", r.get("verdicts")), card=card)
     return r
 
 
@@ -3555,17 +3557,17 @@ def storing(answer: str):
 
 def with_history(r: dict, title: str, others: list[str] | None = None) -> dict:
     """An answer that is only text. If it cannot be saved, the page still shows it and says so."""
-    return r if ai_history(title, r["answer"], others) else {**r, "not_saved": NOT_SAVED["answer"]}
+    return r if ai_history(title, r["answer"], others, r.get("verdicts")) else {**r, "not_saved": NOT_SAVED["answer"]}
 
 
-def ai_history(title: str, answer: str, others: list[str] | None = None) -> bool:
-    """`others`: items the answer is about as well, for ai_advice(). The page does not show them. Returns whether it is saved."""
+def ai_history(title: str, answer: str, others: list[str] | None = None, verdicts: list | None = None) -> bool:
+    """`others`: items the answer is about as well, for ai_advice(). verdicts: [(item, verdict)] in the fixed form. The page does not show them. Returns whether it is saved."""
     checks = ("Check: ", "Check kept items: ")  # these stay as they are: ai_advice() reads in them which items the answer is about. The page translates them
     title = " · ".join(x if x.startswith(checks) else translation.ls(x) for x in title.split(" · ")) if title.startswith(checks) else translation.ls(title)
     title += f" · Check kept items: {', '.join(others)}" if others else ""
     with LOCK:
         try:
-            append(C.ai, f"## {now()} · {title}\n\n{answer.strip()}\n\n", None)
+            append(C.ai, f"## {now()} · {title}\n\n{ai.without_stored(answer)[0].strip()}{ai.stored_verdicts(verdicts or [])}\n\n", None)
         except OSError as e:
             translation.report(f"An answer of the AI could not be saved: {e}")
             return False
@@ -3612,6 +3614,16 @@ def check_instruction(market: bool, kept: bool, crafts: bool) -> str:
            "and then what makes sense now: equip, continue crafting (with what exactly) or give up. Keep in mind: the stash "
            "is from before the craft, the used currency is not deducted there yet.\n" if crafts else "") + "\n"
     )
+
+
+def ask_verdicts(prompt: str, names: list[str], first: int = 1, waystones: bool = False, none: bool = False) -> dict:
+    """A question that wants a verdict for each of these items. r["verdicts"]: [(item, verdict)] if the answer has them in the fixed form, which the player never sees. Otherwise the text is read, as
+    the one of older answers."""
+    r = ask_ai(prompt + ai.verdict_block(names, first, waystones, none))
+    text, found = ai.read_block(r["answer"], len(names), first, none)
+    if found:
+        text = ai.with_verdicts(text, names, found) or "\n\n".join(f"### {n}\n**{v}**" for n, v in zip(names, found) if v)
+    return {**r, "answer": text, "verdicts": list(zip(names, found or []))}
 
 
 @ai_at_work()
@@ -3668,17 +3680,21 @@ def ai_check(ids: list[str]) -> dict:
     context_text = context(z, share=.6)
     gone = list(_SHORT.left_out)
     if not limit:
-        r = ask_ai(context_text + "\n\n" + instruction + "\n\n".join(blocks))
+        r = ask_verdicts(context_text + "\n\n" + instruction + "\n\n".join(blocks), names, waystones=any(map(endgame.is_waystone, items)))
     else:  # small local models mix up several items: ask about each one separately, the app adds the heading
-        parts, unclear = [], []
-        for n, b in zip(names, blocks):
-            r = ask_ai(context_text + "\n\n" + instruction + ai.single(b))
+        parts, unclear, fixed = [], [], []
+        for i, (n, b, item) in enumerate(zip(names, blocks, items), 1):
+            r = ask_verdicts(context_text + "\n\n" + instruction + ai.single(b), [n], i, endgame.is_waystone(item))
+            said = [(n, v) for _, v in r["verdicts"] if v in ai.allowed_verdicts(b)]
             text = re.sub(rf"^\s*(?:[#*\s]|Item \d+:?)*{re.escape(n)}[*:\s]*\n", "", r["answer"]).strip()
-            parts.append((f"### {n}\n{text}", r["duration_ms"] or 0))
             u = _VERDICT.search(text)
-            if not u or translation.canonical(u.group(1)) not in ai.allowed_verdicts(b):
+            if said and not u:
+                text = f"**{said[0][1]}**\n{text}"
+            parts.append((f"### {n}\n{text}", r["duration_ms"] or 0))
+            fixed += said
+            if not said and (not u or translation.canonical(u.group(1)) not in ai.allowed_verdicts(b)):
                 unclear.append(n)
-        r = {**r, "answer": "\n\n".join(x for x, _ in parts), "duration_ms": sum(ms for _, ms in parts), "shortened": gone}
+        r = {**r, "verdicts": fixed, "answer": "\n\n".join(x for x, _ in parts), "duration_ms": sum(ms for _, ms in parts), "shortened": gone}
         if unclear:
             r["answer"] += f"\n\n_{translation.word('No valid verdict for:')} " + ", ".join(unclear) + "_"
     title = "Check: " + ", ".join(names)
@@ -3706,7 +3722,7 @@ def ai_kept() -> dict:
         "attribute requirements)?\n"
         "No overall summary, no other topics. At the end one line **Discard:** with everything that can go (or “nothing”).\n"
     )
-    r = ask_ai(context(z, ("knowledge", "character", "gear", "guide_gear", "kept", "stash", "patch", "goals"), crafting=True) + "\n\n" + instruction)
+    r = ask_verdicts(context(z, ("knowledge", "character", "gear", "guide_gear", "kept", "stash", "patch", "goals"), crafting=True) + "\n\n" + instruction, names)
     return with_history(r, "Check kept items: " + ", ".join(names), named_too(r["answer"], z, names))
 
 
@@ -3729,8 +3745,8 @@ def ai_overall() -> dict:
           "5. **Next steps:** 1–3 concrete steps, most important first.\n"
           "Be brief. One sentence is enough for sections where nothing needs to be done.\n"
     )
-    r = ask_ai(context(z, crafting=True) + "\n\n" + instruction)
-    names = [(poeitem.parse(a["text"]) or {}).get("name", "?") for a in kept]
+    names, prompt = [(poeitem.parse(a["text"]) or {}).get("name", "?") for a in kept], context(z, crafting=True) + "\n\n" + instruction
+    r = ask_verdicts(prompt, names) if names else ask_ai(prompt)
     return with_history(r, "Full check", names + named_too(r["answer"], z, names))
 
 
@@ -3778,11 +3794,22 @@ def passives_in_question(question: str, z: dict) -> str:
     return "\n\n# Passives in the question (from the game data)\n" + "\n".join(map(line, names))
 
 
+def items_in_question(question: str, z: dict) -> list[dict]:
+    """The player's items the question names, worn, kept or in the loot. In the language of the game as well."""
+    texts = [x["text"] for x in (*read_kept(), *read_drops())]
+    known = {x["name"]: x for x in (*z["equip"].values(), *map(poeitem.parse, texts)) if x and x.get("name")}
+    d = dictionary()
+    shown = {n: d.shown(n) if d else n for n in known}
+    return [known[n] for n in gamedata.named(question, list(known), shown.get) if " " in n or n in question or shown[n] in question][:8]  # one word can be a normal one, “momentum”
+
+
 @ai_at_work()
 def ai_question(question: str) -> dict:
     z = state()
     more = pob_more_text()  # first, otherwise it would wait behind the numbers for crafting
-    r = ask_ai(context(z, crafting=True) + skills_in_question(question, z) + passives_in_question(question, z) + more + "\n\n# Question of the player\n" + question.strip())
+    prompt = context(z, crafting=True) + skills_in_question(question, z) + passives_in_question(question, z) + more + "\n\n# Question of the player\n" + question.strip()
+    items = items_in_question(question, z)
+    r = ask_verdicts(prompt, [x["name"] for x in items], waystones=any(map(endgame.is_waystone, items)), none=True) if items else ask_ai(prompt)
     return with_history(r, "Question: " + " ".join(question.split())[:80], named_too(r["answer"], z))  # the title is one line, the answer begins below it
 
 
@@ -6847,7 +6874,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"drops": drops_with_comparison(), "kept": kept_with_comparison(), "pob": pob_note(), "drops_hash": seen})
             if u.path == "/api/notes":
                 return self._json({"goals": read_goals()["goals"], "history": read(C.history), "knowledge": characters.knowledge_shown(read(C.knowledge)),
-                                   "ai": read(C.ai), "patch_md": read(C.patch_md)})
+                                   "ai": ai.without_stored(read(C.ai))[0], "patch_md": read(C.patch_md)})
             if u.path == "/api/archive":
                 C.archive.mkdir(exist_ok=True)
                 files = sorted((p.name for p in C.archive.iterdir() if p.suffix == ".txt"), reverse=True)

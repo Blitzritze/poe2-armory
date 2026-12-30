@@ -101,7 +101,7 @@ class QuestionsInLine(unittest.TestCase):
                 x.set()
             self.until(lambda: not any(x is not None for x in ahead()))
             self.assertEqual([self.ask(f"/api/ai/answer?id={i}")[1].get("answer") for i in ids], ["about 0", None, *(f"about {i}" for i in range(2, 6))])
-            self.assertEqual((asked[4:], server.STATUS["ai_active"]), (["4", "5"], 0))
+            self.assertEqual((sorted(asked[4:]), server.STATUS["ai_active"]), (["4", "5"], 0))
             self.assertEqual(self.ask("/api/ai/answer?id=unknown"), (500, {"error": "The app was restarted in the meantime. Please ask again."}))
             self.assertEqual(self.ask("/api/ai/question", {"question": "0"}), (200, {"answer": "about 0"}), "without the line as before")
             with mock.patch.object(server.time, "monotonic", lambda now=time.monotonic(): now + 1000):

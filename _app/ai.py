@@ -1118,6 +1118,87 @@ def verdict_from_list(text: str, name: str, rx: str = "", others: list[str] | tu
     return None
 
 
+# Whatever language an answer has and however it is written: at its end there is one line for each item, with its number and one English word. The app reads these lines first, takes them out and
+# keeps them with the answer. If they are missing or do not fit, it reads the text itself, as it does with older answers.
+_TAG, _LINE = r"\[\s*verdicts\s*\]", rf"\d{{1,3}}\s*[\s.:=：)|*_–—-]\W*(?:{_WORDS}|None)(?!\w)"
+_ONE_LINE = re.compile(rf"(?<!\d)(\d{{1,3}})\s*[\s.:=：)|*_–—-]\W*({_WORDS}|None)(?!\w)", re.I)
+_WHOLE_BLOCK = re.compile(rf"{_TAG}(.*?)\[\s*/\s*verdicts\s*\]", re.I | re.S)
+_OPEN_BLOCK = re.compile(rf"{_TAG}[*_` \t]*((?:\n[ \t>*_`•-]*(?:\d{{1,3}}\W[^\n]*)?(?=\n|$))*)", re.I)  # without its last line
+_ONLY_LINE = re.compile(rf"[\s>*_`•-]*{_LINE}[\s*_`.]*", re.I)  # a line that is nothing else
+_STORED = re.compile(r"\s*<!-- verdicts: (.*?) -->")
+
+
+def verdict_block(names: list[str], first: int = 1, waystones: bool = False, none: bool = False) -> str:
+    """What a question that wants verdicts asks for at its end. none: the player has asked something about these items, that does not need to be a verdict."""
+    words = ", ".join(translation.VERDICTS + (translation.VERDICTS_WAYSTONE if waystones else ()))
+    return ("\n\nVery last in your answer, after everything else, write this block for the app, complete and exactly in this form. The app takes it out, so do not mention it and give no reasons there. "
+            f"For each item its number and one word, the same verdict as in your text. The words are {words}, always in English, whatever language your answer has."
+            + (" Write None if your answer has no verdict about the item." if none else "") +
+            "\n[VERDICTS]\n" + "\n".join(f"{i}: <verdict of {n}>" for i, n in enumerate(names, first)) + "\n[/VERDICTS]")
+
+
+def read_block(text: str, amount: int, first: int = 1, none: bool = False) -> tuple[str, list[str | None] | None]:
+    """→ the answer without the block, and the verdict of each item. None if one is missing, there twice or no verdict: then only the text can tell."""
+    text, found = _STORED.sub("", text).rstrip(), None
+    for rx in (_WHOLE_BLOCK, _OPEN_BLOCK):
+        while blocks := list(rx.finditer(text)):
+            t = blocks[-1]  # an answer that begins again has two, the last one counts
+            found = _ONE_LINE.findall(t[1]) if found is None else found
+            before, after = text[:t.start()].rstrip(" \t>*_`#").split("\n"), text[t.end():].split("\n")
+            fence = "\n".join(before).count("```") % 2  # the whole block can stand in one
+            while before and (re.fullmatch(r"[^\w`]*|\W*verdicts\W*", before[-1], re.I) or fence and re.fullmatch(r"\s*```\w*\s*", before[-1])):
+                before.pop()
+            while after and re.fullmatch(r"\W*", after[0]):
+                after.pop(0)
+            text = "\n\n".join(x for x in ("\n".join(before).rstrip(), "\n".join(after).strip()) if x)
+    numbers = [str(i) for i in range(first, first + amount)]
+    if found is None:  # without its first line, or with another word there
+        lines, k = text.split("\n"), 0
+        while k < len(lines) and _ONLY_LINE.fullmatch(lines[-1 - k]):
+            k += 1
+        alone = _ONE_LINE.findall("\n".join(lines[len(lines) - k:]))
+        if k and [n for n, _ in alone] == numbers:
+            above = lines[:len(lines) - k]
+            text, found = "\n".join(above[:-1] if above and re.fullmatch(r"\W*\[[^\]]{1,30}\]\W*", above[-1]) else above).rstrip(), alone
+    if found is None or sorted(n for n, _ in found) != sorted(numbers):
+        return text, None
+    words = {n: None if w.lower() == "none" else _verdict(w) for n, w in found}
+    return text, [words[n] for n in numbers] if none or all(words.values()) else None
+
+
+def with_verdicts(text: str, names: list[str], verdicts: list[str | None]) -> str:
+    """The block counts. If the line below the heading of an item says something else, it gets the word of the block."""
+    lines = text.split("\n")
+    for name, verdict in zip(names, verdicts):
+        if not verdict or names.count(name) > 1 or read_verdicts(text, names)[name] in (None, verdict):
+            continue
+        rx = name_rx(name, names)
+        at = next((i for i, z in enumerate(lines) if z.lstrip().startswith("#") and re.search(rx, z)), None)
+        for i in range(at + 1, len(lines)) if at is not None else ():
+            if lines[i].lstrip().startswith("#"):
+                break
+            if t := _VERDICT.search(lines[i]):
+                lines[i] = f"{lines[i][:t.start(1)]}{verdict}{lines[i][t.end(1):]}"
+                break
+    return "\n".join(lines)
+
+
+def stored_verdicts(pairs: list) -> str:
+    """For the file with the answers. An editor shows it as a comment, the app does not show it at all."""
+    return "\n\n<!-- verdicts: " + json.dumps(pairs, ensure_ascii=False).replace("<", "\\u003c").replace(">", "\\u003e") + " -->" if pairs else ""
+
+
+def without_stored(text: str) -> tuple[str, dict[str, str | None]]:
+    """→ an earlier answer as the player sees it, and the verdicts that were kept with it. Two items with the same name and different verdicts are left to the text."""
+    out: dict[str, set] = {}
+    for t in _STORED.finditer(text):
+        with contextlib.suppress(ValueError, TypeError):
+            for name, verdict in json.loads(t[1]):
+                if verdict is None or verdict in translation.VERDICTS + translation.VERDICTS_WAYSTONE:
+                    out.setdefault(name, set()).add(verdict)
+    return _STORED.sub("", text) if "<!-- verdicts: " in text else text, {n: x.copy().pop() for n, x in out.items() if len(x) == 1}
+
+
 def read_verdicts(text: str, names: list[str]) -> dict[str, str | None]:
     """Verdict per item. Order: the section of the item, its own verdict elsewhere, enumeration in a line with a verdict, line below a shared verdict, a sentence
     about it, a sentence in its section, “all others”. If nobody can tell which of two verdicts it is, there is none.
