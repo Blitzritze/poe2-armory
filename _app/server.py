@@ -3478,9 +3478,13 @@ def ai_action(d: dict) -> dict:
     elif act in ("subscription_install", "subscription_sign_in", "subscription_check"):
         if a not in ai.ai_accounts.PROGRAMS:
             raise RuntimeError("This provider does not use a subscription.")
+        if act == "subscription_sign_in":  # it can be for another account
+            ai.keep_models(a, None)
+            ai._SIGNING_IN[a] = time.time()
         {"subscription_install": ai.ai_accounts.install, "subscription_sign_in": ai.ai_accounts.sign_in}.get(act, lambda x: ai.ai_accounts.missing(x, fresh=True))(a)
     elif act == "models":
-        return {"models": ai.models(a)}
+        found, renew = ai.known_models(a) if d.get("known") else (ai.models(a), False)
+        return {"models": found, "renew": renew}
     elif act == "start_ollama":
         ai.start_ollama()
     elif act == "pull_ollama":

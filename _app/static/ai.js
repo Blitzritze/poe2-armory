@@ -2,7 +2,7 @@
 // AI in the settings: provider, key, model, local AI (Ollama) and suitability test.
 // Keys are only sent to the server. It merely reports whether one is stored.
 
-const AI = { d: null, shown: '', models: {}, wasRunning: false, off: null };
+const AI = { d: null, shown: '', models: {}, asking: {}, wasRunning: false, off: null };
 const aiProvider = id => AI.d.list.find(x => x.id === id);
 
 // Local AI: a general note and, if known, why it will be especially tight on this PC
@@ -54,8 +54,9 @@ function aiModelField(a) {
   const list = (l || []).map(m => `<option value="${esc(m.id)}">${esc([m.name !== m.id ? m.name : '', LS(m.info)].filter(Boolean).join(' · ') + aiImages(m.image))}</option>`).join('');
   return L`<label class="ai-field">Model<input id="ai-model" list="ai-models" value="${esc(a.model)}" placeholder="${l ? L('type or choose') : L('“Load models” first')}" autocomplete="off" spellcheck="false"></label>
     <datalist id="ai-models">${list}</datalist>
-    <div class="ai-row"><button class="button small" data-ai="models">Load models</button>${l ? L`<span class="quiet">${l.length} available</span>` : ''}</div>`;
+    <div class="ai-row">${aiModelsButton()}${l ? L`<span class="quiet">${l.length} available</span>` : ''}</div>`;
 }
+const aiModelsButton = () => L('<button class="button small" data-ai="models">Load models</button>');
 
 // ChatGPT, Gemini, Mistral: the program of the provider works in the background, it is paid for with the subscription
 function aiSubscription(a) {
@@ -74,7 +75,7 @@ function aiSubscription(a) {
   if (a.model && !l.some(m => m.id === a.model)) l.unshift({ id: a.model, name: a.model, image: null });
   h += L`<label class="ai-field">Model<select id="ai-model"><option value="">please choose</option>${l.map(m =>
     `<option value="${esc(m.id)}" ${m.id === a.model ? 'selected' : ''}>${esc(m.name)}${aiImages(m.image)}</option>`).join('')}</select></label>`;
-  return h + `<div class="ai-row">${button('subscription_sign_in', o.status_unknown ? L`Sign in to ${o.account}` : L('Switch account'))}` +
+  return h + `<div class="ai-row">${button('subscription_sign_in', o.status_unknown ? L`Sign in to ${o.account}` : L('Switch account'))}${aiModelsButton()}` +
     `${o.status_unknown ? L('<span class="quiet small">The suitability test shows whether you are signed in.</span>') : ''}</div>`;
 }
 
@@ -91,7 +92,7 @@ function aiOllama(a) {
     const missing = o.recommended.filter(e => !l.some(m => m.id === e.id));
     if (missing.length) h += L('<div class="quiet" style="margin-top:6px">Download:</div>') + missing.map(e =>
       `<div class="ai-row"><button class="button small" data-ai="pull_ollama" data-model="${esc(e.id)}">${esc(e.id)}</button><span class="quiet">${esc(e.size)}, ${esc(LS(e.info))}</span></div>`).join('');
-    h += L('<div class="ai-row"><input id="ai-ollama-name" placeholder="another model, e.g. gemma4:e4b" spellcheck="false"><button class="button small" data-ai="pull_ollama">Download</button></div>');
+    h += L('<div class="ai-row"><input id="ai-ollama-name" placeholder="another model, e.g. gemma4:e4b" spellcheck="false"><button class="button small" data-ai="pull_ollama">Download</button></div>') + `<div class="ai-row">${aiModelsButton()}</div>`;
   }
   return h;
 }
@@ -109,7 +110,7 @@ function renderAi() {
     const l = AI.models.claude || [], option = m => `<option value="${esc(m.id)}" ${m.id === a.model ? 'selected' : ''}>${esc(LS(m.name))}${m.tested ? L(' · tested') : ''}</option>`;
     if (!l.some(m => m.id === a.model)) l.unshift({ id: a.model, name: active ? d.name : a.model });
     const older = l.filter(m => m.older);
-    h += L`<label class="ai-field">Model<select id="ai-model">${l.filter(m => !m.older).map(option).join('')}${older.length ? `<optgroup label="${L('Older models')}">${older.map(option).join('')}</optgroup>` : ''}</select></label>`;
+    h += L`<label class="ai-field">Model<select id="ai-model">${l.filter(m => !m.older).map(option).join('')}${older.length ? `<optgroup label="${L('Older models')}">${older.map(option).join('')}</optgroup>` : ''}</select></label>` + `<div class="ai-row">${aiModelsButton()}</div>`;
   } else if (a.kind === 'subscription' || a.id === 'claude') {
     h += aiSubscription(a);
   } else if (a.kind === 'ollama') {
@@ -128,15 +129,32 @@ function renderAi() {
   h += `<div class="ai-row">${active && !a.missing ? L('<span class="good">Currently in use</span>') : active || needsSetup ? '' : L`<button class="button gold small" data-ai="use">Use ${esc(LS(a.name).split(' (')[0])}</button>`}${a.missing && !(a.subscription && !a.subscription.installed) ? `<span class="warning small">${esc(LS(a.missing))}</span>` : ''}</div>`;
   $('#ai-fields').innerHTML = h;
   renderAiTest();
-  if (a.id === 'claude' && !a.subscription.missing && !AI.models.claude) loadAiModels();
-  else if (a.id === 'ollama' && d.ollama.running && !AI.models.ollama) loadAiModels();
-  else if (a.kind === 'subscription' && a.subscription.installed && !a.subscription.missing && !AI.models[a.id]) loadAiModels();
+  if (!AI.models[a.id] && !(a.subscription ? a.subscription.missing || !a.subscription.installed : a.id === 'ollama' ? !d.ollama.running : a.needs_key && !a.key)) knownAiModels(a);
 }
 
-async function loadAiModels() {
+// The last list is there at once. The provider is asked for a new one once a day at most: the program of a subscription takes seconds
+async function knownAiModels(a) {
+  if (TOUR || AI.asking[a.id]) return;
+  AI.asking[a.id] = true;
+  try {
+    const k = await api('/api/ai', { action: 'models', provider: a.id, known: true });
+    if (k.models.length) { AI.models[a.id] = k.models; if (AI.shown === a.id) renderAi(); }
+    if (k.renew && (k.models.length || a.subscription || a.id === 'ollama')) await loadAiModels(a.id, k.models);  // with a key only after “Load models” the first time
+  } catch { /* the button is still there */ } finally { AI.asking[a.id] = false; }
+}
+
+// old: a list that is already shown. Then nobody is waiting, and nothing is said if it does not work
+async function loadAiModels(a = AI.shown, old = []) {
   if (TOUR) return false;  // the example asks nobody
-  const a = AI.shown;
-  try { AI.models[a] = (await api('/api/ai', { action: 'models', provider: a })).models; renderAi(); return true; } catch (e) { AI.models[a] = null; aiMessage(e.message, 'error'); return false; }
+  try {
+    const l = (await api('/api/ai', { action: 'models', provider: a })).models, writing = old.length && $('#ai-fields').contains(document.activeElement);
+    AI.models[a] = l;
+    if (AI.shown === a && !writing && JSON.stringify(l) !== JSON.stringify(old)) renderAi();
+    return true;
+  } catch (e) {
+    if (!old.length) { AI.models[a] = null; aiMessage(e.message, 'error'); }
+    return false;
+  }
 }
 
 function renderAiTest() {

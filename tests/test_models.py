@@ -30,7 +30,16 @@ CLAUDE = [{"value": "default", "resolvedModel": "claude-opus-5-6", "displayName"
           {"value": "sonnet", "displayName": "a version that does not say what is behind the short name"}]
 
 
-class Models(unittest.TestCase):
+class Case(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        for p in (mock.patch.object(ai, "KEY_FILE", Path(folder.name) / "keys.json"), mock.patch.object(ai, "settings_file", lambda: Path(folder.name) / "armory-settings.json"), mock.patch.dict(ai._SIGNING_IN, clear=True)):
+            p.start()
+            self.addCleanup(p.stop)
+
+
+class Models(Case):
     def ask(self, provider, output="", error=None):
         """The list for this provider, if its program prints this. Also keeps the call in self.call."""
         run = mock.Mock(side_effect=error, return_value=subprocess.CompletedProcess([], 0, output, ""))
@@ -83,6 +92,40 @@ class Models(unittest.TestCase):
                     model("large"), model("small", provider="mistral"), model("other", provider="somebody"), model("locked", requires={"plan": "pro"}),
                     {"id": "speech", "label": "Speech", "capabilities": {}}]}}}), encoding="utf-8")
             self.assertEqual([(m["id"], m["name"], m["image"]) for m in ai.models("mistral")], [("large", "LARGE", True), ("small", "SMALL", False)])
+
+    def test_the_last_list_is_kept_for_a_day(self):
+        """Every page that loaded asked the provider for its models. The program of a subscription takes seconds for it."""
+        self.assertEqual(ai.known_models("claude"), ([], True))
+        self.ask("claude", self.claude(CLAUDE))
+        with mock.patch.object(ai_accounts, "listed", mock.Mock(side_effect=AssertionError("asked"))):
+            found, renew = ai.known_models("claude")
+        self.assertEqual((found[0], renew), ({"id": "claude-opus-5-6", "name": "Opus 5.6 (thorough)", "image": True, "info": "", "older": False, "tested": True}, False))
+        self.assertNotIn("example.com", ai.KEY_FILE.with_name("ai-models.json").read_text(encoding="utf-8"))
+        now = ai.time.time()
+        for later, renew in ((23 * 3600, False), (25 * 3600, True), (-3600, True)):
+            with mock.patch.object(ai.time, "time", lambda t=later: now + t):
+                self.assertEqual((len(ai.known_models("claude")[0]), ai.known_models("claude")[1]), (3, renew), later)
+        with mock.patch.object(ai.time, "time", lambda: now + 25 * 3600):  # the program does not answer: the last list stays, and it is not asked with the next page again
+            self.assertEqual(len(self.ask("claude", "error")), 3)
+            self.assertFalse(ai.known_models("claude")[1])
+        self.assertEqual([m["id"] for m in self.ask("gemini", "error")], ai_accounts.MODELS["gemini"])
+        self.assertEqual(ai.known_models("gemini"), ([], True), "the models from the manual are no answer")
+
+    def test_the_list_belongs_to_an_account(self):
+        for provider, forget in (("claude", lambda: server.ai_action({"action": "subscription_sign_in", "provider": "claude"})), ("own", lambda: ai.set_address("http://127.0.0.1:1")),
+                                 ("openrouter", lambda: ai.set_api_key("openrouter", ""))):
+            ai.keep_models(provider, [{"id": "a", "name": "A"}])
+            self.assertEqual(len(ai.known_models(provider)[0]), 1)
+            with mock.patch.object(ai_accounts, "sign_in"), mock.patch.object(ai, "overview", dict), mock.patch.object(ai, "ollama_status", dict):
+                forget()
+            self.assertEqual(ai.known_models(provider), ([], True), provider)
+        ai.keep_models("claude", [{"id": "a", "name": "A"}])
+        self.assertTrue(ai.known_models("claude")[1], "the window to sign in can still be open, so this may be the list of the account from before")
+        ai.keep_models("ollama", [{"id": "a", "name": "A"}])
+        self.assertTrue(ai.known_models("ollama")[1], "the player can change them without the app")
+        for broken in ("", "[]", '{"own": 1}', '{"own": {"time": "x", "models": [{}]}}', '{"own": {"time": 1, "models": [{"name": 2}]}}'):
+            ai.KEY_FILE.with_name("ai-models.json").write_text(broken, encoding="utf-8")
+            self.assertEqual(ai.known_models("own"), ([], True), broken)
 
     def test_the_name_of_a_local_model_stays_during_its_download(self):
         lines = [json.dumps(x).encode() for x in ({"digest": "a", "total": 6_600_000_000, "completed": 1_200_000_000}, {"status": "success"})]
@@ -146,10 +189,11 @@ class Models(unittest.TestCase):
             self.assertEqual(ai_accounts.claude_name(i), name)
 
 
-class WithoutAnAnswer(unittest.TestCase):
+class WithoutAnAnswer(Case):
     """The player reads why there is no answer, and not a line of Python"""
 
     def setUp(self):
+        super().setUp()
         body = self.body = {}
 
         class Handler(http.server.BaseHTTPRequestHandler):

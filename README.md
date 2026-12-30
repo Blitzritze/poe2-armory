@@ -306,7 +306,7 @@ It writes only into its own folder, with two exceptions: the window data of the 
 | `raw.githubusercontent.com` | At the start and every six hours, only if you calculate with Path of Building 2 | The number of its newest version |
 | `repoe-fork.github.io` | First start, once a week, new patches, build files, export codes of Path of Building 2 | Names of areas and gems, values of the item bases and of monsters |
 | `pobb.in`, `pastebin.com` | Only when you paste a link from there as an export code and click **Continue** | The export code behind this link. pobb.in asks programs for a contact, so it is told the address of this project |
-| **The AI you chose** | Only when you ask it something, and for the list of its models when you open its settings | Item texts, your character data, your question, and a screenshot if you want it read |
+| **The AI you chose** | Only when you ask it something, and for the list of its models: once a day at most, and when you click **Load models** | Item texts, your character data, your question, and a screenshot if you want it read |
 
 Apart from the AI, these sites never receive anything about your character. They see your IP address, as with every website, and the name of an item or gem when the app asks for its picture or its data. With a local model the AI runs on your PC as well.
 

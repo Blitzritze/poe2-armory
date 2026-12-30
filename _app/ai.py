@@ -159,6 +159,7 @@ def set_address(url: str) -> None:
     if t.scheme not in ("http", "https") or not t.hostname or t.username or t.password:
         raise AiError("The address must start with http:// or https://, e.g. http://127.0.0.1:1234/v1.")
     save_settings(own_url=urllib.parse.urlunsplit((t.scheme, t.netloc, t.path, "", "")))
+    keep_models("own", None)
 
 
 def is_local(a: str) -> bool:
@@ -285,6 +286,7 @@ def set_api_key(a: str, value: str) -> None:
             d.pop(a, None)
         KEY_FILE.parent.mkdir(parents=True, exist_ok=True)
         translation.save(KEY_FILE, json.dumps(d))
+    keep_models(a, None)
 
 
 # --- Network -------------------------------------------------------------------------------------------------
@@ -565,20 +567,62 @@ def ask(prompt: str, system: str, folder: Path, image: Path | None = None, timeo
 
 # --- Models and status for the interface -----------------------------------------------------------------------------
 
+MODELS_RENEWED_S = 24 * 3600
+_LISTS, _SIGNING_IN = threading.Lock(), {}  # {provider: when the player has opened the window for it}
+
+
+def _lists() -> dict:
+    """The last list of models of each provider: {"claude": {"time": seconds, "models": [...]}}. On this PC only, as the accounts and keys are."""
+    try:
+        return {a: x for a, x in _dict(json.loads(translation.read_text(KEY_FILE.with_name("ai-models.json")))).items() if isinstance(x, dict) and isinstance(x.get("time"), (int, float)) and _dicts(x.get("models"))}
+    except (OSError, ValueError):
+        return {}
+
+
+def keep_models(a: str, found: list[dict] | None) -> None:
+    """None: forget them, they belong to another account, key or address."""
+    with _LISTS, contextlib.suppress(OSError):  # without the file they are asked for again
+        lists = _lists()
+        if found:
+            lists[a] = {"time": 0 if time.time() - _SIGNING_IN.get(a, 0) < 900 else time.time(), "models": found}  # perhaps still the account from before
+        elif a not in lists:
+            return
+        else:
+            lists.pop(a)
+        KEY_FILE.parent.mkdir(parents=True, exist_ok=True)
+        translation.save(KEY_FILE.with_name("ai-models.json"), json.dumps(lists, ensure_ascii=False))
+
+
+def known_models(a: str) -> tuple[list[dict], bool]:
+    """The last list, without asking the provider, and whether it is time for a new one. That is once a day: programs of the subscriptions take seconds to answer.
+    Ollama runs on this PC, and the player can load and delete models without the app."""
+    x = _lists().get(a)
+    if not x or not all(isinstance(m.get("id"), str) and isinstance(m.get("name"), str) for m in x["models"]):
+        return [], True
+    return _shown(a, x["models"]), a == "ollama" or not 0 <= time.time() - x["time"] < MODELS_RENEWED_S
+
+
+def _shown(a: str, found: list[dict]) -> list[dict]:
+    if a != "claude":
+        return found
+    return [{**m, "name": m["name"] if m.get("older") else MODEL_KINDS.get(m["name"].split()[0], "{0}").format(m["name"]), "tested": (a, m["id"]) in TESTED} for m in found]
+
+
 def models(a: str) -> list[dict]:
-    """Available text models: [{"id", "name", "image": True/False/None, "info"}]."""
+    """Available text models, asked for now: [{"id", "name", "image": True/False/None, "info"}]."""
     on = PROVIDERS.get(a)
     if not on:
         raise AiError("Unknown provider.")
-    if a == "claude":
-        return [{**m, "name": m["name"] if m.get("older") else MODEL_KINDS.get(m["name"].split()[0], "{0}").format(m["name"]),
-                 "tested": (a, m["id"]) in TESTED} for m in ai_accounts.models(a)]
-    if on["kind"] == "subscription":
-        return ai_accounts.models(a)
+    program = on["kind"] in ("claude", "subscription")
     try:
-        return _models(a, on)
+        found = ai_accounts.listed(a) if program else _models(a, on)
     except _UNEXPECTED as e:
         raise _not_understood(a, e) from None
+    if found or not program:
+        keep_models(a, found)
+    elif old := _lists().get(a):
+        keep_models(a, old["models"])  # a program that does not answer is not asked again with every page either
+    return _shown(a, found) or (known_models(a)[0] or _shown(a, ai_accounts.manual(a)) if program else [])
 
 
 def _models(a: str, on: dict) -> list[dict]:

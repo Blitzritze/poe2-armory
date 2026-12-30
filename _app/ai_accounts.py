@@ -218,13 +218,17 @@ def _vibe_models() -> list[dict]:
             if m["capabilities"].get("function_calling") and not m.get("requires") and m.get("provider") in (None, "mistral")]  # the others Vibe does not run
 
 
-def models(a: str) -> list[dict]:
-    """Models according to the program, otherwise those from the manual: [{"id", "name", "image", "info"}], with Claude also "older"."""
+def listed(a: str) -> list[dict]:
+    """Models according to the program: [{"id", "name", "image", "info"}], with Claude also "older". [] if it does not say."""
     try:
-        out = {"claude": _claude_models, "openai": _codex_models, "gemini": _agy_models, "mistral": _vibe_models}[a]()
+        return {"claude": _claude_models, "openai": _codex_models, "gemini": _agy_models, "mistral": _vibe_models}[a]()
     except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError, AttributeError, AiError):
-        out = []
-    return out or [{"id": i, "name": claude_name(i), "image": True if a in ("claude", "mistral") else None, "info": ""} for i in MODELS[a]]
+        return []
+
+
+def manual(a: str) -> list[dict]:
+    """The models from the manual, as long as the program does not say which there are."""
+    return [{"id": i, "name": claude_name(i), "image": True if a in ("claude", "mistral") else None, "info": ""} for i in MODELS[a]]
 
 
 # --- Asking ----------------------------------------------------------------------------------------------------

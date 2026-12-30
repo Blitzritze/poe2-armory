@@ -1694,6 +1694,18 @@ class Advisor(Page):
             return click({ target: {} }).then(() => out);""", "#question-send", "#overall-advisor")
         self.assertEqual(done, [["/api/ai/question", "earlier answers"], ["/api/ai/overall", "earlier answers"]])
 
+    def test_the_list_of_models_is_not_asked_for_with_every_page(self):
+        """Every page that loaded asked the provider. Now the last list is there at once, and a new one comes in the background at most once a day."""
+        done = self.run_page("ai.js", ["knownAiModels", "loadAiModels"], r"""
+            const [provider, kept, renew, answer, writing] = given, asked = [], TOUR = false, AI = { models: {}, asking: {}, shown: provider.id }, document = { activeElement: 1 }, $ = () => ({ contains: () => !!writing });
+            let drawn = [], said = []; const renderAi = () => drawn.push((AI.models[AI.shown] || []).map(m => m.id).join()), aiMessage = x => said.push(x);
+            const api = async (_, d) => { asked.push(d.known ? 'kept' : 'provider'); if (d.known) return { models: kept.map(id => ({ id })), renew }; if (!answer) throw new Error('no answer'); return { models: answer.map(id => ({ id })) }; };
+            return Promise.all([knownAiModels(provider), knownAiModels(provider)]).then(() => [asked, drawn, said, (AI.models[provider.id] || []).map(m => m.id).join()]);""",
+            [{"id": "claude", "subscription": {}}, ["a"], False, ["a", "b"]], [{"id": "claude", "subscription": {}}, ["a"], True, ["a", "b"]], [{"id": "claude", "subscription": {}}, ["a"], True, None],
+            [{"id": "claude", "subscription": {}}, [], True, ["a"]], [{"id": "claude", "subscription": {}}, [], True, None], [{"id": "own"}, [], True, ["a"]], [{"id": "own"}, ["a"], True, ["b"], True], [{"id": "own"}, ["a"], True, ["a"]])
+        self.assertEqual(done, [[["kept"], ["a"], [], "a"], [["kept", "provider"], ["a", "a,b"], [], "a,b"], [["kept", "provider"], ["a"], [], "a"], [["kept", "provider"], ["a"], [], "a"],
+                                [["kept", "provider"], [], ["no answer"], ""], [["kept"], [], [], ""], [["kept", "provider"], ["a"], [], "b"], [["kept", "provider"], ["a"], [], "a"]])
+
     def test_a_model_that_has_been_downloaded(self):
         """The list of the models on this PC was loaded when the download began. At its end the new one was missing: “please choose” instead of its name, and the button to download it was still there. So was “The download is running”."""
         done = self.run_page("ai.js", ["aiState"], r"""
@@ -1705,7 +1717,7 @@ class Advisor(Page):
 
     def test_ollama_that_has_just_been_installed(self):
         """“Ollama is not installed … Then continue here.” stayed there after you had installed it, and nothing on the page looked again."""
-        done = self.run_page("ai.js", ["aiOllama", "loadAi", "app.js:newest"], r"""
+        done = self.run_page("ai.js", ["aiOllama", "aiModelsButton", "loadAi", "app.js:newest"], r"""
             const boxes = {}, $ = n => boxes[n] ??= {}, L = x => `${x}`, LS = x => x, esc = x => x, aiImages = () => '', said = [], aiMessage = x => said.push(x), renderAi = () => { fields = aiOllama({ model: '' }); };
             let fields = '', installed = false, gone = false; const AI = { d: null, models: {}, shown: 'ollama' };
             const api = async () => { if (gone) throw new Error('The app is gone.'); return { provider: 'claude', ollama: { installed, running: false, recommended: [] } }; };
