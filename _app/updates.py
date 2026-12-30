@@ -428,8 +428,13 @@ def _refused(base: Path) -> bool:
         return True
 
 
+def _written(base: Path) -> list[int]:
+    """When the last files of the update were written. Unpacking them by hand gives them the time they have in the package."""
+    return [(base / f).stat().st_mtime_ns if (base / f).exists() else 0 for f in LAST]
+
+
 def _first_start(base: Path) -> None:
-    _state(base, step="starting", since=time.time(), pid=os.getpid())
+    _state(base, step="starting", since=time.time(), pid=os.getpid(), written=_written(base))
 
 
 def _found(base: Path) -> dict:
@@ -475,7 +480,10 @@ def repair(base: Path) -> str | None:
             elif s.get("step") == "replaced":  # this is the first start of the new version
                 _first_start(base)
             elif s.get("step") == "starting" and abs(time.time() - s.get("since", 0)) > START_S:  # before that, the first start can still be on its way
-                _restore(base, "interrupted")
+                if s.get("written", now := _written(base)) != now and _complete(base, s.get("to")):  # somebody has unpacked the same version again
+                    _first_start(base)
+                else:
+                    _restore(base, "interrupted")
         return "restart" if loaded() != before else None
     except (OSError, RuntimeError):
         return None  # the next start tries it again

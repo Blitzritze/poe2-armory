@@ -704,6 +704,22 @@ class Installing(unittest.TestCase):
                 self.assertIsNone(updates.repair(self.base))
             self.assertLess(clock[0], 4, "all files are right, so nobody has to wait")
 
+    def test_unpacked_by_hand_after_a_crash(self):
+        """The new version crashed at its first start, and somebody unpacks the same one again. The next start took that back."""
+        self.installed()
+        with mock.patch.object(updates, "VERSION", "1.1.0"):
+            with mock.patch.object(updates.time, "time", lambda: 1.8e9):
+                updates.repair(self.base)
+            for f in ("_app/server.py", "README.md", "_app/added.py", "_app/static/a.js"):
+                os.utime(self.base / f, (1.5e9, 1.5e9))  # as in the package
+            new = self.content()
+            with mock.patch.object(updates.time, "time", lambda: 1.8e9 + 1000):
+                self.assertIsNone(updates.repair(self.base))
+                self.assertEqual(self.content(), new)
+            with mock.patch.object(updates.time, "time", lambda: 1.8e9 + 2000):
+                self.assertEqual(updates.repair(self.base), "restart", "it has crashed again")
+        self.assertEqual(self.content(), self.before)
+
     def test_the_page_can_read_the_state_while_it_is_written(self):
         """Windows refuses both for a moment. Without the old state the update could not be undone."""
         updates._state(self.base, step="replacing", to="1.1.0")
