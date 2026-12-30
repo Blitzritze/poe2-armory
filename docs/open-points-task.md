@@ -197,7 +197,7 @@ Keep this table up to date and push it with every group. State: open, done, gone
 | 41. Skill of a weapon | done | | weapons and offhands of all sets and the other gear (an amulet with Blink), each skill once, with supports of its own. Stored files stay as they are, the supports of the weapon stay with their skill. A code of Path of Building 2 still only brings the supports of the weapon |
 | 42. Small mistakes of the Skills tab | done | | Burnout counts too, the data name it as well (four passives in all); also when a notable is instilled into an amulet, and only with its weapon set |
 | 50. Things without a slot | done | | listed under every tab with picture, name and amount, a click changes it; the spare slots of the currency tab stay empty now, because nobody can say what is in them |
-| 53. Picture of Blackjaw | open | | |
+| 53. Picture of Blackjaw | done | | The page “Quest” of poe2db.tw names The Flame Core for Blackjaw. The other 13 pictures compared with the same page: all right |
 | 56. Searches for Bloodvial modifiers | open | | |
 | **C** | | | Tests, numbers, push: |
 | 15. What the AI is not sure about | open | | |

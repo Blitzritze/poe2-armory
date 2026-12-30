@@ -566,6 +566,10 @@ class AllQuests(unittest.TestCase):
         finally:
             gamedata.DIR = old
 
+    def test_the_picture_of_a_quest(self):
+        """Blackjaw showed the “Burning Heart”, another quest item. poe2db.tw names “The Flame Core” for this quest."""
+        self.assertEqual(campaign.quest_images([{"id": "a", "name": "Blackjaw (Jiquani's Machinarium)", "reward": "+10% to Fire Resistance"}, {"id": "b", "name": "Any", "reward": "2 Passive Skill Points"}]), {"a": "The Flame Core", "b": campaign.BOOK})
+
 
 if __name__ == "__main__":
     unittest.main()
