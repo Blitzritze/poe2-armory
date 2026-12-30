@@ -108,6 +108,19 @@ class Format(Case):
                                ("Act 1 - Druide y Entangle", "1"), ("Act 1 - 2H Mace", "1"), ("Akt 1 - 2-Hand-Streitkolben", "1"), ("Act1-3攻略", "123"), ("Act 1-3까지", "123"), ("Acts1-3Druid", "123")):
             self.assertEqual(build_file.target_keys(name), list(expected), name)
 
+    def test_acts_in_every_language_of_the_app(self):
+        for name, expected in (("Perde 1 - Druid", "1"), ("Perde 1-3", "123"), ("3. Perde", "3"), ("Perde 1 ve 2", "12"), ("1. ve 2. perde", "12"), ("Perdeler 2 ile 4", "234"),
+                               ("บทที่ 1", "1"), ("ไกด์บทที่ 1-3", "123"), ("บทที่ 1 และ 2", "12"), ("องก์ 4", "4"),
+                               ("액트 3", "3"), ("드루이드 액트1~3", "123"), ("3막", "3"), ("1막 공략", "1"), ("1-3막", "123"), ("1막과 2막", "12"), ("제4막", "4"),
+                               ("アクト3", "3"), ("ドルイド攻略アクト１〜３", "123"), ("アクト1と2", "12"), ("アクト1-アクト3", "123"), ("第3幕", "3"),
+                               ("第3章", "3"), ("第 1 章 開荒", "1"), ("第1-3章", "123"), ("第一章至第三章", "123"), ("第1章和第2章", "12"), ("章節 5", "5"),
+                               ("캠페인", "123456"), ("キャンペーン攻略", "123456"), ("劇情", "123456"), ("เนื้อเรื่อง", "123456"), ("Hikâye", "123456")):
+            self.assertEqual(build_file.target_keys(name), list(expected), name)
+        for name in ("エンドゲーム用", "엔드게임", "เอนด์เกม", "終局"):
+            self.assertEqual(build_file.target_keys(name), ["final"], name)
+        for name in ("第12章", "10막", "1.3章", "アクト12", "퍼펙트 3", "3人", "Perdex 3", "บทความ 3", "第七章"):
+            self.assertIsNone(build_file.target_keys(name), name)
+
 
     def suggest(self, *files):
         """files: (name, tree or None, level range of the tree)"""
@@ -158,6 +171,16 @@ class Passives(Case):
         """A node can be there twice because of the weapon sets. The second list still starts later."""
         t = self.passives("id2", "id3", "id4", {"id": "id5", "weapon_set": 1}, {"id": "id5", "weapon_set": 2}, {"id": "id6", "weapon_set": 2}, "id3", "id7")
         self.assertEqual((t["nodes"], t["leftover"]), ({"2": "main", "3": "main", "4": "main", "5": "main", "6": "set2"}, 1))
+
+    def test_attributes_in_every_language_of_the_game(self):
+        """With the words of the game, as they stand in its modifiers. Russian bends them, Asian languages write them without spaces."""
+        for texts, expected in ((("# к силе", "Возьмите силу", "Сила", "повышение силы", "筋力", "筋力を取る", "おすすめは筋力です", "힘", "힘을 찍으세요", "추천: 힘", "點力量", "選擇力量", "เลือกStrengthก่อน", "Strength +5",
+                                   "Attribut : Force", "a la fuerza", "à Força"), "str"),
+                                (("к ловкости", "Ловкость", "器用さ", "器用さを取得", "민첩", "민첩을 찍기", "點敏捷", "Dexterity #", "ใช้Dexterity"), "dex"),
+                                (("к интеллекту", "Интеллект", "интеллекта", "知性", "知性を取る", "지능", "지능 추천", "點智慧", "選智慧", "เพิ่มIntelligence", "d'Intelligence"), "int"),
+                                (("к силе и ловкости", "筋力か知性", "힘 및 민첩", "力量與敏捷", "Strength หรือ Dexterity", "насилие", "усилие", "힘들다", "협력", "Forced", ""), None)):
+            for text in texts:
+                self.assertEqual(build_file.attribute(text), expected, text)
 
     def test_attributes_in_the_text(self):
         for text, expected in (("Allocate Strength", "str"), ("<m>{<blue>{Intelligence +5 is recommended}}", "int"), ("Attribut: Geschick", "dex"), ("Strength or Dexterity", None),

@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import os.path
 import re
+import unicodedata
 
 import tree
 
@@ -21,9 +22,12 @@ SLOTS = {"Weapon1": ["Weapon"], "Offhand1": ["Offhand"], "Weapon2": ["Weapon (se
          "Ring2": ["Ring 2"], "Flask1": ["Life Flask", "Mana Flask", *CHARMS], "Flask2": ["Mana Flask"], "Charm1": CHARMS,
          "Trinket1": ["Charm 1", "Charm 2", *CHARMS]}
 CAMPAIGN = ["1", "2", "3", "4", "5", "6"]
-# Attribute nodes: the format has no field for the attribute, the guides write it into the text in their own language
-ATTRIBUTES = {"str": "strength|stärke|force|fuerza|força|сила", "dex": "dexterity|geschick|dextérité|destreza|ловкость",
-              "int": "intelligence|intelligenz|inteligencia|inteligência|интеллект"}
+# Attribute nodes: the format has no field for the attribute, the guides write it into the text in their own language, with the words of the game. Thai has the English ones. In Asian
+# languages nothing stands between the words: {words with an end}, {found anywhere}. “힘” alone is a part of other words, so only a particle can follow
+ATTRIBUTES = {"str": ("strength|stärke|force|fuerza|força|сил(?:а|ы|е|у|ой)", "筋力|力量|(?<![가-힣])힘(?=(?:을|이|은|의|에|도|과|및|으로)?(?![가-힣]))"),
+              "dex": ("dexterity|geschick|dextérité|destreza|ловкост(?:ь|и|ью)", "器用|敏捷|민첩"),
+              "int": ("intelligence|intelligenz|inteligencia|inteligência|интеллект(?:а|у|е|ом)?", "知性|智慧|지능")}
+_LETTER = "a-zà-öø-ÿа-яё"
 
 
 def load(text: str) -> dict:
@@ -75,7 +79,7 @@ def attribute(text: str) -> str | None:
     if m := re.search(r"<rgb\((\d{1,3}),\s*(\d{1,3}),\s*(\d{1,3})\)>\{Attribute\}\s*is recommended", text):
         colour = [int(x) for x in m.groups()]
         return ("str", "dex", "int")[colour.index(max(colour))]
-    found = [a for a, words in ATTRIBUTES.items() if re.search(rf"\b(?:{words})\b", plain(text), re.I)]
+    found = [a for a, words in ATTRIBUTES.items() if re.search(rf"(?<![{_LETTER}])(?:{words[0]})(?![{_LETTER}])|{words[1]}", plain(text), re.I)]
     return found[0] if len(found) == 1 else None
 
 
@@ -289,14 +293,18 @@ def current(slots: list[dict], level: int) -> list[dict]:
 def target_keys(*names: str) -> list[str] | None:
     """What the name of the build or the file says: “Acts 5 & 6” → ["5", "6"], “Akt 1–2” → ["1", "2"], ["final"] for the endgame, all acts for
     the campaign. None if it does not say anything."""
-    act, until = r"(?:act[eo]?s?|akte?|atos?|акты?)", "-|–|to|bis|à|a|hasta|até|по"
+    act = r"(?:(?<![^\W_])(?:act[eo]?s?|akte?|atos?|акты?|perde(?:ler)?)|アクト|액트|บท(?:ที่)?|องก์(?:ที่)?|章節|章节)"
+    after = r"\s*(?:章|幕|막|\.?\s*perde(?![^\W_]))"  # “第3章”, “3막”, “3. Perde”
+    until, and_ = "-|–|~|〜|to|bis|à|a|hasta|até|по|ile|から|至|到|부터|ถึง", "&|\\+|,|/|and|und|et|y|e|и|ve|と|、|・|和|與|与|及|와|과|และ"
     for n in names:
-        if m := re.search(rf"(?<![^\W_]){act}[\s_-]*([1-6])(?:\s*(?:&|\+|,|/|and|und|et|y|e|и|({until}))\s*(?:{act}\s*)?([1-6])(?!\d|[\s-]*h(?:and(?:ed)?)?(?![^\W_])))?(?!\d|\.\d)", n, re.I):
+        n = re.sub(r"[一二三四五六](?=\s*[章幕])", lambda m: str("一二三四五六".index(m[0]) + 1), unicodedata.normalize("NFKC", n))  # also makes “１” to “1”
+        if m := (re.search(rf"{act}[\s_-]*([1-6])(?:\s*(?:{and_}|({until}))\s*(?:{act}\s*)?([1-6])(?!\d|[\s-]*h(?:and(?:ed)?)?(?![^\W_])))?(?!\d|\.\d)", n, re.I)
+                 or re.search(rf"(?<![\d.])([1-6])(?:(?:{after}|\.)?\s*(?:{and_}|({until}))\s*[第제]?\s*([1-6]))?{after}", n, re.I)):
             a, b = int(m[1]), int(m[3] or m[1])
             return [str(k) for k in (range(a, b + 1) if m[2] else sorted({a, b}))]
-        if re.search(r"\b(?:end[ -]?game|maps|mapping|final)\b", n, re.I):
+        if re.search(r"\b(?:end[ -]?game|maps|mapping|final)\b|エンドゲーム|엔드\s?게임|เอนด์เกม|終局|终局", n, re.I):
             return ["final"]
-        if re.search(r"\b(?:campaign|level+ing|kampagne|campagne|campaña|campanha)\b", n, re.I):
+        if re.search(r"\b(?:campaign|level+ing|kampagne|campagne|campaña|campanha|кампания|hik[âa]ye)\b|キャンペーン|캠페인|เนื้อเรื่อง|劇情|剧情", n, re.I):
             return CAMPAIGN
     return None
 
