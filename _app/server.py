@@ -6903,6 +6903,11 @@ def drops_hash() -> str:
     return "/".join((texts_ready(), str(STATUS.get("pob_results", 0)), as_they_are(C.drops, C.kept, C.ai, C.gear, C.stash, C.character, C.tree, C.skills, gamedata.DIR / "mods.json")))
 
 
+def archive_status() -> str:
+    """What the archive tab shows: the history and the files of the archive."""
+    return as_they_are(C.history, *(sorted(C.archive.glob("*.txt")) if C.archive.is_dir() else ()))
+
+
 def skills_status() -> str:
     """What the skills tab shows: the levels count the gear, the guide goes by act and level, and the supports the game recommends are loaded in the background."""
     return as_they_are(C.skills, C.gear, C.character, C.tree, C.guide_gems, gamedata.DIR / "supports.json")
@@ -7091,7 +7096,7 @@ class Handler(BaseHTTPRequestHandler):
                     "ai": {"name": ai.display_name(), "provider": ai.PROVIDERS[ai.provider()]["name"], "missing": ai.not_ready(), "local": ai.is_local(ai.provider()), "local_note": ai.local_note(ai.provider()),
                            "tested": ai.tested(), "language_tested": ai.language_tested(), "progress": dict(ai.PROGRESS), "declined": ai.declined(), "off": ai.off(),
                            **({"missing": None, "off": False, "declined": False} if is_example() else {})},  # the tour shows everything, also what is not set up yet
-                    "introduction": introduction_shown(), "update": update_status(), "repaired": characters.REPAIRED, "language": language_key(), "game_language": texts_ready(), "skills_status": skills_status(),
+                    "introduction": introduction_shown(), "update": update_status(), "repaired": characters.REPAIRED, "language": language_key(), "game_language": texts_ready(), "skills_status": skills_status(), "archive_status": archive_status(),
                     "guide_gear": guide_gear_for(z["calculated"]["act"]),
                 })
             if u.path == "/api/ai/line":  # how many are before each of them, null: it is answered

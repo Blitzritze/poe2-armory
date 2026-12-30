@@ -339,7 +339,7 @@ input[type=checkbox] { accent-color: #b8914e; }
 .archive-list { display: grid; gap: 3px; }
 .archive-list button { text-align: left; background: none; border: 1px solid transparent; color: var(--text); padding: 3px 8px; cursor: pointer; font-size: 13px; }
 .archive-list button:hover { border-color: #4a3a25; } .archive-list button.active { color: var(--gold); border-color: #6b5436; background: #1d1711; }
-.archive-content { max-height: 78vh; overflow: auto; }
+.archive-content { max-height: 78vh; overflow: auto; overflow-anchor: none; }
 .archive-content pre { white-space: pre-wrap; font: 12.5px/1.4 Consolas, monospace; color: var(--text); margin: 0; }
 .history-row { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 12px; overflow-wrap: anywhere; padding: 4px 0; border-bottom: 1px solid #241d15; }
 .history-row .when { color: var(--quiet); font-variant-numeric: tabular-nums; }

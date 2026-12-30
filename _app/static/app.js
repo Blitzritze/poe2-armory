@@ -904,12 +904,24 @@ function archiveName(file) {
 }
 async function loadArchive() {
   const j = await api('/api/archive');
-  const button = n => `<button data-file="${esc(n)}" class="${archiveChoice === n ? 'active' : ''}">${esc(archiveName(n))}</button>`;
+  if (archiveChoice !== 'history' && !j.files.includes(archiveChoice)) archiveChoice = 'history';  // another character does not have this file
+  const button = n => `<button id="file-${esc(n)}" data-file="${esc(n)}" class="${archiveChoice === n ? 'active' : ''}">${esc(archiveName(n))}</button>`;
   const fresh = j.files.filter(n => !n.includes('/')), old = j.files.filter(n => n.includes('/'));
-  $('#archive-list').innerHTML = L`<button data-file="history" class="${archiveChoice === 'history' ? 'active' : ''}">History</button>` +
+  redraw($('#archive-list'), L`<button id="file-history" data-file="history" class="${archiveChoice === 'history' ? 'active' : ''}">History</button>` +
     (fresh.length ? `<div class="archive-day">${L('Items you have archived')}</div>` : '') + fresh.map(button).join('') +
-    (old.length ? L`<details class="archive-old" ${old.includes(archiveChoice) ? 'open' : ''}><summary>Before the app (${old.length})</summary>${old.map(button).join('')}</details>` : '');
-  showArchive(archiveChoice);
+    (old.length ? L`<details class="archive-old" ${stayOpen('archive-old')}><summary>Before the app (${old.length})</summary>${old.map(button).join('')}</details>` : ''));
+  await showArchive(archiveChoice);
+}
+// A new entry comes in at the top of the history and at the end of a file. The rest stays: the place, the focus and what you have marked
+function showEntries(box, name, html) {
+  const { name: other, html: before } = showEntries.now || {}, top = other === name ? box.scrollTop : 0, height = box.scrollHeight;
+  showEntries.now = { name, html };
+  if (other === name && before === html) return;
+  if (other === name && before && html.endsWith(before)) {
+    box.insertAdjacentHTML('afterbegin', html.slice(0, -before.length));
+    if (top) box.scrollTop = top + box.scrollHeight - height;
+  } else if (other === name && before && html.startsWith(before)) box.insertAdjacentHTML('beforeend', html.slice(before.length));
+  else { box.innerHTML = html; box.scrollTop = top; }
 }
 async function showArchive(name) {
   archiveChoice = name;
@@ -918,12 +930,13 @@ async function showArchive(name) {
   const j = await api(name === 'history' ? '/api/notes?history=1' : '/api/archive/file?name=' + encodeURIComponent(name));
   if (archiveChoice !== name) return;  // another one was clicked meanwhile
   if (name === 'history') {
-    $('#archive-content').innerHTML = (j.history || '').split('\n').filter(z => z.startsWith('- ')).map(z => {
+    showEntries($('#archive-content'), name, (j.history || '').split('\n').filter(z => z.startsWith('- ')).map(z => {
       const m = z.match(/^- (\d{4}-\d{2}-\d{2} \d{2}:\d{2})(?: \(App\))? (.*)$/);
       return m ? `<div class="history-row"><span class="when">${shortTime(m[1])}</span><span>${inline(esc(LS(m[2])))}</span></div>` : '';
-    }).join('') || L('<div class="quiet">No history yet.</div>');
+    }).join('') || L('<div class="quiet">No history yet.</div>'));
   } else {
-    $('#archive-content').innerHTML = `<pre>${esc((j.text || L('(empty)')).replace(/^(===== .*? · )(.+?)( =====)\r?$/gm, (_, a, b, c) => a + LS(b) + c))}</pre>`;
+    const text = (j.text || L('(empty)')).replace(/^(===== .*? · )(.+?)( =====)\r?$/gm, (_, a, b, c) => a + LS(b) + c);
+    showEntries($('#archive-content'), name, text.split(/^(?====== )/m).map(x => `<pre>${esc(x)}</pre>`).join(''));
   }
 }
 $('#archive-list').addEventListener('click', e => { const b = e.target.closest('[data-file]'); if (b) showArchive(b.dataset.file); });
@@ -966,6 +979,7 @@ async function askState(force) {
     if (j.skills_status !== poll.tree && $('#tab-tree').classList.contains('active') && TREE.ready) { poll.tree = j.skills_status; window.pobTree(); }  // the same for the numbers in the tree, but not with every result of Path of Building 2: they would begin again each time
     const sk = `${gameTexts}|${j.skills_status}|${j.status.gem_mode}|${j.status.gem_target?.id || ''}`;
     if (sk !== poll.skills && $('#tab-skills').classList.contains('active') && window.loadSkills) { poll.skills = sk; window.loadSkills(); }
+    if (j.archive_status !== poll.archive && $('#tab-archive').classList.contains('active')) { poll.archive = j.archive_status; loadArchive().catch(() => {}); }
     if (poll.lost) { poll.lost = false; renderHeader(); }  // the app answers again: the message below has to go, also if nothing else has changed
   } catch (e) {
     poll.lost = !drawing;

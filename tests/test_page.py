@@ -679,11 +679,11 @@ class Updates(Page):
         r = self.run_page("app.js", ["poll", "askState"], """
             let S = null, stateText = '', dropsHash = null, state; const asked = [], rest = () => {}, G = {}, gameTexts = 0, L = String, LS = String, TREE = { ready: given.ready };
             const $ = n => ({ classList: { contains: () => n === '#tab-' + given.tab } }), document = { querySelector: () => null }, isBusy = () => false, api = async () => state, loadDrops = async () => { dropsHash = state.drops_hash; };
-            const window = { LANGUAGE: {}, watchLoading: rest, loadCraft: rest, loadCampaign: rest, loadSkills: () => asked.push('skills'), loadPobCalc: async () => asked.push('character'), pobTree: () => asked.push('tree') };
+            const window = { LANGUAGE: {}, watchLoading: rest, loadCraft: rest, loadCampaign: rest, loadSkills: () => asked.push('skills'), loadPobCalc: async () => asked.push('character'), pobTree: () => asked.push('tree') }, loadArchive = async () => asked.push('archive');
             const [tellRepaired, renderHeader, renderCharacter, renderInventory, renderBuild, renderGuideGear, renderStash, renderGoals, renderQuests, renderPatch, renderSettings, lootInfo, renderUpdate] = Array(13).fill(rest);
-            return (async () => { for (const [drops_hash, skills_status] of [[1, 'old'], [1, 'old'], [2, 'old'], [3, 'new'], [3, 'new']]) { state = { drops_hash, skills_status, status: {}, char: {}, slot_label: {} }; await poll(); } return asked; })();""",
-                          *({"tab": tab, "ready": ready} for tab, ready in (("tree", True), ("tree", False), ("character", True), ("skills", True), ("loot", True))))
-        self.assertEqual(r, [["tree"] * 2, [], ["character"] * 3, ["skills"] * 2, []], "2 is only one more result for the loot: the tree must not begin again")
+            return (async () => { for (const [drops_hash, skills_status] of [[1, 'old'], [1, 'old'], [2, 'old'], [3, 'new'], [3, 'new']]) { state = { drops_hash, skills_status, archive_status: skills_status, status: {}, char: {}, slot_label: {} }; await poll(); } return asked; })();""",
+                          *({"tab": tab, "ready": ready} for tab, ready in (("tree", True), ("tree", False), ("character", True), ("skills", True), ("loot", True), ("archive", True))))
+        self.assertEqual(r, [["tree"] * 2, [], ["character"] * 3, ["skills"] * 2, [], ["archive"] * 2], "2 is only one more result for the loot: the tree must not begin again")
 
     def test_numbers_that_are_asked_for_again(self):
         """The gear has changed: the tooltip that is waiting asks once more, and the chosen way keeps its numbers until the new ones are there."""
@@ -1536,7 +1536,7 @@ class State(Page):
 
     def test_a_file_of_the_archive_that_comes_late(self):
         """The first one is slow, and you click another one meanwhile: that one stays."""
-        shown = self.run_page("app.js", ["showArchive"], r"""
+        shown = self.run_page("app.js", ["showArchive", "showEntries"], r"""
             let archiveChoice; const boxes = {}, $ = n => boxes[n] ??= {}, $$ = () => [], L = String, LS = String, esc = String, inline = String, archiveName = String, shortTime = String, sent = {};
             const api = path => new Promise(done => { sent[path.startsWith('/api/notes') ? 'history' : path.split('=')[1]] = () => done({ text: path, history: '- 2026-12-26 10:00 history' }); });
             return (async () => {
@@ -1545,6 +1545,22 @@ class State(Page):
                 return [boxes['#archive-title'].textContent, boxes['#archive-content'].innerHTML.includes(given[1])];
             })();""", ["a.txt", "b.txt"], ["a.txt", "history"], ["history", "b.txt"])
         self.assertEqual(shown, [["b.txt", True], ["History", True], ["b.txt", True]])
+
+    def test_a_new_entry_while_the_archive_is_open(self):
+        """Nothing happened until you opened the tab again. What is read stays where it is."""
+        shown = self.run_page("app.js", ["showArchive", "showEntries"], r"""
+            let archiveChoice; const out = [], L = String, LS = String, esc = String, inline = String, archiveName = String, shortTime = String, $$ = () => [];
+            const text = { innerHTML: '', scrollTop: 0, get scrollHeight() { return 10 * this.innerHTML.split('<').length; }, insertAdjacentHTML(where, x) { out.push(where); this.innerHTML = where === 'afterbegin' ? x + this.innerHTML : this.innerHTML + x; } };
+            const $ = n => (n === '#archive-content' ? text : {}), row = n => `- 2026-12-26 10:0${n} row ${n}`, api = async () => now;
+            let now = given.file ? { text: '===== 1 · taken off =====\nA\n\n' } : { history: row(1) };
+            return (async () => {
+              await showArchive('x'.repeat(given.file ? 1 : 0) || 'history');
+              text.scrollTop = given.at; await showArchive(archiveChoice);
+              now = given.file ? { text: now.text + '===== 2 · taken off =====\nB\n\n' } : { history: row(2) + '\n' + row(1) };
+              await showArchive(archiveChoice);
+              return [out, text.scrollTop, text.innerHTML.replace(/<[^>]+>/g, '|').match(/row \d|[AB]\n/g).join().replace(/\n/g, '')];
+            })();""", {"at": 0}, {"at": 5}, {"at": 5, "file": True})
+        self.assertEqual(shown, [[["afterbegin"], 0, "row 2,row 1"], [["afterbegin"], 65, "row 2,row 1"], [["beforeend"], 5, "A,B"]])
 
     def test_all_quests_come_from_the_internet_the_first_time(self):
         """That can take long. Every visit of the tab asked again and kept one of the six connections of the browser. And if you chose the language of the game meanwhile, the list stayed in the old one."""
@@ -1748,7 +1764,7 @@ class Switches(Page):
 
 class Folded(Page):
     # Drawn again only by your own click, in a window of its own, or with a memory of its own (campaign.js)
-    WITHOUT = {"updates.js": ["", "change-more"], "app.js": ["ai-entry", "older", "archive-old"], "build-file.js": ["more"], "campaign.js": ["act-all", "act-part"], "pob-calc.js": ["more", "more", "more"], "self-test.js": [""], "setup.js": ["setup-details"] * 3}
+    WITHOUT = {"updates.js": ["", "change-more"], "app.js": ["ai-entry", "older"], "build-file.js": ["more"], "campaign.js": ["act-all", "act-part"], "pob-calc.js": ["more", "more", "more"], "self-test.js": [""], "setup.js": ["setup-details"] * 3}
 
     def test_the_tiers_of_an_item_stay_open(self):
         """They folded up again as soon as you copied another item."""
