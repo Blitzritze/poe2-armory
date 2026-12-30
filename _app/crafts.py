@@ -44,7 +44,7 @@ NOTICEABLE = .5  # per cent, the page calls everything below this “hardly”
 _NUMBER = re.compile(r"\(?(\d+(?:\.\d+)?)(?:-(\d+(?:\.\d+)?)\))?")
 JEWELLERY = ("Amulets", "Rings")
 # Materials of the castles: they raise a modifier of your choice by one tier, up to this item level
-UPGRADES, UPGRADE_UP_TO = {"weapon": ("Sanguar Resin", "Crimson Copper"), "armour": ("Sanguar Thread", "Crimson Leather"), "jewellery": ("Sanguar Oil", "Crimson Silver")}, 35
+UPGRADES, UPGRADE_UP_TO = {"weapon": "Sanguar Resin", "armour": "Sanguar Thread", "jewellery": "Sanguar Oil"}, 35
 # These replace a modifier of your choice by a random one: normal, Greater and Perfect Forgemark
 FORGEMARKS = {"weapon": ("Crimson Iron", "Sanguine Iron", "Sovereign Iron"), "armour": ("Scarlet Hide", "Incurable Hide", "Undying Hide"), "jewellery": ("Vermilion Gold", "Auric Gold", "Eternal Gold")}
 FORGEMARK_LEVELS = (0, 35, 50)
@@ -82,7 +82,7 @@ RULES = f"""What the currency does (rules of the app from the texts of the game)
 - Essences: only on Magic, make it Rare and add their modifier. Perfect essences: only on Rare, remove a random modifier and add theirs. Neither works if the item has a modifier of the same group.
 - Desecration with a bone: only on Rare, once per item, you choose 1 of 3 modifiers at the Well of Souls. Without room a random modifier goes. If an omen asks for a prefix and only suffixes have room, a prefix goes, and the other way round. Gnawed bones work up to item level {gamedata.GNAWED_UP_TO}, Ancient ones bring modifiers from level {gamedata.ANCIENT_FROM} on and do not work on an item with a lower item level. Only an Altered Collarbone can also bring an otherworldly modifier.
 - A few runes say “Can roll … modifiers”: as long as such a rune is in the item, random modifiers can also be these.
-- Castle materials at the Reforging Bench (quest “{BENCH}” in Act 1): {", ".join(x[0] for x in UPGRADES.values())} raise a modifier of your choice by one tier, up to item level {UPGRADE_UP_TO}. Forgemarks replace a modifier of your choice with a random normal one, a prefix with a prefix and a suffix with a suffix. Each material marks one modifier. The item can be reforged once, so all of them have to be marked before that, then these modifiers are fractured.
+- Castle materials at the Reforging Bench (quest “{BENCH}” in Act 1): {", ".join(UPGRADES.values())} raise a modifier of your choice by one tier, up to item level {UPGRADE_UP_TO}. Forgemarks replace a modifier of your choice with a random normal one, a prefix with a prefix and a suffix with a suffix. Each material marks one modifier. The item can be reforged once, so all of them have to be marked before that, then these modifiers are fractured.
 - Bloodvials work like Forgemarks, but only for one suffix of an item. They bring modifiers that nothing else brings, from item level 65 on.
 - Artificer's Orb: adds a socket. Two-handed weapons and body armours can have 2 that way, other armour and one-handed weapons 1. Runes can be replaced, but not taken out.
 - Catalysts: only on Rings and Amulets. They add quality that makes the modifiers of one type stronger, up to {MOST_QUALITY}%, more only if the item says so. Another type replaces the quality. The app does not know how much a single catalyst adds.
@@ -549,7 +549,8 @@ def steps(item: dict | None, stash: dict, what_comes: bool = True) -> list[dict]
         for name, mods in given("essence").items():
             add("essence", "sure", orbs(name), mods=mods, unsure=unknown)
     if where and rarity in ("Magic", "Rare") and level <= UPGRADE_UP_TO and not fractured:
-        found = [{"name": n, "amount": has[n], "least": 0} for n in UPGRADES[where] if n in has]
+        name = UPGRADES[where]
+        found = [{"name": name, "amount": has[name], "least": 0}] if name in has else []
         if up := raised(item) if found else []:
             add("upgrade", "sure", found, mods=up)
 

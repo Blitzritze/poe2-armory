@@ -211,7 +211,7 @@ class Rules(unittest.TestCase):
     def test_a_castle_material_raises_a_tier(self):
         s = self.steps(text("Rare", "life", "mana"), "Sanguar Thread", "Sanguar Resin")["upgrade"]
         self.assertEqual(([o["name"] for o in s["orbs"]], [(m["n"], m["name"], m["old"]) for m in s["mods"]]), (["Sanguar Thread"], [(0, "Robust", "+25(20-29) to maximum Life")]), "Mana has the best tier")
-        self.assertIn("upgrade", self.steps(text("Magic", "life", level=10), "Crimson Leather"), "the old name, and the item level does not limit the tier")
+        self.assertIn("upgrade", self.steps(text("Magic", "life", level=10), "Sanguar Thread"), "the item level does not limit the tier")
         for item in (text("Rare", "life", level=36), text("Rare", "life", "locked"), text("Rare", "mana")):
             self.assertNotIn("upgrade", self.steps(item, "Sanguar Thread"))
 

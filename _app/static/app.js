@@ -646,8 +646,6 @@ const TAB_COLOUR = { currency: 'green', essence: 'blue', Augments: 'orange', fra
 const stashAmount = n => S.stash.items?.[n]?.amount || 0;
 // In a small slot a long number would cover the next one: “12345” → “12k”, never more than you have. The tooltip has the exact one
 const amountHtml = n => (n < 1000 ? n : `<span class="${n < 1e4 ? 'four' : n < 1e5 ? 'five' : 'six'}">${n}</span><span class="short">${n < 1e6 ? Math.floor(n / 1000) + 'k' : Math.floor(n / 1e6) + 'M'}</span>`);
-const ICON_ALT = { 'Sanguar Resin': 'Crimson Copper', 'Sanguar Thread': 'Crimson Leather', 'Sanguar Oil': 'Crimson Silver' };
-const stashIcon = n => iconImg([n, ICON_ALT[n]]);
 const GRID_MAX = 96; // one page of wombgifts: 12 × 8
 function looseItems() {
   // Whatever is not in the layout, also things that are newer than the app. They stand below the tabs, because nobody can say which slot of the game they are in
@@ -667,20 +665,20 @@ function stashHtml(t) {
     if (s.kind === 'recess') return `<div class="sslot recess" ${position}></div>`;
     if (s.kind === 'choice') {
       const n = stashAmount(s.item);
-      return `<div class="sslot choice bronze ${n ? 'full' : 'empty'} ${s.item === wombChoice ? 'active' : ''}" ${position} ${named(s.item)} data-choice="1">${stashIcon(s.item)}${n ? `<span class="amount">${amountHtml(n)}</span>` : ''}</div>`;
+      return `<div class="sslot choice bronze ${n ? 'full' : 'empty'} ${s.item === wombChoice ? 'active' : ''}" ${position} ${named(s.item)} data-choice="1">${iconImg([s.item])}${n ? `<span class="amount">${amountHtml(n)}</span>` : ''}</div>`;
     }
-    if (s.kind === 'cell') return cell++ < inGrid ? `<div class="sslot full cell" ${position} ${named(wombChoice)}>${stashIcon(wombChoice)}</div>` : `<div class="sslot cell" ${position}></div>`;
+    if (s.kind === 'cell') return cell++ < inGrid ? `<div class="sslot full cell" ${position} ${named(wombChoice)}>${iconImg([wombChoice])}</div>` : `<div class="sslot cell" ${position}></div>`;
     if (s.kind === 'reserve') return `<div class="sslot reserve" ${position}></div>`;
     const name = s.item, n = stashAmount(name);
-    return `<div class="sslot ${n ? 'full' : 'empty'}${FRAMES[s.tier || 0]}" ${position} ${named(name)}>${stashIcon(name)}${rank(name)}${n ? `<span class="amount">${amountHtml(n)}</span>` : ''}</div>` +
-      (s.mark ? `<div class="omen-mark" style="left:${s.x}%;top:${s.y}%">${stashIcon(s.mark)}</div>` : '');
+    return `<div class="sslot ${n ? 'full' : 'empty'}${FRAMES[s.tier || 0]}" ${position} ${named(name)}>${iconImg([name])}${rank(name)}${n ? `<span class="amount">${amountHtml(n)}</span>` : ''}</div>` +
+      (s.mark ? `<div class="omen-mark" style="left:${s.x}%;top:${s.y}%">${iconImg([s.mark])}</div>` : '');
   }).join('');
   return `<div class="stash" style="aspect-ratio:${t.aspect_ratio};background-image:url('/static/frames/stash-${t.id}.webp')">${slots}</div>`;
 }
 function looseHtml() {
   const loose = looseItems();
   return loose.length ? `<h4 class="loose-title">${L('Without a slot in these tabs')}</h4><div class="loose-items">${loose.map(n =>
-    `<button class="loose-item" data-name="${esc(n)}">${stashIcon(n)}<span>${esc(G(n))}</span><b>${stashAmount(n)}</b></button>`).join('')}</div>` : '';
+    `<button class="loose-item" data-name="${esc(n)}">${iconImg([n])}<span>${esc(G(n))}</span><b>${stashAmount(n)}</b></button>`).join('')}</div>` : '';
 }
 const inTab = (n, id) => LAYOUT.tabs.find(t => t.id === id).slots.some(s => s.item === n);  // “Thrud's Might” is a rune, and only its place says so
 const LIST_GROUPS = [
@@ -699,7 +697,7 @@ function listHtml() {
   const groups = LIST_GROUPS.map(([name]) => [name, []]);
   for (const [n, v] of Object.entries(S.stash.items || {}).sort(byName(([n]) => G(n)))) if (v.amount) groups[LIST_GROUPS.findIndex(([, f]) => f(n))][1].push([n, v]);
   return '<div class="list">' + groups.filter(([, l]) => l.length).map(([name, l]) => `<h4>${name}</h4>` + l.map(([n, v]) =>
-    `<div class="list-row">${stashIcon(n)}<span>${esc(G(n))}</span><input type="text" inputmode="numeric" value="${esc(v.amount)}" data-stash="${esc(n)}" aria-label="${esc(G(n))}"></div>`).join('')).join('') + '</div>';
+    `<div class="list-row">${iconImg([n])}<span>${esc(G(n))}</span><input type="text" inputmode="numeric" value="${esc(v.amount)}" data-stash="${esc(n)}" aria-label="${esc(G(n))}"></div>`).join('')).join('') + '</div>';
 }
 async function setStash(name, typed) {
   const amount = wholeAmount(typed);

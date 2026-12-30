@@ -2342,7 +2342,7 @@ class InOrder(Page):
         for file, names, call in (("app.js", ["byName", "looseItems"], "looseItems().map(G)"), ("app.js", ["byName", "listHtml"], "[...listHtml().matchAll(/<span>(.*?)</g)].map(m => m[1])"),
                                   ("tree.js", ["app.js:byName", "byNode"], "byNode(Object.keys(given.shown)).map(k => TREE.K[k].name)")):
             r = self.run_page(file, names, r"""
-                const Language = { tag: x => x }, gameLanguage = given.lang, G = n => given.shown[n], stashAmount = () => 1, stashIcon = () => '', esc = String, LAYOUT = { tabs: [] }, LIST_GROUPS = [['Orbs', () => true]];
+                const Language = { tag: x => x }, gameLanguage = given.lang, G = n => given.shown[n], stashAmount = () => 1, iconImg = () => '', esc = String, LAYOUT = { tabs: [] }, LIST_GROUPS = [['Orbs', () => true]];
                 const S = { stash: { items: Object.fromEntries(Object.keys(given.shown).map(n => [n, { amount: 1 }])) } }, TREE = { K: Object.fromEntries(Object.entries(given.shown).map(([n, name]) => [n, { name, t: 'normal' }])) };
                 return """ + call, {"lang": "de", "shown": self.SHOWN}, {"lang": "en", "shown": {n: n for n in self.SHOWN}}, {"lang": "es", "shown": {"a": "Orbe", "b": "Ópalo", "c": "Zafiro", "d": "Ñandú", "e": "Nuez"}})
             with self.subTest(call):
@@ -2361,7 +2361,7 @@ class Stash(Page):
     def test_groups_of_the_list(self):
         """Most runes stood under “Other”, and so did two of three castle materials of a kind: only the name of the lowest one was known."""
         groups = {"Orbs": ["Chaos Orb", "Orb of Chance"], "Shards": ["Regal Shard"], "Runes": ["Lesser Iron Rune", "Rune of the Prism", "Farrul's Rune of Grace", "Thrud's Might", "Legacy of Quill Rain"],
-                  "Castle materials": ["Crimson Iron", "Sovereign Iron", "Scarlet Hide", "Undying Hide", "Auric Gold", "Sanguar Resin", "Raw Bloodstone", "Bloodvial of Eldra"],
+                  "Castle materials": ["Crimson Iron", "Sovereign Iron", "Scarlet Hide", "Undying Hide", "Auric Gold", "Sanguar Resin", "Raw Bloodstone", "Bloodvial of Eldra", "Crimson Leather"],
                   "Quality": ["Gemcutter's Prism", "Arcanist's Etcher"], "Delirium": ["Diluted Liquid Guilt"], "Expedition": ["Liquid Verisium", "Prismatic Alloy", "Thaumaturgic Flux (Level 7)"],
                   "Soul Cores": ["Soul Core of Jiquani", "Atziri's Soul Core of Vitality", "Soul Core of Someone New"], "Idols": ["Idol of Oak", "Owl Idol", "Mole Idol"],
                   "Ancient Augments": ["Raven-Touched Shard", "Ulaman's Gaze", "Jiquani's Thesis", "Emergent Vigour", "Carved Cunning"], "Other": ["Scroll of Wisdom", "Something New"]}
@@ -2374,13 +2374,14 @@ class Stash(Page):
 
     def test_what_has_no_slot_stands_below_the_tabs(self):
         """165 things that stack are in no tab of the app. The first 14 were in the spare slots of the currency tab, of the others there was only the name, and nobody could change their amount."""
-        html = self.run_page("app.js", ["iconImg", "stashAmount", "ICON_ALT", "stashIcon", "byName", "looseItems", "looseHtml"], r"""
+        html = self.run_page("app.js", ["iconUrl", "iconImg", "stashAmount", "byName", "looseItems", "looseHtml"], r"""
             const Language = { tag: x => x }, gameLanguage = 'en';
             const items = { 'Chaos Orb': { amount: 5 }, 'Gone': { amount: 0 } }, S = { stash: { items } }, LAYOUT = { tabs: [{ id: 'currency', slots: [{ kind: 'item', item: 'Chaos Orb' }, { kind: 'reserve' }] }] };
-            const L = x => x, esc = x => x, G = x => 'the ' + x, iconUrl = n => n[0];
+            const L = x => x, esc = x => x, G = x => 'the ' + x;
             for (let i = 0; i < given; i++) items['New ' + i] = { amount: i + 1 };
             return looseHtml();""", 40, 0)
         self.assertEqual((html[0].count("<button"), html[0].count('data-name="New 7"'), "<span>the New 39</span><b>40</b>" in html[0], "Chaos Orb" in html[0] or "Gone" in html[0]), (40, 1, True, False))
+        self.assertIn('src="/api/icon?name=New%207"', html[0])
         self.assertEqual(html[1], "")
 
     # Two fields of the list. What is typed into the second one (“given.typed”), then “change” as after Enter
