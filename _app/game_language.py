@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import contextlib
 import difflib
+import functools
 import gzip
 import html
 import json
@@ -831,7 +832,14 @@ class Dictionary:
         for local, *thing in second:
             names.setdefault(local.casefold(), []).append(tuple(thing))
         self.names, self.local_names, self.seen = names, local_names, {}
+        self.__dict__.pop("plurals", None)
         self.bases = sorted({n for x in [*self.every_name, *second] if x[2] == "ITEM" for n in x[:2]}, key=len, reverse=True)
+
+    @functools.cached_property
+    def plurals(self) -> dict[str, str]:
+        """{“Exalted Orbs”: “Exalted Orb”} for every name. Not what is a name itself or a type of item, as “Life Flasks”."""
+        out, types = {x: name for name in self.local_names for x in plurals(name)}, set(self.classes.values())
+        return {x: name for x, name in out.items() if x not in self.local_names and x not in types and x not in self.passives}
 
     def add_names(self, found: list[list[str]]) -> None:
         """What another source says about names: [[name in the game, English name, kind, category or base], …]."""
@@ -1319,6 +1327,19 @@ def _without_end(name: str) -> list[str]:
     return [name, *(name[:i] for i in range(len(name) - 1, last + 1, -1) if name[i] in "-'")]
 
 
+_OWN_PLURAL = {"Staff": ("Staves", "Staffs"), "Quarterstaff": ("Quarterstaves", "Quarterstaffs"), "Knife": ("Knives",), "Focus": ("Foci", "Focuses")}
+
+
+def plurals(name: str) -> list[str]:
+    """“Exalted Orbs”, “Scrolls of Wisdom”, “Bone Foci”. Nothing for names of one word: “Sparks” and “Sacrifices” are words like any other. “Leather Boots” already is one."""
+    head, of, rest = next((x for x in (name.partition(z) for z in (" of ", " for ")) if x[1]), (name, "", ""))
+    first, word = (" " + head).rsplit(" ", 1)
+    if " " not in name or not re.fullmatch(r"[A-Z][a-z]+", word) or re.search(r"(?<![sui])s$", word):
+        return []
+    several = _OWN_PLURAL.get(word) or [word[:-1] + "ies" if re.search(r"[^aeiou]y$", word) else word + "es" if re.search(r"(?:s|x|z|ch|sh)$", word) else word + "s"]
+    return [f"{first} {x}{of}{rest}".strip() for x in several]
+
+
 def names_in(text: str, d: Dictionary, single: set[str] | None = None, rare: set[str] = frozenset(), code: str = "") -> dict[str, str]:
     """{English name: name in the game} for the names of gems, currency and items in a text of the AI.
 
@@ -1346,6 +1367,8 @@ def names_in(text: str, d: Dictionary, single: set[str] | None = None, rare: set
                     or n > 1 and (d.passives.get(name) or d.place(name))
                 if not local and (first := d.local_name(name + " I", ("GEM",))):  # “Rapid Casting” for all its tiers
                     local = first.removesuffix(" I")
+                if not local and (one := d.plurals.get(name)):  # “3 Exalted Orbs” → “3 Erhabene Sphäre”: no source knows the plural of the other language
+                    local = d.local_name(one)
                 if local:
                     if local != name:
                         out[name] = local

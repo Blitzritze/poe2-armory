@@ -317,6 +317,19 @@ class Dictionary(unittest.TestCase):
         self.assertEqual(gl.names_in(text, self.d), {"Entangle": "Umschlingung", "Rapid Casting": "Schnelles Zaubern", "Exalted Orb": "Erhabene Sphäre"})
         self.assertNotIn("Entangle", gl.names_in(text, self.d, set()))
 
+    def test_several_of_something(self):
+        """“3 Exalted Orbs” stayed English."""
+        self.assertEqual(gl.names_in("Nimm 3 Exalted Orbs, zwei Entangles und Life Flasks.", self.d), {"Exalted Orbs": "Erhabene Sphäre"})
+        for name, several in {"Scroll of Wisdom": ["Scrolls of Wisdom"], "Bone Focus": ["Bone Foci", "Bone Focuses"], "Ashen Staff": ["Ashen Staves", "Ashen Staffs"], "Skinning Knife": ["Skinning Knives"],
+                              "Time-Lost Ruby": ["Time-Lost Rubies"], "Champion Cuirass": ["Champion Cuirasses"], "Tempest Flurry": ["Tempest Flurries"], "Prospero's Coin": ["Prospero's Coins"],
+                              "Leather Boots": [], "Breach Splinters": [], "Spark": [], "Rapid Casting II": []}.items():
+            self.assertEqual(gl.plurals(name), several)
+        with mock.patch.dict(self.d.local_names, {"Life Flask": [("Lebensfläschchen", "ITEM")], "Ice Shard": [("Eissplitter", "GEM")], "Ice Shards": [("Eissplitter-Salve", "GEM")]}):
+            self.d.__dict__.pop("plurals", None)
+            self.addCleanup(self.d.__dict__.pop, "plurals", None)
+            with mock.patch.dict(self.d.classes, {"fläschchen des lebens": "Life Flasks"}):
+                self.assertEqual(gl.names_in("Life Flasks, Ice Shards", self.d), {"Ice Shards": "Eissplitter-Salve"}, "a type of item, and a name of its own")
+
     def test_values_of_a_better_base(self):
         """“Armour 80, Evasion Rating 70” is no line of an item, so it stayed English."""
         bases = [["Rusted Cuirass", 1, "str_dex", {"Armour": "20", "Evasion Rating": "15"}, []], ["Mail Vestments", 26, "str_dex", {"Armour": "80", "Evasion Rating": "70"}, []]]
