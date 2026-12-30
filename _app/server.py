@@ -836,14 +836,16 @@ def map_area(stamp: str, area_id: str, level: int, seed: str) -> None:
         write_json(C.maps, d)
 
 
-def map_scene(stamp: str, name: str) -> None:
-    """Remembers the display name of the map (the first scene after entering)."""
+def map_scene(stamp: str, name: str, in_game: str = "") -> None:
+    """Remembers the display name of the map (the first scene after entering). in_game: how it is called in the language of the game, if that is certain."""
     with LOCK:
         d = read_json(C.maps, {"runs": []})
         if not d.get("inside_since") or not d.get("runs") or d["runs"][-1].get("scene") or stamp < d["runs"][-1]["start"]:
             return  # at the start the app reads the areas before this map again
         run = d["runs"][-1]
         run["scene"] = run["name"] = name
+        if in_game and in_game != name:
+            run["in_game"] = {"game": language_of_game(), "name": in_game}
         write_json(C.maps, d)
 
 
@@ -1012,7 +1014,7 @@ def game_log_lines(lines: list[str], live: bool) -> None:
             scene = area_in_english(sc.group(1), area_id, live)
             if not re.fullmatch(r"Act \d+", scene):
                 place = scene
-                map_scene(stamp, place)
+                map_scene(stamp, place, sc.group(1) if live else "")  # an older line can be in another language
             if live:
                 area_entered(scene, True)
             else:
@@ -2042,7 +2044,7 @@ def beep(high=False):
 # The pages show the texts of the game again: every answer of the server brings the ones it needs along ("in_game").
 
 FOREIGN: queue.Queue = queue.Queue()
-_GAME: dict = {"code": None, "areas": {}}
+_GAME: dict = {"code": None, "areas": {}}  # areas: {English: in the game} since the start, see areas_in_game()
 
 
 def language_of_game() -> str:
@@ -2199,15 +2201,23 @@ def quest_in_game(q: dict) -> dict:
     return {**q, "name": shown, "reward": d.reward(reward), "area": place_in_game(area), **({"options": [d.reward(x) for x in q["options"]]} if "options" in q else {})}
 
 
+def areas_in_game() -> dict[str, str]:
+    """{English: in the game}: the areas the log has named since the start, and the ones stored with the maps of this character."""
+    if _GAME.get("read") != (key := (C and C.maps, language_of_game())):
+        runs = read_json(C.maps, {"runs": []}).get("runs", []) if C and translation.exists(C.maps) else []
+        _GAME.update(read=key, maps={r["name"]: x["name"] for r in runs if (x := r.get("in_game")) and x["game"] == key[1]})
+    return {**_GAME["maps"], **_GAME["areas"]}
+
+
 def place_in_game(area: str) -> str:
     d = dictionary()
-    return _GAME["areas"].get(area) or (d.shown(area) if d and area else area)
+    return areas_in_game().get(area) or (d.shown(area) if d and area else area)
 
 
 def place_in_english(name: str) -> str:
     """“Zikkurat-Lager” → “Ziggurat Encampment”."""
     d = dictionary()
-    known = {**(d.data.get("places") or {} if d else {}), **_GAME["areas"]}
+    known = {**(d.data.get("places") or {} if d else {}), **areas_in_game()}
     return next((english for english, local in known.items() if local.casefold() == name.casefold()), name)
 
 
@@ -6815,7 +6825,7 @@ class Handler(BaseHTTPRequestHandler):
             if place := (char.get("sync") or {}).get("place"):
                 quests = [*quests, {"name": "", "area": place}]
             data = {**data, "names": names_of_game(data, d), "in_game": {**(data.get("in_game") or {}), **game_language.texts_for({k: data[k] for k in IN_GAME if k in data}, d),
-                                                                          **(tree_texts().get("classes") or {} if "char" in data else {}), **_GAME["areas"], **quest_texts(quests)}}
+                                                                          **(tree_texts().get("classes") or {} if "char" in data else {}), **areas_in_game(), **quest_texts(quests)}}
         self._send(code, json.dumps(data, ensure_ascii=False).encode("utf-8"), "application/json; charset=utf-8")
 
     def _file(self, p: Path):

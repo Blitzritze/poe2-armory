@@ -100,6 +100,27 @@ class Maps(unittest.TestCase):
             server.game_log_lines([*log, line.format(21, "[SCENE] Set Source [Bog of Burials]")], False)
             self.assertEqual(server.map_current()["name"], "Bog of Burials")
 
+    def test_the_name_in_the_game_after_a_restart(self):
+        """Maps had English names until you entered them again. The name of the game is stored with the map now, entries of earlier versions stay as they are."""
+        line = "2026/12/20 10:{:02d}:00 1000 cff945b9 [INFO Client 1] {}"
+        enter = lambda minute, area, name, live=True: server.game_log_lines([line.format(minute, f'Generating level 70 area "{area}" with seed {minute}'), line.format(minute + 1, f"[SCENE] Set Source [{name}]")], live)  # noqa: E731
+        old = {"id": "MapOld", "name": "Old Map", "scene": "Old Map", "level": 65, "seed": "3", "start": "2026-12-19 10:00:00", "end": "2026-12-19 10:05:00", "seconds": 300, "deaths": 0, "items": []}
+        areas = {"MapBurialBog": "Burial Bog", "MapVaalCity": "Vaal City", "MapOld": "Old Map"}
+        with (tempfile.TemporaryDirectory() as folder, mock.patch.object(server, "C", server.Paths(Path(folder))), mock.patch.dict(server.STATUS), mock.patch.dict(server._GAME, code="de", areas={}),
+              mock.patch.object(server, "dictionary", lambda: None), mock.patch.object(server.gamedata, "areas", lambda: areas)):
+            server.write_json(server.C.maps, {"runs": [old]})
+            enter(1, "MapBurialBog", "Moor der Gräber")
+            enter(5, "MapVaalCity", "Ville Vaal", live=False)  # read at the start: that can be from a time when the game ran in another language
+            self.assertEqual(server.place_in_game("Burial Bog"), "Moor der Gräber")
+            server._GAME.update(areas={}, read=None)  # the app starts again
+            shown = [server.place_in_game(r["name"]) for r in server.read_json(server.C.maps, {})["runs"]]
+            self.assertEqual(shown, ["Old Map", "Moor der Gräber", "Vaal City"])
+            self.assertEqual(server.place_in_english("Moor der Gräber"), "Burial Bog")
+            self.assertEqual(server.read_json(server.C.maps, {})["runs"][0], old)
+            self.assertIn("Burial Bog (level 70", server.maps_text())  # the AI gets one language
+            server._GAME.update(code="fr", areas={})
+            self.assertEqual(server.place_in_game("Burial Bog"), "Burial Bog", "the game runs in another language now")
+
 
 class Checklist(unittest.TestCase):
     def setUp(self):
