@@ -2276,6 +2276,7 @@
     "This is your only character. Create another one first.": "這是你唯一的角色。請先建立另一個角色。",
     "The folder could not be moved to the recycle bin ({0}). Please close programs that use it and try again.": "無法把資料夾移到資源回收筒（{0}）。請關閉正在使用它的程式，再試一次。",
     "Profile deleted, its folder is in the recycle bin: {0}": "已刪除個人檔案，資料夾在資源回收筒：{0=}",
+    "“{0}” is in the recycle bin and gone from the list. The app only could not save that: {1}": "「{0=}」已在資源回收筒中，也不在清單裡了。只是程式無法儲存這項變更：{1}",
     "Profile added: {0}": "已加入個人檔案：{0=}",
     "{0} updated (in the stash)": "已更新（在倉庫）：{0}",
     "Keep: {0} → {1}": "保留：{0} → {1}",

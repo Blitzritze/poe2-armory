@@ -2276,6 +2276,7 @@
     "This is your only character. Create another one first.": "นี่เป็นตัวละครเดียวที่มี สร้างตัวอื่นก่อน",
     "The folder could not be moved to the recycle bin ({0}). Please close programs that use it and try again.": "ย้ายโฟลเดอร์ไปถังรีไซเคิลไม่ได้ ({0}) ปิดโปรแกรมที่ใช้โฟลเดอร์นี้อยู่แล้วลองใหม่",
     "Profile deleted, its folder is in the recycle bin: {0}": "ลบโปรไฟล์แล้ว โฟลเดอร์อยู่ในถังรีไซเคิล: {0=}",
+    "“{0}” is in the recycle bin and gone from the list. The app only could not save that: {1}": "“{0=}” อยู่ในถังรีไซเคิลและไม่อยู่ในรายการแล้ว เพียงแต่แอปบันทึกไม่ได้: {1}",
     "Profile added: {0}": "เพิ่มโปรไฟล์แล้ว: {0=}",
     "{0} updated (in the stash)": "อัปเดตแล้ว (ในคลัง): {0}",
     "Keep: {0} → {1}": "เก็บไว้: {0} → {1}",

@@ -2276,6 +2276,7 @@
     "This is your only character. Create another one first.": "キャラクターはこの1人だけです。先に別のキャラクターを作成してください。",
     "The folder could not be moved to the recycle bin ({0}). Please close programs that use it and try again.": "フォルダーをごみ箱に移せませんでした（{0}）。フォルダーを使っているプログラムを閉じて、もう一度お試しください。",
     "Profile deleted, its folder is in the recycle bin: {0}": "プロフィールを削除しました。フォルダーはごみ箱にあります：{0=}",
+    "“{0}” is in the recycle bin and gone from the list. The app only could not save that: {1}": "「{0=}」はごみ箱に入り、一覧からも消えました。ただし、アプリはそれを保存できませんでした：{1}",
     "Profile added: {0}": "プロフィールを追加しました：{0=}",
     "{0} updated (in the stash)": "更新（スタッシュ内）：{0}",
     "Keep: {0} → {1}": "保管：{0}→{1}",

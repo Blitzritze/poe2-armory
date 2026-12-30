@@ -2277,6 +2277,7 @@
     "This is your only character. Create another one first.": "Este é o seu único personagem. Crie outro primeiro.",
     "The folder could not be moved to the recycle bin ({0}). Please close programs that use it and try again.": "Não foi possível mover a pasta para a lixeira ({0}). Feche os programas que a estejam usando e tente de novo.",
     "Profile deleted, its folder is in the recycle bin: {0}": "Perfil excluído, a pasta está na lixeira: {0=}",
+    "“{0}” is in the recycle bin and gone from the list. The app only could not save that: {1}": "“{0=}” está na lixeira e saiu da lista. O app só não conseguiu salvar isso: {1}",
     "Profile added: {0}": "Perfil adicionado: {0=}",
     "{0} updated (in the stash)": "Atualizado (no baú): {0}",
     "Keep: {0} → {1}": "Guardar: {0} → {1}",

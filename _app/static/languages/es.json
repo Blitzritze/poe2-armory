@@ -2276,6 +2276,7 @@
     "This is your only character. Create another one first.": "Es tu único personaje. Primero crea otro.",
     "The folder could not be moved to the recycle bin ({0}). Please close programs that use it and try again.": "No se ha podido mover la carpeta a la papelera de reciclaje ({0}). Cierra los programas que la estén usando e inténtalo otra vez.",
     "Profile deleted, its folder is in the recycle bin: {0}": "Perfil eliminado, su carpeta está en la papelera de reciclaje: {0=}",
+    "“{0}” is in the recycle bin and gone from the list. The app only could not save that: {1}": "«{0=}» está en la papelera y ya no aparece en la lista. Solo que la app no ha podido guardarlo: {1}",
     "Profile added: {0}": "Perfil añadido: {0=}",
     "{0} updated (in the stash)": "Actualizas {0} (en el alijo)",
     "Keep: {0} → {1}": "Guardar: {0} → {1}",

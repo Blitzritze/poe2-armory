@@ -2277,6 +2277,7 @@
     "This is your only character. Create another one first.": "Это твой единственный персонаж. Сначала создай другого.",
     "The folder could not be moved to the recycle bin ({0}). Please close programs that use it and try again.": "Не удалось переместить папку в корзину ({0}). Закрой программы, которые её используют, и попробуй ещё раз.",
     "Profile deleted, its folder is in the recycle bin: {0}": "Профиль удалён, его папка в корзине: {0=}",
+    "“{0}” is in the recycle bin and gone from the list. The app only could not save that: {1}": "«{0=}» в корзине и больше не в списке. Приложению только не удалось это сохранить: {1}",
     "Profile added: {0}": "Профиль добавлен: {0=}",
     "{0} updated (in the stash)": "Обновлено (в тайнике): {0}",
     "Keep: {0} → {1}": "Отложить: {0} → {1}",

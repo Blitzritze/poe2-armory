@@ -2277,6 +2277,7 @@
     "This is your only character. Create another one first.": "Das ist dein einziger Charakter. Lege zuerst einen anderen an.",
     "The folder could not be moved to the recycle bin ({0}). Please close programs that use it and try again.": "Der Ordner konnte nicht in den Papierkorb verschoben werden ({0}). Bitte schließe Programme, die ihn benutzen, und versuche es noch einmal.",
     "Profile deleted, its folder is in the recycle bin: {0}": "Profil gelöscht, der Ordner liegt im Papierkorb: {0=}",
+    "“{0}” is in the recycle bin and gone from the list. The app only could not save that: {1}": "„{0=}“ ist im Papierkorb und nicht mehr in der Liste. Nur speichern konnte die App das nicht: {1}",
     "Profile added: {0}": "Profil hinzugefügt: {0=}",
     "{0} updated (in the stash)": "{0} aktualisiert (liegt im Lager)",
     "Keep: {0} → {1}": "Aufbewahren: {0} → {1}",

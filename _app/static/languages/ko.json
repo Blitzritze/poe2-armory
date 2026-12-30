@@ -2276,6 +2276,7 @@
     "This is your only character. Create another one first.": "하나뿐인 캐릭터입니다. 먼저 다른 캐릭터를 만드세요.",
     "The folder could not be moved to the recycle bin ({0}). Please close programs that use it and try again.": "폴더를 휴지통으로 옮기지 못했습니다({0}). 폴더를 쓰고 있는 프로그램을 닫고 다시 시도하세요.",
     "Profile deleted, its folder is in the recycle bin: {0}": "프로필을 삭제했습니다. 폴더는 휴지통에 있습니다: {0=}",
+    "“{0}” is in the recycle bin and gone from the list. The app only could not save that: {1}": "“{0=}”은(는) 휴지통에 있고 목록에서도 사라졌습니다. 다만 앱이 이를 저장하지 못했습니다: {1}",
     "Profile added: {0}": "프로필을 추가했습니다: {0=}",
     "{0} updated (in the stash)": "업데이트(보관함): {0}",
     "Keep: {0} → {1}": "킵: {0} → {1}",

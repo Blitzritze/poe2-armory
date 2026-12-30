@@ -2277,6 +2277,7 @@
     "This is your only character. Create another one first.": "Bu senin tek karakterin. Önce başka bir karakter oluştur.",
     "The folder could not be moved to the recycle bin ({0}). Please close programs that use it and try again.": "Klasör geri dönüşüm kutusuna taşınamadı ({0}). Lütfen onu kullanan programları kapatıp yeniden dene.",
     "Profile deleted, its folder is in the recycle bin: {0}": "Profil silindi, klasörü geri dönüşüm kutusunda: {0=}",
+    "“{0}” is in the recycle bin and gone from the list. The app only could not save that: {1}": "“{0=}” geri dönüşüm kutusunda ve artık listede değil. Uygulama yalnızca bunu kaydedemedi: {1}",
     "Profile added: {0}": "Profil eklendi: {0=}",
     "{0} updated (in the stash)": "Güncellendi (depoda): {0}",
     "Keep: {0} → {1}": "Sakla: {0} → {1}",

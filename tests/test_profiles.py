@@ -69,6 +69,26 @@ class Delete(Profiles):
         self.assertEqual(self.list(), "Acb")
         self.assertEqual(characters.index(self.base)["deleted"], [])
 
+    def test_a_full_disk(self):
+        """The folder was in the recycle bin and the character gone, and the page only said “No space left on device”."""
+        full = mock.Mock(side_effect=OSError(28, "No space left on device", "C:/x/armory-profiles.json"))
+        with mock.patch.object(characters, "write_index", full), self.assertRaises(RuntimeError) as e, mock.patch.object(server.translation, "report") as log:
+            server.delete_profile("B")
+        for part in ("Briarwen", "is in the recycle bin", "The disk is full"):
+            self.assertIn(part, str(e.exception))
+        self.assertIn("Profile deleted", log.call_args[0][0])
+        self.assertEqual((self.list(), (self.bin / "B").exists()), ("Ac", True), "the list is right without the note")
+        characters.set_up(self.base, None)
+        self.assertEqual(self.list(), "Ac", "after a start as well")
+        shutil.move(self.bin / "B", self.base / "B")
+        self.assertEqual(self.list(), "Abc", "put back")
+
+    def test_a_full_disk_and_the_active_character(self):
+        """The app has to switch first, and cannot. So nothing has happened."""
+        with mock.patch.object(characters, "write_index", side_effect=OSError(28, "No space left on device")), self.assertRaises(OSError):
+            server.delete_profile("A")
+        self.assertEqual((self.list(), server.C.dir.name, any(self.bin.iterdir())), ("Abc", "A", False))
+
     def test_a_level_up_with_any_ascendancy(self):
         name = server.read_char()["name"]
         for level, who in enumerate(("Druid", "Blood Mage", "Smith of Kitava"), 41):

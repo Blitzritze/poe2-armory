@@ -2277,6 +2277,7 @@
     "This is your only character. Create another one first.": "C’est ton seul personnage. Crée d’abord un autre personnage.",
     "The folder could not be moved to the recycle bin ({0}). Please close programs that use it and try again.": "Impossible de mettre le dossier dans la corbeille ({0}). Ferme les programmes qui l’utilisent et réessaie.",
     "Profile deleted, its folder is in the recycle bin: {0}": "Profil supprimé, son dossier est dans la corbeille : {0=}",
+    "“{0}” is in the recycle bin and gone from the list. The app only could not save that: {1}": "« {0=} » est dans la corbeille et n’est plus dans la liste. L’app n’a simplement pas pu l’enregistrer : {1}",
     "Profile added: {0}": "Profil ajouté : {0=}",
     "{0} updated (in the stash)": "Mis à jour (dans la réserve) : {0}",
     "Keep: {0} → {1}": "Garder : {0} → {1}",

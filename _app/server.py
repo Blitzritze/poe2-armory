@@ -8014,8 +8014,17 @@ def delete_profile(folder: str) -> None:
             raise RuntimeError("This is your only character. Create another one first.")
         if p["active"]:
             switch_profile(next(x["folder"] for x in everything if not x["active"]))
-        characters.delete(BASE, folder)
+        problem = None
+        try:
+            characters.delete(BASE, folder)
+        except OSError as e:  # the list on the disk still has it. It is only shown with a folder, so it is right all the same
+            if (BASE / folder).exists():
+                raise
+            problem = e
     translation.report(f"Profile deleted, its folder is in the recycle bin: {p['name']}")
+    if problem:
+        translation.problem(problem, "List of characters")
+        raise RuntimeError(f"“{p['name']}” is in the recycle bin and gone from the list. The app only could not save that: {trouble.text(problem)}")
 
 
 def add_profile(folder: str) -> None:
