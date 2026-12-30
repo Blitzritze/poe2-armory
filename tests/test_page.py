@@ -1958,7 +1958,7 @@ class Quests(Page):
             return listener('#list', 'change')({ target: { closest: () => box } }).then(() => [...out, box.checked]);""", "", "No space left", "gone")
         self.assertEqual(shown, [[True, "load", True], [True, "load", False], [True, "load", False]])
         shown = self.run_page("endgame.js", ["loadEndgame", "app.js:newest", "app.js:justSaved"], self.LISTENER + r"""
-            let ENDGAME = { done: false }; const out = [], renderEndgame = () => out.push(ENDGAME.done), showMessage = t => out.push(t), box = { dataset: { id: 'a1' }, checked: true };
+            let ENDGAME = { done: false }; const out = [], renderEndgame = () => out.push(ENDGAME.done), showMessage = t => out.push(t, box.checked), box = { dataset: { id: 'a1' }, checked: true };
             const api = async (_, d) => { if (given) throw new Error(given); return { done: d.done }; };
             return listener('#eg-list', 'change')({ target: { closest: () => box } }).then(() => out);""", "", "No space left")
         self.assertEqual(shown, [[True], ["No space left", False]], "a point of the checklist for maps")
@@ -2336,14 +2336,16 @@ class WordsOfTheGame(Page):
         self.assertEqual(shown, [["Monstergruppengröße: +16%", "Monster sind ausweichend", "Not translated"]])
 
     def test_the_map_you_are_in(self):
-        """It had its English name in a German game, in the list below it was right. The items of a map were in English as well."""
+        """It had its English name in a German game, in the list below it was right. The items of a map were in English as well.
+        And every ten seconds the keyboard lost its place, because all of it was drawn again even if nothing was different: redraw() looks at that."""
         run = {"name": "Burial Bog", "items": ["Exalted Orb", "Murky Loop"], "level": 70, "deaths": 0}
         shown = self.run_page("endgame.js", ["renderEndgame", "mmss"], """const WORDS = { 'Exalted Orb': 'Erhabene Sphäre', 'Burial Bog': 'Begräbnissumpf' }, G = t => WORDS[t] || t, esc = x => x, LS = x => x, stayOpen = () => '';
             const L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), shortTime = x => x, boxes = {}, $ = n => boxes[n] ??= { toggleAttribute() {} };
+            const redrawn = [], redraw = (box, html) => { redrawn.push(Object.keys(boxes).find(n => boxes[n] === box)); box.innerHTML = html; };
             globalThis.ENDGAME = { checks: [], checklist: [], rules: [], maps: { current: given, statistics: {}, runs: [given] } };
             renderEndgame();
-            return [boxes['#eg-map-now'].innerHTML.match(/camp-large">(.*?)</)[1], ...boxes['#eg-map-list'].innerHTML.match(/<td>(Beg.*?)<|title="(.*?)"/g)];""", run)
-        self.assertEqual(shown, [["Begräbnissumpf", "<td>Begräbnissumpf<", 'title="Erhabene Sphäre, Murky Loop"']])
+            return [redrawn.join(), boxes['#eg-map-now'].innerHTML.match(/camp-large">(.*?)</)[1], ...boxes['#eg-map-list'].innerHTML.match(/<td>(Beg.*?)<|title="(.*?)"/g)];""", run)
+        self.assertEqual(shown, [["#eg-checks,#eg-list,#eg-map-now,#eg-map-list", "Begräbnissumpf", "<td>Begräbnissumpf<", 'title="Erhabene Sphäre, Murky Loop"']])
 
     def test_a_remark_about_the_weapon(self):
         """It starts with the class of the item. Only there it is replaced: “Rings” is also a German word."""

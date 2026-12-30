@@ -9,7 +9,7 @@ async function loadEndgame(saved) {
   const show = d => { ENDGAME = d; renderEndgame(); };
   if (saved) return justSaved(loadEndgame, saved, show);
   try { await newest(loadEndgame, api('/api/endgame'), show); }
-  catch (e) { $('#eg-checks').innerHTML = `<div class="error">${esc(e.message)}</div>`; }
+  catch (e) { redraw($('#eg-checks'), `<div class="error">${esc(e.message)}</div>`); }
 }
 window.loadEndgame = loadEndgame;
 
@@ -18,33 +18,33 @@ function renderEndgame() {
   // The answer first, then what is still open. What is fine takes one line
   const row = p => `<div class="eg-check ${p.ok === true ? 'ok' : p.ok === false ? 'open' : 'info'}"><span class="eg-mark">${p.ok === true ? '✓' : p.ok === false ? '✗' : 'ℹ'}</span><div>${esc(LS(p.text))}${p.tip ? `<div class="quiet small">${esc(LS(p.tip))}</div>` : ''}</div></div>`;
   const checks = ENDGAME.checks.filter(p => p.ok != null), fine = checks.filter(p => p.ok);
-  $('#eg-checks').innerHTML = `<div class="eg-answer${fine.length === checks.length ? ' good' : ''}">${fine.length === checks.length ? L('✓ You are ready for maps') : L`${fine.length} of ${checks.length} checks passed`}</div>` +
-    ENDGAME.checks.filter(p => p.ok !== true).map(row).join('') + (fine.length ? `<details class="more" ${stayOpen('eg-fine')}><summary>${L`Already fine (${fine.length})`}</summary>${fine.map(row).join('')}</details>` : '');
+  redraw($('#eg-checks'), `<div class="eg-answer${fine.length === checks.length ? ' good' : ''}">${fine.length === checks.length ? L('✓ You are ready for maps') : L`${fine.length} of ${checks.length} checks passed`}</div>` +
+    ENDGAME.checks.filter(p => p.ok !== true).map(row).join('') + (fine.length ? `<details class="more" ${stayOpen('eg-fine')}><summary>${L`Already fine (${fine.length})`}</summary>${fine.map(row).join('')}</details>` : ''));
 
   $('#eg-list-status').textContent = ENDGAME.checklist_status ? L`As of ${shortTime(ENDGAME.checklist_status)}` : '';
   $('#eg-list-window').toggleAttribute('data-ai', !ENDGAME.checklist.length);
-  $('#eg-list').innerHTML = ENDGAME.checklist.length ? ENDGAME.checklist.map(x =>
+  redraw($('#eg-list'), ENDGAME.checklist.length ? ENDGAME.checklist.map(x =>
     `<div class="eg-item"><label><input type="checkbox" data-eg="tick" data-id="${x.id}" ${x.done ? 'checked' : ''}>` +
     `<span class="${x.done ? 'done' : ''}"><b class="${x.important ? 'eg-important' : ''}">${inline(esc(aiText(x.text)))}</b>` +
     `${x.why ? `<span class="quiet small eg-why">${inline(esc(aiText(x.why)))}</span>` : ''}</span></label>` +
     `<span class="button-group">${x.as_goal ? L('<span class="quiet small">Goal ✓</span>') : L`<button class="button mini" data-eg="goal" data-id="${x.id}" title="Add to your goals">→ Goal</button>`}` +
     L`<button class="button mini" data-eg="delete" data-id="${x.id}" title="Remove entry" aria-label="Remove entry">×</button></span></div>`).join('')
-    : L('<div class="quiet small">No checklist yet. The AI creates it from everything the app knows (gear, tree, gems, guide).</div>');
+    : L('<div class="quiet small">No checklist yet. The AI creates it from everything the app knows (gear, tree, gems, guide).</div>'));
 
   const m = ENDGAME.maps, a = m.current, st = m.statistics;
-  $('#eg-map-now').innerHTML = a
+  redraw($('#eg-map-now'), a
     ? `<div class="eg-map-active"><div><div class="quiet small">${a.inside ? L('In the map') : L('Paused (not in the map)')}</div>` +
       L`<div class="camp-large">${esc(G(a.name))}</div><div class="quiet small">Area level ${a.level}</div></div>` +
       L`<div><div class="quiet small">Time</div><div class="camp-large" id="eg-timer">${mmss(a.seconds_now)}</div></div>` +
       L`<div><div class="quiet small">Deaths</div><div class="camp-large">${a.deaths}</div></div>` +
       L`<div><div class="quiet small">Items</div><div class="camp-large">${a.items.length}</div></div></div>`
-    : L('<div class="quiet small">No map right now. The timer starts as soon as you enter one.</div>');
+    : L('<div class="quiet small">No map right now. The timer starts as soon as you enter one.</div>'));
   $('#eg-map-stat').innerHTML = L`Today <b>${st.today}</b> map${st.today === 1 ? '' : 's'} · average <b>${mmss(st.average_s)}</b> · deaths <b>${st.deaths}</b> · items <b>${st.items}</b> · ${st.total} in total`;
-  $('#eg-map-list').innerHTML = m.runs.length
+  redraw($('#eg-map-list'), m.runs.length
     ? L`<table class="eg-table"><tr><th>Start</th><th>Map</th><th>${L('Level', 'area')}</th><th>Time</th><th>Deaths</th><th>Items</th></tr>` +
       m.runs.map(l => `<tr><td>${shortTime(l.start)}</td><td>${esc(G(l.name))}</td>` +
         `<td>${l.level}</td><td>${mmss(l.seconds)}</td><td>${l.deaths}</td><td title="${esc(l.items.map(G).join(', '))}">${l.items.length}</td></tr>`).join('') + '</table>'
-    : '';
+    : '');
   $('#eg-rules').innerHTML = ENDGAME.rules.map(r => `<span class="ws-rule ${r.level}">${esc(LS(r.reason))}</span>`).join('');
 }
 
@@ -59,7 +59,7 @@ $('#eg-list').addEventListener('change', async e => {
   const cb = e.target.closest('[data-eg="tick"]');
   if (!cb) return;
   try { await loadEndgame(api('/api/endgame', { action: 'tick', id: cb.dataset.id, done: cb.checked })); }
-  catch (err) { showMessage(err.message); renderEndgame(); }  // without the tick that could not be saved
+  catch (err) { cb.checked = !cb.checked; showMessage(err.message); }  // without the tick that could not be saved
 });
 $('#eg-ai').addEventListener('click', async e => {
   if (!await aiReady()) return;
