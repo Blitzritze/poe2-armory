@@ -1,10 +1,12 @@
 """The rules of Grinding Gear Games for apps, see https://www.pathofexile.com/developer/docs. Run: python -m unittest discover tests"""
 import re
 import sys
+import tempfile
 import threading
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "_app"))
@@ -53,6 +55,11 @@ class Clipboard(unittest.TestCase):
         for n, f in replaced.items():
             setattr(server, n, f)
         server.gamedata.remember_conflict, self.conflict = lambda item: [], server.gamedata.remember_conflict
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        settings = mock.patch.object(server.ai, "settings_file", lambda: Path(folder.name) / "armory-settings.json")
+        settings.start()
+        self.addCleanup(settings.stop)
         self.stop = False
         sleep = time.sleep
 

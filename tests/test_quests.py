@@ -208,6 +208,9 @@ class InTheApp(unittest.TestCase):
         self.dir = Path(tempfile.mkdtemp()) / "Briarwen"
         shutil.copytree(ROOT / "tests/demo/Briarwen", self.dir)
         self.addCleanup(shutil.rmtree, self.dir.parent, True)
+        settings = mock.patch.object(server.ai, "settings_file", lambda: self.dir.parent / "armory-settings.json")
+        settings.start()
+        self.addCleanup(settings.stop)
         self.addCleanup(setattr, server, "C", server.C)
         server.C = server.Paths(self.dir)
         server.change_character({"quests": dict.fromkeys(("tawhoa", "tasalio", "king"), False)})

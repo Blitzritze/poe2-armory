@@ -40,7 +40,8 @@ def a_server(test):
         return r
     folder = tempfile.TemporaryDirectory()
     test.addCleanup(folder.cleanup)
-    with mock.patch.dict(server.STATUS, port=port), mock.patch.object(server, "C", server.Paths(Path(folder.name))):
+    with mock.patch.dict(server.STATUS, port=port), mock.patch.object(server, "C", server.Paths(Path(folder.name))), \
+         mock.patch.object(server.ai, "settings_file", lambda: Path(folder.name) / "armory-settings.json"):
         yield get
 
 
