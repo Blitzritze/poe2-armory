@@ -12,6 +12,7 @@ it is and is reported.
 from __future__ import annotations
 
 import contextlib
+import difflib
 import gzip
 import html
 import json
@@ -958,6 +959,13 @@ class Dictionary:
             self.seen[text] = self._shown(text)
         return self.seen[text]
 
+    def about_corruption(self, line: str) -> bool:
+        """Whether the word for it is in this line. The game has it in several forms, “Verderbt” and “Verderbnis-Verstärkung”, so what they have in common counts."""
+        a, b = (squeeze(self.words.get(k) or "").casefold() for k in ("CORRUPTED", "CORRUPTED_MODIFIER"))
+        m = difflib.SequenceMatcher(None, a, b, False).find_longest_match(0, len(a), 0, len(b))
+        same = a[m.a:m.a + m.size].strip()
+        return len(same) >= (2 if ord(same[0]) > 0x2E80 else 4) and same in line.casefold() if same else False
+
     def part(self, skill: str, name: str) -> str:
         """A part of a skill, “Fissures” of Entangle. The page of the skill says it. Other skills can have another word for the same one."""
         return next((local for local, english in self.data["gems"].get(skill, ()) if english == name), None) or self.shown(name)
@@ -1463,12 +1471,15 @@ def _fixed(d: Dictionary, z: str, after) -> str | None:
     return None if words else f"{name}: {_number(value[0])}"
 
 
+_ONE_MORE = re.compile(r"(?m)^(\d+ Levels? from Gem(?: \(augmented\))?\n\+1 Level from )Global Modifiers\b")
+
+
 def _gem_head(d: Dictionary, s: list[str], after, corrupted: bool) -> list[str]:
     """The first lines of a skill gem: its tags and where its level comes from. [] if they look different than expected.
 
     “12 (augmented)” is followed by lines such as “10 Levels from Gem” and “+2 Levels from Global Modifiers”. Their words are not in any
     source, but the numbers have to add up to the level. A corruption gives or takes one level and stands before what the gear adds. With nothing
-    behind it a “+1” could be either."""
+    behind it a “+1” could be either, unless its line has the word for corruption in it. See unclear_level()."""
     tags = [d.tags.get(_bare(t)) for t in _TAGS.split(s[0])]
     if not all(tags):
         return []
@@ -1484,10 +1495,20 @@ def _gem_head(d: Dictionary, s: list[str], after, corrupted: bool) -> list[str]:
     if parts and sum(int(n) for n, _ in parts) == int(level[0]):
         out.append(f"Level: {v}")
         for i, (n, mark) in enumerate(parts):
-            corruption = corrupted and i == 1 and (n == "-1" or n == "+1" and len(parts) > 2)
+            corruption = corrupted and i == 1 and (n == "-1" or n == "+1" and (len(parts) > 2 or d.about_corruption(s[2 + i])))
             source = "Corruption" if corruption else "Global Modifiers" if n[0] in "+-" else "Gem"
             out.append(f"{n} Level{'' if n.strip('+-') == '1' else 's'} from {source}" + (" (augmented)" if mark else ""))
     return out
+
+
+def unclear_level(text: str) -> bool:
+    """A corrupted gem, from english(), with one “+1” of which nobody knows whether it comes from the corruption or from the gear."""
+    return "\nCorrupted" in text and bool(_ONE_MORE.search(text))
+
+
+def from_corruption(text: str) -> str:
+    """The same gem with the “+1” of unclear_level() from the corruption."""
+    return _ONE_MORE.sub(r"\1Corruption", text)
 
 
 def _gem_line(d: Dictionary, z: str, lines: list, after) -> str | None:

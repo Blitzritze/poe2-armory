@@ -2251,6 +2251,8 @@
     "{0}: one name for {1}": "{0=}: одно название для {1=}",
     "Lines the app does not know yet: {0}. They are marked on the card and missing from the comparison.": "Строк, которых приложение ещё не знает: {0}. Они отмечены на карточке, в сравнении их нет.",
     "One name in your game stands for: {0}. The app cannot tell which one this is and took the first.": "Одно название в твоей игре обозначает: {0=}. Приложение не может определить, что именно это, и взяло первое.",
+    "The +1 to its level can be from the corruption or from your gear. The app counts it for the corruption.": "+1 к уровню может быть от осквернения или от твоей экипировки. Приложение считает его осквернением.",
+    "{0}: +1 level, from the corruption or from the gear": "{0}: +1 уровень, от осквернения или от экипировки",
     "ERROR while translating: {0}": "ОШИБКА при переводе: {0}",
     "It could not be translated.": "Не удалось перевести.",
     "Texts of the game ({0}) not loaded: {1}": "Тексты игры ({0}) не загружены: {1}",

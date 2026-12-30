@@ -203,6 +203,29 @@ class Dictionary(unittest.TestCase):
             self.assertEqual((server.gem_data(found["text"])["level"], found["unknown"]), (own, []), (level, parts))
         self.assertIn("20 Levels from Gem\n+1 Level from Corruption (augmented)\n+3 Levels from Global Modifiers (augmented)", gl.english(text.format(24, "\n+1 Stufe B (augmented)\n+3 Stufen C (augmented)", end), self.d, None)["text"])
 
+    def test_a_corrupted_gem_with_a_single_level_more(self):
+        """“+1” with nothing behind it: from the corruption or from the gear. The word in its line decides, and it was always taken for the gear."""
+        words = {"de": ("Verderbt", "Verderbnis-Verstärkung"), "fr": ("Corrompu", "Amélioration de Corruption"), "es": ("Corrupto", "Mejoría de corrupción"), "pt": ("Corrompido", "Melhoria de Corrupção"),
+                 "ru": ("Осквернено ", "Улучшение от осквернения"), "th": ("มีมลทิน", "เอนแชนท์มลทิน"), "ko": ("타락", "타락 향상"), "ja": ("コラプト状態", "コラプトエンハンス"), "zh": ("已汙染", "汙染附魔")}
+        lines = {"de": "+1 Stufe durch Verderbtheit", "fr": "+1 Niveau de la Corruption", "es": "+1 nivel de corrupción", "pt": "+1 nível de Corrupção", "ru": "+1 уровень от осквернения", "th": "+1 เลเวลจากมลทิน",
+                 "ko": "타락으로 +1 레벨", "ja": "コラプトによる+1レベル", "zh": "+1 等級來自汙染"}
+        for code, (flag, more) in words.items():
+            d = gl.Dictionary({**json.loads(json.dumps(DATA["dictionary"])), "code": code})
+            d.words.update(CORRUPTED=flag, CORRUPTED_MODIFIER=more)
+            self.assertEqual([d.about_corruption(z) for z in (lines[code], "+1 Stufe durch Globale Modifikatoren", "+1 레벨 (글로벌)", "+1 レベル", "")], [True] + [False] * 4, code)
+        self.assertFalse(gl.Dictionary({**json.loads(json.dumps(DATA["dictionary"])), "words": {**DATA["dictionary"]["words"], "CORRUPTED": ""}}).about_corruption("+1 Stufe"))
+        text = "Gegenstandsklasse: Fertigkeitengemmen\nSeltenheit: Gemme\nUmschlingung\n--------\nZauber, Physisch\nStufe: 21 (augmented)\n20 Stufen A\n+1 Stufe {} (augmented)\n--------\nMaximal 6 Spalten{}"
+        self.d.words["CORRUPTED_MODIFIER"] = "Verderbnis-Verstärkung"
+        taken, end = [], "\n--------\nVerderbt"
+        with mock.patch.object(server, "take_item", lambda item, t: taken.append(server.gem_data(t)["level"])), mock.patch.object(server, "set_language_of_game"), mock.patch.object(gamedata, "areas"), \
+                mock.patch.object(server, "read_gear", lambda: ({}, {})), mock.patch.object(gl, "read", lambda t, code, source: {**gl.english(t, self.d, None), "unknown": []}), mock.patch.object(gl, "stored", lambda code: self.d):
+            for line, flag, gear, level, said in (("durch Verderbtheit", end, [], 21, False), ("durch Globale", end, [(1, "physical spell", "")], 20, False), ("durch Globale", "", [], 20, False),
+                                                  ("durch Globale", end, [], 21, True), ("durch Globale", end, [(2, "physical spell", "")], 21, True), ("durch Globale", end, [(1, "cold", "")], 21, True)):
+                with self.subTest(line=line, gear=gear), mock.patch.object(server, "level_bonuses", lambda equip, n: gear), mock.patch.object(server, "level_passives", lambda equip, n: []), \
+                        mock.patch.object(server, "set_notification") as note:
+                    server.take_foreign("de", text.format(line, flag))
+                    self.assertEqual((taken[-1], "from the corruption or from your gear" in str(note.call_args)), (level, said))
+
     def test_effect_of_a_gem_is_only_a_text(self):
         """Two lines with the same value cannot be told apart. The effect is only there to read, so nobody is told that something is missing from the comparison."""
         text = ("Gegenstandsklasse: Unterstützungsgemmen\nSeltenheit: Gemme\nUmschlingung\n--------\nZauber, Physisch\nStufe: 12\n--------\nErfordert: Stufe 41, 86 Int\n--------\n"

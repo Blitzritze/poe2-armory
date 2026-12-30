@@ -2251,6 +2251,8 @@
     "{0}: one name for {1}": "{0=} : un seul nom pour {1=}",
     "Lines the app does not know yet: {0}. They are marked on the card and missing from the comparison.": "Lignes que l’app ne connaît pas encore : {0}. Elles sont marquées sur la fiche et manquent dans la comparaison.",
     "One name in your game stands for: {0}. The app cannot tell which one this is and took the first.": "Un seul nom dans ton jeu désigne : {0=}. L’app ne peut pas savoir duquel il s’agit et a pris le premier.",
+    "The +1 to its level can be from the corruption or from your gear. The app counts it for the corruption.": "Le +1 à son niveau peut venir de la corruption ou de ton équipement. L’appli le compte pour la corruption.",
+    "{0}: +1 level, from the corruption or from the gear": "{0} : +1 niveau, de la corruption ou de l’équipement",
     "ERROR while translating: {0}": "ERREUR de traduction : {0}",
     "It could not be translated.": "Traduction impossible.",
     "Texts of the game ({0}) not loaded: {1}": "Textes du jeu ({0}) non chargés : {1}",

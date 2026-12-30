@@ -2250,6 +2250,8 @@
     "{0}: one name for {1}": "{0=}: ชื่อเดียวกันของ {1=}",
     "Lines the app does not know yet: {0}. They are marked on the card and missing from the comparison.": "จำนวนบรรทัดที่แอปยังไม่รู้จัก: {0} มีเครื่องหมายกำกับบนการ์ดและไม่ได้นำไปเปรียบเทียบ",
     "One name in your game stands for: {0}. The app cannot tell which one this is and took the first.": "ชื่อเดียวในเกมของคุณหมายถึง: {0=} แอปบอกไม่ได้ว่าอันนี้คืออันไหน จึงใช้อันแรก",
+    "The +1 to its level can be from the corruption or from your gear. The app counts it for the corruption.": "+1 เลเวลอาจมาจากการคอร์รัปต์หรือจากอุปกรณ์ของคุณ แอปนับว่ามาจากการคอร์รัปต์",
+    "{0}: +1 level, from the corruption or from the gear": "{0}: +1 เลเวล จากการคอร์รัปต์หรือจากอุปกรณ์",
     "ERROR while translating: {0}": "เกิดข้อผิดพลาดขณะแปล: {0}",
     "It could not be translated.": "แปลไม่ได้",
     "Texts of the game ({0}) not loaded: {1}": "โหลดข้อความของเกม ({0}) ไม่ได้: {1}",

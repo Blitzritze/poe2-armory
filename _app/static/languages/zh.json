@@ -2250,6 +2250,8 @@
     "{0}: one name for {1}": "{0=}：同一個名稱代表 {1=}",
     "Lines the app does not know yet: {0}. They are marked on the card and missing from the comparison.": "程式還不認識的行數：{0}。它們在卡片上有標記，比較中沒有計入。",
     "One name in your game stands for: {0}. The app cannot tell which one this is and took the first.": "遊戲中同一個名稱代表：{0=}。程式無法分辨這是哪一個，因此採用第一個。",
+    "The +1 to its level can be from the corruption or from your gear. The app counts it for the corruption.": "等級的 +1 可能來自腐化，也可能來自你的裝備。應用程式將其計為腐化。",
+    "{0}: +1 level, from the corruption or from the gear": "{0}：+1 等級，來自腐化或裝備",
     "ERROR while translating: {0}": "翻譯時發生錯誤：{0}",
     "It could not be translated.": "無法翻譯。",
     "Texts of the game ({0}) not loaded: {1}": "未能載入遊戲文字（{0}）：{1}",

@@ -2529,6 +2529,14 @@ def take_for_another(item: dict, text: str, copied: dict) -> None:
     set_notification("language", item["name"], f"Saved for {name}, the character you had when you copied it.")
 
 
+def one_more_from_gear(gem: dict, copied: dict | None) -> bool:
+    """Whether what the character wears and has allocated gives the gem exactly one level."""
+    if copied and copied["paths"].dir != C.dir:
+        return False
+    equip, info = read_gear()[0], gem_data(gem["text"])
+    return any(gem_level_bonus(info, level_bonuses(equip, n) + level_passives(equip, n)) == 1 for n in poeitem.WEAPON_SETS)
+
+
 def take_foreign(code: str, text: str, copied: dict | None = None) -> None:
     """Translates a copied item and saves it. If the dictionary is still missing, the items wait until it is loaded. copied: from copied_now()"""
     if not game_language.stored(code):
@@ -2548,6 +2556,9 @@ def take_foreign(code: str, text: str, copied: dict | None = None) -> None:
     item = poeitem.parse(found["text"])
     if not item:
         return
+    if plus_one := game_language.unclear_level(found["text"]) and not one_more_from_gear(item, copied):
+        found["text"] = game_language.from_corruption(found["text"])
+        item = poeitem.parse(found["text"])
     if copied and (copied["paths"].dir != C.dir or STATUS.get("waiting_for")):  # the modes are off by now
         return take_for_another(item, found["text"], copied)
     take_item(item, found["text"])
@@ -2557,6 +2568,9 @@ def take_foreign(code: str, text: str, copied: dict | None = None) -> None:
     elif found.get("either"):
         translation.report(f"{item['name']}: one name for {' | '.join(found['either'])}")
         set_notification("language", item["name"], f"One name in your game stands for: {', '.join(found['either'])}. The app cannot tell which one this is and took the first.")
+    elif plus_one:
+        translation.report(f"{item['name']}: +1 level, from the corruption or from the gear")
+        set_notification("language", item["name"], "The +1 to its level can be from the corruption or from your gear. The app counts it for the corruption.")
 
 
 def foreign_loop() -> None:
