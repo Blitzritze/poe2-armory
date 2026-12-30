@@ -403,6 +403,18 @@ class Rules(unittest.TestCase):
         s = self.steps(text("Rare", "life", kind="Rings"), *names)["desecrate"]
         self.assertEqual([m["name"] for m in s["mods"] if m.get("lord") == "Kurgal"], ["of Kurgal"])
 
+    def test_the_lowest_level_with_a_desecrated_modifier(self):
+        """The text of the item does not tell how the game decides if the desecrated one has the lowest level. So the omen is still offered, but with that remark."""
+        omen = lambda *mods: [(o["does"], o.get("unsure", False)) for o in self.steps(text("Rare", *mods), "Chaos Orb", "Omen of Whittling")["chaos"]["omens"]]  # noqa: E731
+        self.assertEqual(omen("life", "bone"), [("removes lowest", False)], "level 10 goes before level 20")
+        with mock.patch.dict(DATA, desecrated=[["of Kurgal", 2, 5, ["Special"], "(5-9)% increased Area of Effect"]]):
+            self.assertEqual(omen("life", "bone"), [("removes lowest", True)])
+            self.assertEqual(omen("life", "mana", "bone"), [("removes lowest", True)], "mana has level 5 as well")
+            self.assertEqual(omen("mana", "bone"), [("removes lowest", True)], "the same level: without the desecrated one it is certain what goes")
+            self.assertEqual(omen("bone"), [], "nothing else can go")
+        with mock.patch.dict(DATA, desecrated=[]):
+            self.assertEqual(omen("life", "bone"), [("removes lowest", True)], "its level is not known")
+
     def test_an_omen_for_a_side_without_room(self):
         """One of this side goes then, although the other side has room."""
         names = ("Preserved Rib", "Omen of Sinistral Necromancy", "Omen of Dextral Necromancy")

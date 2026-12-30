@@ -74,6 +74,7 @@
     "removes only a prefix": "접두어만 제거",
     "removes only a suffix": "접미어만 제거",
     "removes the modifier with the lowest level": "레벨이 가장 낮은 속성을 제거",
+    "removes the modifier with the lowest level, but it is not known whether the desecrated one counts": "레벨이 가장 낮은 속성을 제거하지만, desecrated 속성도 포함되는지는 알려지지 않음",
     "Certain": "확실함",
     "Random, but nothing is lost": "무작위지만 잃는 것은 없음",
     "Runes ({0})": "룬 ({0})",
@@ -2580,7 +2581,8 @@
       "This charm slot is not unlocked yet.": "아직 열리지 않은 호신부 슬롯입니다.",
       "A new charm is only compared with this many. The app counts belt, quest, passive tree, runes and idols by itself.": "새 호신부는 이 개수만큼만 비교합니다. 허리띠, 퀘스트, 패시브 트리, 룬, 우상은 앱이 직접 셉니다.",
       "Skill gems": "스킬 젬",
-      "No skill gems yet. Turn on Gem mode and copy your first one in the game.": "아직 스킬 젬이 없습니다. 젬 모드를 켜고 게임에서 첫 번째 스킬 젬을 복사하세요."
+      "No skill gems yet. Turn on Gem mode and copy your first one in the game.": "아직 스킬 젬이 없습니다. 젬 모드를 켜고 게임에서 첫 번째 스킬 젬을 복사하세요.",
+      "removes the modifier with the lowest level, but it is not known whether the desecrated one counts": "레벨이 가장 낮은 속성을 제거하지만, 훼손된 속성도 포함되는지는 알려지지 않음"
     },
     "server": {
       "Life Flask": "생명력 플라스크",

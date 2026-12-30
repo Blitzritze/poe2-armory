@@ -74,6 +74,7 @@
     "removes only a prefix": "只移除前綴",
     "removes only a suffix": "只移除後綴",
     "removes the modifier with the lowest level": "移除等級最低的詞綴",
+    "removes the modifier with the lowest level, but it is not known whether the desecrated one counts": "移除等級最低的詞綴，但不知道 desecrated 詞綴是否算在內",
     "Certain": "確定",
     "Random, but nothing is lost": "隨機，但不會失去任何東西",
     "Runes ({0})": "符文（{0}）",
@@ -2566,7 +2567,8 @@
       "This charm slot is not unlocked yet.": "這個護符欄位還沒有解鎖。",
       "A new charm is only compared with this many. The app counts belt, quest, passive tree, runes and idols by itself.": "新的護符只會和這個數量比較。腰帶、任務、天賦樹、符文和神像由程式自動計算。",
       "Skill gems": "技能寶石",
-      "No skill gems yet. Turn on Gem mode and copy your first one in the game.": "還沒有技能寶石。請開啟寶石模式，並在遊戲中複製第一顆。"
+      "No skill gems yet. Turn on Gem mode and copy your first one in the game.": "還沒有技能寶石。請開啟寶石模式，並在遊戲中複製第一顆。",
+      "removes the modifier with the lowest level, but it is not known whether the desecrated one counts": "移除等級最低的詞綴，但不知道褻瀆詞綴是否算在內"
     },
     "server": {
       "Life Flask": "生命藥劑",

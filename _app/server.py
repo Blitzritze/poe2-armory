@@ -5555,7 +5555,7 @@ def craft_text(a: dict, briefly: bool = False) -> str:
         if s.get("unsure"):
             line += "; check in the game whether the item already has a modifier of this group"
         for o in s["omens"]:
-            line += f"; with {o['name']} ({o['amount']}x): {'only a ' + o['does'] if o['does'] in crafts.KINDS else 'a modifier of ' + o['lord'] + ' is certain' if o['does'] == 'lord' else crafts.OMEN_SAYS.get(o['does'], o['does'])}" + (f", helps {chance_words(o['odds']['helps'])}" if o.get("odds") else "")
+            line += f"; with {o['name']} ({o['amount']}x): {'only a ' + o['does'] if o['does'] in crafts.KINDS else 'a modifier of ' + o['lord'] + ' is certain' if o['does'] == 'lord' else crafts.OMEN_SAYS.get(o['does'], o['does'])}" + (" (it is not known whether the desecrated modifier counts for that)" if o.get("unsure") else "") + (f", helps {chance_words(o['odds']['helps'])}" if o.get("odds") else "")
         lines[-1] = line
         gone.update({m["n"]: m for m in s["loses"]})
     if gone and not briefly:

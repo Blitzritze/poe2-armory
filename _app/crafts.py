@@ -394,8 +394,13 @@ def _tiers(item: dict, m: dict) -> list[list]:
 
 def _level(item: dict, m: dict) -> int | None:
     """The level of a modifier on the item, None if it is not known."""
-    tiers = _tiers(item, m)
-    return tiers[m["info"]["tier"] - 1][2] if tiers else None
+    if tiers := _tiers(item, m):
+        return tiers[m["info"]["tier"] - 1][2]
+    if "desecrated" not in m["flags"]:
+        return None
+    text = gamedata._mod_text(m)  # those of the Abyssal Lords have a list of their own
+    found = {e[2] for e in gamedata.data()["pages"][gamedata.page_for(item)].get("desecrated") or [] if (e[0], e[1], gamedata._template(e[4])) == (m.get("name"), 1 if m["kind"] == "prefix" else 2, gamedata._template(text))}
+    return found.pop() if len(found) == 1 else None
 
 
 def raised(item: dict) -> list[dict]:
@@ -445,11 +450,14 @@ def steps(item: dict | None, stash: dict, what_comes: bool = True) -> list[dict]
 
     def omens(orb: str, kinds: list[str], gone: list[int] = everything) -> list[dict]:
         """Those that change something: “only a suffix” does not, if nothing else has room or can go. gone: numbers of the prefixes and suffixes that can go."""
-        levels = {_level(item, own[n]) or -1 - n for n in gone}  # one that is not known counts as another level
+        level_of = {n: _level(item, own[n]) for n in gone}
+        levels = {low or -1 - n for n, low in level_of.items()}  # one that is not known counts as another level
+        # Neither the text of the omen nor poe2db or Path of Building say whether a desecrated modifier counts for “lowest level”
+        unsure = any("desecrated" in own[n]["flags"] and (not low or low <= min(filter(None, level_of.values()))) for n, low in level_of.items())
         bone = sum("desecrated" in own[n]["flags"] for n in gone)
-        changes = {**dict.fromkeys(KINDS, len(kinds) > 1), "removes desecrated": 0 < bone < len(gone), "same type": bool(own), "uses quality": bool(re.search(r"(?m)^Quality \(", item["text"])), "two": sum(limit["Rare"][k] - count[k] for k in kinds) > 1, "takes two": len(gone) > 1, "removes lowest": len(levels) > 1,
+        changes = {**dict.fromkeys(KINDS, len(kinds) > 1), "removes desecrated": 0 < bone < len(gone), "same type": bool(own), "uses quality": bool(re.search(r"(?m)^Quality \(", item["text"])), "two": sum(limit["Rare"][k] - count[k] for k in kinds) > 1, "takes two": len(gone) > 1, "removes lowest": len(levels) > 1 or unsure and len(gone) > 1,
                    **dict.fromkeys(("removes prefix", "removes suffix"), len({own[n]["kind"] for n in gone}) > 1)}
-        return [{"name": n, "amount": has[n], "does": does} for n, (o, does) in OMENS.items() if o == orb and n in has and changes.get(does, True)]
+        return [{"name": n, "amount": has[n], "does": does, **({"unsure": True} if unsure and does == "removes lowest" else {})} for n, (o, does) in OMENS.items() if o == orb and n in has and changes.get(does, True)]
 
     def given(part: str) -> dict[str, list[dict]]:
         """What every essence or alloy in the stash gives this item. Some have several, for example one of the three attributes."""

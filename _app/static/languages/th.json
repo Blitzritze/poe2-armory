@@ -74,6 +74,7 @@
     "removes only a prefix": "ลบเฉพาะพรีฟิกซ์",
     "removes only a suffix": "ลบเฉพาะซัฟฟิกซ์",
     "removes the modifier with the lowest level": "ลบม็อดที่เลเวลต่ำที่สุด",
+    "removes the modifier with the lowest level, but it is not known whether the desecrated one counts": "ลบม็อดที่เลเวลต่ำที่สุด แต่ไม่รู้ว่านับม็อด desecrated ด้วยหรือไม่",
     "Certain": "แน่นอน",
     "Random, but nothing is lost": "สุ่ม แต่ไม่เสียอะไร",
     "Runes ({0})": "Rune ({0})",
@@ -2619,7 +2620,8 @@
       "{0} of at most {1} ascendancy points": "{0} จากสูงสุด {1} แต้มคลาสเสริม",
       "Ascendancy {0} of {1}": "คลาสเสริม {0} จาก {1}",
       "Skill gems": "หินสกิล",
-      "No skill gems yet. Turn on Gem mode and copy your first one in the game.": "ยังไม่มีหินสกิล เปิดโหมดหินแล้วคัดลอกเม็ดแรกของคุณในเกม"
+      "No skill gems yet. Turn on Gem mode and copy your first one in the game.": "ยังไม่มีหินสกิล เปิดโหมดหินแล้วคัดลอกเม็ดแรกของคุณในเกม",
+      "removes the modifier with the lowest level, but it is not known whether the desecrated one counts": "ลบม็อดที่เลเวลต่ำที่สุด แต่ไม่รู้ว่านับม็อดสามานย์ด้วยหรือไม่"
     },
     "server": {
       "Ascendancy: {0} (from the game log)": "คลาสเสริม: {0} (จากล็อกของเกม)",

@@ -74,6 +74,7 @@
     "removes only a prefix": "プレフィックスだけを消す",
     "removes only a suffix": "サフィックスだけを消す",
     "removes the modifier with the lowest level": "レベルが最も低いモッドを消す",
+    "removes the modifier with the lowest level, but it is not known whether the desecrated one counts": "レベルが最も低いモッドを消す。ただしdesecratedモッドが対象になるかは不明",
     "Certain": "確実",
     "Random, but nothing is lost": "ランダムだが、失うものはない",
     "Runes ({0})": "ルーン（{0}）",
@@ -2578,7 +2579,8 @@
       "Remove a support:": "サポートジェムを外す：",
       "your skills and their supports": "スキルとそのサポートジェム",
       "Skill gems": "スキルジェム",
-      "No skill gems yet. Turn on Gem mode and copy your first one in the game.": "スキルジェムはまだありません。ジェムモードをオンにして、ゲームで最初の1つをコピーしてください。"
+      "No skill gems yet. Turn on Gem mode and copy your first one in the game.": "スキルジェムはまだありません。ジェムモードをオンにして、ゲームで最初の1つをコピーしてください。",
+      "removes the modifier with the lowest level, but it is not known whether the desecrated one counts": "レベルが最も低いモッドを消す。ただし冒涜モッドが対象になるかは不明"
     },
     "server": {
       "Life Flask": "ライフフラスコ",

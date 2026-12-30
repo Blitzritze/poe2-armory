@@ -75,6 +75,7 @@
     "removes only a prefix": "remove só um prefixo",
     "removes only a suffix": "remove só um sufixo",
     "removes the modifier with the lowest level": "remove o mod de menor nível",
+    "removes the modifier with the lowest level, but it is not known whether the desecrated one counts": "remove o mod de menor nível, mas não se sabe se o mod desecrated conta",
     "Certain": "Garantido",
     "Random, but nothing is lost": "Aleatório, mas nada se perde",
     "Runes ({0})": "Runas ({0})",
@@ -2612,7 +2613,8 @@
       "Remove skill": "Remover habilidade",
       "You are wearing {0} charms. Please choose the right number.": "Você está usando {0} patuás. Escolha o número certo.",
       "Skill gems": "Gemas de habilidade",
-      "No skill gems yet. Turn on Gem mode and copy your first one in the game.": "Ainda não há gemas de habilidade. Ligue o modo Gemas e copie a primeira no jogo."
+      "No skill gems yet. Turn on Gem mode and copy your first one in the game.": "Ainda não há gemas de habilidade. Ligue o modo Gemas e copie a primeira no jogo.",
+      "removes the modifier with the lowest level, but it is not known whether the desecrated one counts": "remove o mod de menor nível, mas não se sabe se o mod profanado conta"
     },
     "server": {
       "Life Flask": "Frasco de Vida",

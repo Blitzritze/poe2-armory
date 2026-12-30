@@ -75,6 +75,7 @@
     "removes only a prefix": "ne retire qu’un préfixe",
     "removes only a suffix": "ne retire qu’un suffixe",
     "removes the modifier with the lowest level": "retire le mod du plus bas niveau",
+    "removes the modifier with the lowest level, but it is not known whether the desecrated one counts": "retire le mod du plus bas niveau, mais on ne sait pas si le mod desecrated compte",
     "Certain": "Certain",
     "Random, but nothing is lost": "Au hasard, mais rien n’est perdu",
     "Runes ({0})": "Runes ({0})",
@@ -2609,7 +2610,8 @@
       "Remove skill": "Retirer l’aptitude",
       "You are wearing {0} charms. Please choose the right number.": "Tu portes {0} Charmes. Choisis le bon nombre.",
       "Skill gems": "Gemmes d’aptitude",
-      "No skill gems yet. Turn on Gem mode and copy your first one in the game.": "Pas encore de gemmes d’aptitude. Active le mode Gemmes et copie la première dans le jeu."
+      "No skill gems yet. Turn on Gem mode and copy your first one in the game.": "Pas encore de gemmes d’aptitude. Active le mode Gemmes et copie la première dans le jeu.",
+      "removes the modifier with the lowest level, but it is not known whether the desecrated one counts": "retire le mod du plus bas niveau, mais on ne sait pas si le mod profané compte"
     },
     "server": {
       "Body Armour": "Armure de torse",

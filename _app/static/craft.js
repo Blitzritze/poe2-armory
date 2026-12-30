@@ -63,7 +63,7 @@ const CRAFT_RISK = {
 };
 const CRAFT_OMEN = {
   prefix: () => L('only a prefix'), suffix: () => L('only a suffix'), two: () => L('two modifiers at once'), 'most prefixes': () => L('as many prefixes as possible'), 'most suffixes': () => L('as many suffixes as possible'),
-  'removes prefix': () => L('removes only a prefix'), 'removes suffix': () => L('removes only a suffix'), 'removes lowest': () => L('removes the modifier with the lowest level'),
+  'removes prefix': () => L('removes only a prefix'), 'removes suffix': () => L('removes only a suffix'), 'removes lowest': o => o.unsure ? L('removes the modifier with the lowest level, but it is not known whether the desecrated one counts') : L('removes the modifier with the lowest level'),
   'takes two': () => L('removes two modifiers'), 'not destroyed': () => L('the item is not destroyed'), 'any unique': () => L('a random unique item of the same class'), 'always changes': () => L('it always changes something'),
   'only implicit': () => L('only the implicit modifiers change'), sanctify: () => L('it sanctifies the item'),
   'removes desecrated': () => L('removes only the desecrated modifier'), 'same type': () => L('the new modifier has the same type as one the item already has'),

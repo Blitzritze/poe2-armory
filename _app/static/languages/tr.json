@@ -75,6 +75,7 @@
     "removes only a prefix": "yalnızca prefix kaldırır",
     "removes only a suffix": "yalnızca suffix kaldırır",
     "removes the modifier with the lowest level": "seviyesi en düşük özelliği kaldırır",
+    "removes the modifier with the lowest level, but it is not known whether the desecrated one counts": "seviyesi en düşük özelliği kaldırır, ama desecrated özelliğin sayılıp sayılmadığı bilinmiyor",
     "Certain": "Kesin",
     "Random, but nothing is lost": "Rastgele ama hiçbir şey kaybolmaz",
     "Runes ({0})": "Rünler ({0})",

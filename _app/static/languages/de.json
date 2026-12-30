@@ -75,6 +75,7 @@
     "removes only a prefix": "entfernt nur ein Präfix",
     "removes only a suffix": "entfernt nur ein Suffix",
     "removes the modifier with the lowest level": "entfernt den Mod mit dem niedrigsten Level",
+    "removes the modifier with the lowest level, but it is not known whether the desecrated one counts": "entfernt den Mod mit dem niedrigsten Level, aber es ist nicht bekannt, ob der Desecration-Mod mitzählt",
     "Certain": "Sicher",
     "Random, but nothing is lost": "Zufällig, aber nichts geht verloren",
     "Runes ({0})": "Runen ({0})",
@@ -2566,7 +2567,8 @@
       "Notables": "Bedeutende Fertigkeiten",
       "You also see what every point brings, and strong notables nearby.": "Du siehst auch, was jeder Punkt bringt, und starke bedeutende Fertigkeiten in der Nähe.",
       "Ailments": "Beeinträchtigungen",
-      "You are wearing {0} charms. Please choose the right number.": "Du trägst {0} Phiolen. Bitte wähle die richtige Anzahl."
+      "You are wearing {0} charms. Please choose the right number.": "Du trägst {0} Phiolen. Bitte wähle die richtige Anzahl.",
+      "removes the modifier with the lowest level, but it is not known whether the desecrated one counts": "entfernt den Mod mit dem niedrigsten Level, aber es ist nicht bekannt, ob der entweihte Mod mitzählt"
     },
     "server": {
       "Augments": "Augmentationen",

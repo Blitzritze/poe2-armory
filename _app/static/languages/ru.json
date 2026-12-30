@@ -75,6 +75,7 @@
     "removes only a prefix": "убирает только префикс",
     "removes only a suffix": "убирает только суффикс",
     "removes the modifier with the lowest level": "убирает мод с самым низким уровнем",
+    "removes the modifier with the lowest level, but it is not known whether the desecrated one counts": "убирает мод с самым низким уровнем, но неизвестно, учитывается ли desecrated-мод",
     "Certain": "Наверняка",
     "Random, but nothing is lost": "Случайно, но ничего не теряется",
     "Runes ({0})": "Руны ({0})",
@@ -2607,7 +2608,8 @@
       "Reads your values, your gear, the skills and the passive tree from an export code of Path of Building 2, without an AI": "Считывает твои показатели, экипировку, умения и дерево пассивок из кода экспорта Path of Building 2, без ИИ",
       "The quickest way and the one with the fewest mistakes: one export code fills in your class and level, the gear with all weapon sets, the character panel, the quest rewards, the skills and the passive tree. No AI is needed, and you see everything before it is taken over.": "Самый быстрый путь с наименьшим числом ошибок: один код экспорта заполняет класс и уровень, экипировку со всеми наборами оружия, окно персонажа, награды за задания, умения и дерево пассивок. ИИ не нужен, и ты видишь всё до того, как оно будет перенесено.",
       "Skill gems": "Камни умений",
-      "No skill gems yet. Turn on Gem mode and copy your first one in the game.": "Камней умений пока нет. Включи режим «Камни» и скопируй в игре первый."
+      "No skill gems yet. Turn on Gem mode and copy your first one in the game.": "Камней умений пока нет. Включи режим «Камни» и скопируй в игре первый.",
+      "removes the modifier with the lowest level, but it is not known whether the desecrated one counts": "убирает мод с самым низким уровнем, но неизвестно, учитывается ли очернённый мод"
     },
     "server": {
       "Life Flask": "Флакон жизни",
