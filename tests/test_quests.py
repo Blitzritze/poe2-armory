@@ -595,5 +595,37 @@ class AllQuests(unittest.TestCase):
         self.assertEqual(campaign.quest_images([{"id": "a", "name": "Blackjaw (Jiquani's Machinarium)", "reward": "+10% to Fire Resistance"}, {"id": "b", "name": "Any", "reward": "2 Passive Skill Points"}]), {"a": "The Flame Core", "b": campaign.BOOK})
 
 
+class Compared(unittest.TestCase):
+    """The rewards of the app against the list of poe2db.tw. The page is made up, with the same structure."""
+
+    def compare(self, quests_: list[dict], *cards: tuple) -> list[str]:
+        cards = (*cards, *(("Filler", "Somewhere", "1% increased Rarity") for _ in range(15)))
+        page = '<div id="QuestChoicePassive" class="tab-pane fade"><div class="row">' + "".join(
+            f'<div class="col"><div><a class="PassiveSkills" href="x">{name}</a></div>' + "".join(f'<div class="implicitMod"><span class="mod-value">{z}</span></div>' for z in lines) + f'<div class="text-secondary">Find it in {place}</div></div>'
+            for name, place, *lines in cards) + '</div><div id="QuestItem" class="tab-pane fade"></div>'
+        with mock.patch.object(server, "_facts_page", lambda name: page), mock.patch.object(server, "_quests_to_check", lambda: quests_):
+            return server.facts_quests()
+
+    def test_quests_with_another_area_or_none(self):
+        """The settings said that the rewards match, but nobody had compared the Goddess of Justice and the Boons."""
+        goddess = {"name": "Goddess of Justice (Abandoned Prison)", "area": "Abandoned Prison", "reward": "30% increased Life Recovery from Flasks or 30% increased Mana Recovery from Flasks"}
+        boon = {"name": "Medved's Boon (Grand Expedition)", "area": None, "reward": "5% increased maximum Life, 5% increased maximum Mana"}
+        cards = lambda life, mana, boon_: [("Goddess of Justice", "Solitary Confinement"), ("Goddess of Justice", "Solitary Confinement", f"{life}% increased Life Recovery from Flasks"),  # noqa: E731
+                                           ("Goddess of Justice", "Solitary Confinement", f"{mana}% increased Mana Recovery from Flasks"), ("Medved's Boon", "Remnants", "5% increased maximum Life", f"{boon_}% increased maximum Mana")]
+        self.assertEqual(self.compare([goddess, boon], *cards(30, 30, 5)), [])
+        self.assertEqual(self.compare([goddess, boon], *cards(30, 25, 8)), [
+            "Goddess of Justice (Abandoned Prison): app “30% increased Mana Recovery from Flasks”, according to the data you get 25% increased Mana Recovery from Flasks there",
+            "Medved's Boon (Grand Expedition): app “5% increased maximum Mana”, according to the data you get 8% increased maximum Mana there"])
+        self.assertEqual(self.compare([{**boon, "reward": "Grants a Passive Skill Point"}, {"name": "Unknown", "area": "Nowhere", "reward": "+5 Spirit"}], *cards(30, 30, 5)), [], "points are not in the list")
+
+    def test_every_choice_is_compared(self):
+        tawhoa = {"name": "Tawhoa's Test (Halls of the Dead)", "area": "Halls of the Dead", "reward": "+5% Lightning or +5 Dexterity"}
+        cards = lambda a, b: [("Tattoo", "the Halls of the Dead", f"+{a}% to Lightning Resistance"), ("Tattoo", "the Halls of the Dead", f"+{b} to Dexterity")]  # noqa: E731
+        self.assertEqual((self.compare([tawhoa], *cards(5, 5)), len(self.compare([tawhoa], *cards(5, 10))), len(self.compare([tawhoa], *cards(6, 10)))), ([], 1, 2))
+        old = [{"name": "Beira of the Rotten Pack (Clearfell)", "area": "Clearfell", "reward": "+10 % Kälte"}, {"name": "Candlemass (Ogham Manor)", "area": "Ogham Manor", "reward": "+20 Leben"}]
+        self.assertEqual(self.compare(old, ("Head", "Clearfell", "+10% to Cold Resistance"), ("Essence", "Ogham Manor", "+20 to maximum Life")), [], "a profile from the time before December 2026")
+        self.assertEqual(len(self.compare(old, ("Head", "Clearfell", "+15% to Cold Resistance"), ("Essence", "Ogham Manor", "+25 to maximum Life"))), 2)
+
+
 if __name__ == "__main__":
     unittest.main()

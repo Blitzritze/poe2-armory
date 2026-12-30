@@ -3201,10 +3201,12 @@ def _without_article(place: str) -> str:
     return re.sub(r"^The ", "", place).strip().lower()
 
 
-# Profiles from the time before December 2026 have the rewards in German
-_QUEST_WORDS = {"Cold|Kälte": "Cold Resistance", "Fire|Feuer": "Fire Resistance", "Lightning|Blitz": "Lightning Resistance", "Chaos": "Chaos Resistance",
-                "Spirit": "Spirit", "Life|Leben": "maximum Life", "Charm": "Charm Slot", "Stun": "Stun Threshold",
-                "Maximum Mana": "maximum Mana", "Mana Recovery": "Mana Recovery", "Armour, Evasion": "Armour, Evasion and Energy Shield"}
+# Profiles from the time before December 2026 have the rewards in German. The first one that fits counts
+_QUEST_WORDS = {"Life Recovery": "Life Recovery from Flasks", "Mana Recovery": "Mana Recovery from Flasks", "all Elemental": "all Elemental Resistances", "Ailment": "Elemental Ailment Threshold", "Armour also": "Armour also applies to Elemental Damage",
+                "Deflection": "Deflection Rating", "Recharge": "Energy Shield Recharge", "Mana Reg": "Mana Regeneration Rate", "Armour, Evasion": "Armour, Evasion and Energy Shield",
+                "Cold|Kälte": "Cold Resistance", "Fire|Feuer": "Fire Resistance", "Lightning|Blitz": "Lightning Resistance", "Chaos": "Chaos Resistance",
+                "Spirit": "Spirit", "Life|Leben": "maximum Life", "Mana": "maximum Mana", "Charm": "Charm Slot", "Stun": "Stun Threshold",
+                "Strength": "Strength", "Dexterity": "Dexterity", "Intelligence": "Intelligence"}
 
 
 def _quests_to_check() -> list[dict]:
@@ -3213,22 +3215,25 @@ def _quests_to_check() -> list[dict]:
 
 
 def facts_quests() -> list[str]:
-    """Rewards with a number (resistances, Spirit, Life …) against the quest list; for passive points the source names no area."""
+    """Rewards with a number (resistances, Spirit, Life …) against the quest list. It has no points of any kind, and the settings say so."""
     t = _facts_page("Quest")
     i = t.find('id="QuestChoicePassive"')
-    entries = [(gamedata.plain(" / ".join(re.findall(r'class="implicitMod">(.*?)</div>', s, re.S))),
-                gamedata.plain(" ".join(re.findall(r'class="text-secondary">(.*?)</div>', s, re.S))).lower())
-               for s in t[i:t.find('class="tab-pane', i + 40)].split('<div class="col">')[1:]]
+    entries = []  # (its name, where it is, every line of the reward)
+    for s in t[i:t.find('class="tab-pane', i + 40)].split('<div class="col">')[1:]:
+        name, place = re.search(r"<a\b[^>]*>([^<]+)</a>", s), gamedata.plain(" ".join(re.findall(r'class="text-secondary">(.*?)</div>', s, re.S)))
+        entries.append((gamedata.plain(name[1]).lower() if name else "", place.lower(), [z for z in (gamedata.plain(x) for x in re.findall(r'class="implicitMod">(.*?)</div>', s, re.S)) if z]))
     if len(entries) < 15:
         raise RuntimeError("The quest list has a different structure now")
     out = []
     for q in _quests_to_check():
-        m = re.search(r"\+?\s*(\d+)\s*%?", q.get("reward") or "")
-        word = next((e for d, e in _QUEST_WORDS.items() if re.search(d, q.get("reward") or "")), None)
-        where = [w for w, place in entries if q.get("area") and _without_article(q["area"]) in place]
-        if m and word and where and not any(word.lower() in w.lower() and re.search(rf"(?<!\d){m.group(1)}(?!\d)", w) for w in where):
-            fitting = [w for w in where if word.lower() in w.lower()] or where
-            out.append(f"{q['name']}: app “{q['reward']}”, according to the data you get {translation.OR.join(dict.fromkeys(w for w in fitting if w))} there")
+        there = [z for _, place, lines in entries if q.get("area") and _without_article(q["area"]) in place for z in lines]
+        # The Goddess of Justice is in another area there, and the Boons of the Grand Expedition have none
+        there = there or [z for name, _, lines in entries if name == re.sub(r"\s*\(.*", "", q["name"]).lower() for z in lines]
+        for part in re.split(r" or | oder |, (?=[+\d]|Gain )", q.get("reward") or "") if there else ():  # what you can choose from, or everything you get
+            m, word = re.search(r"\+?\s*(\d+)\s*%?", part), next((e for d, e in _QUEST_WORDS.items() if re.search(d, part)), None)
+            fitting = [z for z in there if word and word.lower() in z.lower()]
+            if m and word and not any(re.search(rf"(?<!\d){m[1]}(?!\d)", z) for z in fitting):
+                out.append(f"{q['name']}: app “{part}”, according to the data you get {translation.OR.join(dict.fromkeys(fitting or there))} there")
     return out
 
 

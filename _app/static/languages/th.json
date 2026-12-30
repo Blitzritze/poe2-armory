@@ -667,6 +667,7 @@
     "removed": "ถูกเอาออก",
     "Fixed lists of the app": "รายการที่ฝังอยู่ในแอป",
     "matches {0}": "ตรงกับ {0}",
+    "Only rewards with a value are compared, for example +10%. Points and what a quest unlocks are not in that list.": "เทียบเฉพาะรางวัลที่มีค่าตัวเลข เช่น +10% แต้มและสิ่งที่เควสต์ปลดล็อกไม่มีในรายการนั้น",
     "{0} item type{1} loaded for the first time": "โหลดไอเทม {0} ประเภทเป็นครั้งแรก",
     "Not readable, old data stays: {0}": "อ่านไม่ได้ จึงใช้ข้อมูลเดิม: {0}",
     "and {0} more": "และอีก {0} รายการ",

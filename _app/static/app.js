@@ -848,7 +848,8 @@ function showGameData(j) {
   if ((j.conflicts || []).length) parts.push(L('<h4>Conflict with the game</h4>') + j.conflicts.map(a => row(a.item, L`${esc(a.mod)}: in the game ${esc(range(a.game))}, in the data ${esc(range(LS(a.data)))}`)).join(''));
   if ((j.affected || []).length) parts.push(L('<h4>Your items with changed mods</h4>') + j.affected.map(a => row(`${LS(a.place)}: ${a.item}`, `${esc(a.mod)}: ${esc(mods(a.old))} → ${esc(a.new ? mods(a.new) : L('removed'))}`)).join(''));
   if ((j.facts || []).length) parts.push(L('<h4>Fixed lists of the app</h4>') + j.facts.map(f => row(`${f.ok ? '✓' : f.ok === false ? '⚠' : '?'} ${LS(f.topic)}`,
-    f.ok ? L`<span class="quiet">matches ${esc(LS(f.source))}</span>` : f.points.map(p => esc(range(LS(p)))).join('; '))).join(''));
+    (f.ok ? L`<span class="quiet">matches ${esc(LS(f.source))}</span>` : f.points.map(p => esc(range(LS(p)))).join('; ')) +
+    (f.topic === 'Quest rewards' && f.ok !== null ? `<br><span class="quiet">${L('Only rewards with a value are compared, for example +10%. Points and what a quest unlocks are not in that list.')}</span>` : ''))).join(''));
   for (const b of j.reports || []) {
     const header = `${shortTime(b.time)}`;
     const failed = Object.keys(b.errors || {});

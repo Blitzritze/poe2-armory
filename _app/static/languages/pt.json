@@ -668,6 +668,7 @@
     "removed": "removido",
     "Fixed lists of the app": "Listas fixas do app",
     "matches {0}": "bate com {0}",
+    "Only rewards with a value are compared, for example +10%. Points and what a quest unlocks are not in that list.": "Só são comparadas recompensas com um valor, por exemplo +10%. Pontos e o que uma missão desbloqueia não estão nessa lista.",
     "{0} item type{1} loaded for the first time": "{0} tipo{1?s} de item carregado{1?s} pela primeira vez",
     "Not readable, old data stays: {0}": "Não foi possível ler, os dados antigos ficam: {0}",
     "and {0} more": "e mais {0}",

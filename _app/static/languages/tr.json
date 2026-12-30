@@ -668,6 +668,7 @@
     "removed": "kaldırıldı",
     "Fixed lists of the app": "Uygulamadaki hazır listeler",
     "matches {0}": "{0} ile uyuşuyor",
+    "Only rewards with a value are compared, for example +10%. Points and what a quest unlocks are not in that list.": "Yalnızca değeri olan ödüller karşılaştırılır, örneğin +10%. Puanlar ve bir görevin açtığı şeyler o listede yok.",
     "{0} item type{1} loaded for the first time": "{0} eşya türü ilk kez yüklendi",
     "Not readable, old data stays: {0}": "Okunamadı, eski veriler kalıyor: {0}",
     "and {0} more": "ve {0} tane daha",

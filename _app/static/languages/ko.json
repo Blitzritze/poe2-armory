@@ -667,6 +667,7 @@
     "removed": "제거됨",
     "Fixed lists of the app": "앱의 고정 목록",
     "matches {0}": "{0} 데이터와 일치",
+    "Only rewards with a value are compared, for example +10%. Points and what a quest unlocks are not in that list.": "+10%처럼 수치가 있는 보상만 비교합니다. 포인트와 퀘스트로 해금되는 것은 그 목록에 없습니다.",
     "{0} item type{1} loaded for the first time": "아이템 종류 {0}개를 처음 불러왔습니다",
     "Not readable, old data stays: {0}": "읽을 수 없어 이전 데이터를 유지합니다: {0}",
     "and {0} more": "외 {0}개",

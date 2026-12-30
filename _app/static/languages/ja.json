@@ -667,6 +667,7 @@
     "removed": "削除",
     "Fixed lists of the app": "アプリの固定リスト",
     "matches {0}": "{0}と一致",
+    "Only rewards with a value are compared, for example +10%. Points and what a quest unlocks are not in that list.": "比較するのは「+10%」のような数値のある報酬だけです。ポイントやクエストで解放されるものは、そのリストにありません。",
     "{0} item type{1} loaded for the first time": "{0}種類のアイテムを初めて読み込みました",
     "Not readable, old data stays: {0}": "読み込めないため以前のデータを使います：{0}",
     "and {0} more": "ほか{0}件",

@@ -667,6 +667,7 @@
     "removed": "已移除",
     "Fixed lists of the app": "程式內建的清單",
     "matches {0}": "與 {0} 相符",
+    "Only rewards with a value are compared, for example +10%. Points and what a quest unlocks are not in that list.": "只會比對有數值的獎勵，例如 +10%。點數和任務解鎖的內容不在該清單中。",
     "{0} item type{1} loaded for the first time": "首次載入 {0} 種物品類型",
     "Not readable, old data stays: {0}": "無法讀取，沿用舊資料：{0}",
     "and {0} more": "還有 {0} 筆",

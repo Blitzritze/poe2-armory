@@ -668,6 +668,7 @@
     "removed": "убрано",
     "Fixed lists of the app": "Встроенные списки приложения",
     "matches {0}": "совпадает с {0}",
+    "Only rewards with a value are compared, for example +10%. Points and what a quest unlocks are not in that list.": "Сравниваются только награды со значением, например +10%. Очков и того, что открывает задание, в этом списке нет.",
     "{0} item type{1} loaded for the first time": "Впервые загружено типов предметов: {0}",
     "Not readable, old data stays: {0}": "Не удалось прочитать, остаются старые данные: {0}",
     "and {0} more": "и ещё {0}",
