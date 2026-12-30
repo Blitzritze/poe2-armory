@@ -2,7 +2,9 @@
 // AI in the settings: provider, key, model, local AI (Ollama) and suitability test.
 // Keys are only sent to the server. It merely reports whether one is stored.
 
-const AI = { d: null, shown: '', models: {}, asking: {}, wasRunning: false, off: null };
+const AI = { d: null, shown: '', models: {}, asking: {}, wasRunning: false, off: null, typed: {} };
+// What you have typed and not saved yet stays in its field, also if the fields are drawn again or you look at another provider. It is only kept in this page
+const aiTyped = id => `value="${esc(AI.typed[`${AI.shown} ${id}`] || '')}"`;
 const aiProvider = id => AI.d.list.find(x => x.id === id);
 
 // Local AI: a general note and, if known, why it will be especially tight on this PC
@@ -92,7 +94,7 @@ function aiOllama(a) {
     const missing = o.recommended.filter(e => !l.some(m => m.id === e.id));
     if (missing.length) h += L('<div class="quiet" style="margin-top:6px">Download:</div>') + missing.map(e =>
       `<div class="ai-row"><button class="button small" data-ai="pull_ollama" data-model="${esc(e.id)}">${esc(e.id)}</button><span class="quiet">${esc(e.size)}, ${esc(LS(e.info))}</span></div>`).join('');
-    h += L('<div class="ai-row"><input id="ai-ollama-name" placeholder="another model, e.g. gemma4:e4b" spellcheck="false"><button class="button small" data-ai="pull_ollama">Download</button></div>') + `<div class="ai-row">${aiModelsButton()}</div>`;
+    h += L`<div class="ai-row"><input id="ai-ollama-name" ${aiTyped('ai-ollama-name')} placeholder="another model, e.g. gemma4:e4b" spellcheck="false"><button class="button small" data-ai="pull_ollama">Download</button></div>` + `<div class="ai-row">${aiModelsButton()}</div>`;
   }
   return h;
 }
@@ -118,7 +120,7 @@ function renderAi() {
     h += aiOllama(a) + (d.ollama.running ? aiContext() : '');
   } else {
     if (a.id === 'own') h += L`<label class="ai-field">Address<input id="ai-url" value="${esc(a.url)}" spellcheck="false"></label>`;
-    h += L`<label class="ai-field">API key${a.needs_key ? '' : L(' (if needed)')}<input id="ai-key" type="password" autocomplete="off" placeholder="${a.key ? L('saved, enter a new one to replace it') : L('paste here')}"></label>
+    h += L`<label class="ai-field">API key${a.needs_key ? '' : L(' (if needed)')}<input id="ai-key" ${aiTyped('ai-key')} type="password" autocomplete="off" placeholder="${a.key ? L('saved, enter a new one to replace it') : L('paste here')}"></label>
       <div class="ai-row"><button class="button small" data-ai="key">Save</button>${a.key ? L('<button class="button small" data-ai="key_delete">Delete key</button>') : ''}` +
       `${a.page ? L`<a class="small" href="${esc(a.page)}" target="_blank" rel="noopener">Create a key</a>` : ''}</div>` + aiModelField(a);
     if (a.id === 'own') h += aiContext();
@@ -128,7 +130,7 @@ function renderAi() {
   if (window.LANGUAGE.code !== 'en') h += L`<label class="ai-check" title="For models that write your language badly. The questions to the AI are always in English."><input type="checkbox" id="ai-answers" ${d.answers_english ? 'checked' : ''}> The AI answers in English</label>`;
   const needsSetup = a.subscription && (!a.subscription.installed || a.subscription.missing); // install and sign in first, then offer “use”
   h += `<div class="ai-row">${active && !a.missing ? L('<span class="good">Currently in use</span>') : active || needsSetup ? '' : L`<button class="button gold small" data-ai="use">Use ${esc(LS(a.name).split(' (')[0])}</button>`}${a.missing && !(a.subscription && !a.subscription.installed) ? `<span class="warning small">${esc(LS(a.missing))}</span>` : ''}</div>`;
-  $('#ai-fields').innerHTML = h;
+  redraw($('#ai-fields'), h);
   renderAiTest();
   if (!AI.models[a.id] && !(a.subscription ? a.subscription.missing || !a.subscription.installed : a.id === 'ollama' ? !d.ollama.running : a.needs_key && !a.key)) knownAiModels(a);
 }
@@ -171,6 +173,9 @@ function renderAiTest() {
 $('#ai-settings').addEventListener('toggle', e => { if (e.target.open) loadAi(); });
 $('#ai-test').addEventListener('toggle', e => { if (e.target.open) loadAi(); });
 $('#ai-provider').addEventListener('change', e => { AI.shown = e.target.value; aiMessage(''); renderAi(); });
+$('#ai-fields').addEventListener('input', e => {
+  if (['ai-key', 'ai-ollama-name'].includes(e.target.id)) AI.typed[`${AI.shown} ${e.target.id}`] = e.target.value;
+});
 $('#ai-fields').addEventListener('change', async e => {
   const v = e.target.value.trim();
   if (e.target.id === 'ai-model' && v) await aiDo({ action: 'model', model: v }, L`Model saved: ${v}`);
@@ -187,7 +192,10 @@ const aiClick = async e => {
     if (what === 'key') {
       const v = $('#ai-key').value.trim();
       if (!v) return aiMessage(L('Please paste the key first.'), 'warning');
-      if (await aiDo({ action: 'key', key: v }, L('Key saved, encrypted.'))) { if (await loadAiModels()) aiMessage(L('Key saved and accepted. Now choose a model.'), 'good'); }
+      const field = `${AI.shown} ai-key`;
+      delete AI.typed[field];  // the fields are drawn without it as soon as it is saved
+      if (!await aiDo({ action: 'key', key: v }, L('Key saved, encrypted.'))) AI.typed[field] = v;
+      else { if (await loadAiModels()) aiMessage(L('Key saved and accepted. Now choose a model.'), 'good'); }
     } else if (what === 'key_delete') { AI.models[AI.shown] = null; await aiDo({ action: 'key', key: '' }, L('Key deleted.')); }
     else if (what === 'subscription_install') await aiDo({ action: what }, L('The installation runs in the new window. When it is done, click “Check again”.'));
     else if (what === 'subscription_sign_in') { AI.models[AI.shown] = null; await aiDo({ action: what }, L('Sign in in the new window, then click “Check again”.')); }

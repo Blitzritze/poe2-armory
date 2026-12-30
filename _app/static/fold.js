@@ -26,14 +26,16 @@ function redraw(box, html) {
   if (drawn.get(box) === plain && box.firstChild) return;
   if (held.by && box.contains(held.by)) { held.waiting.set(box, html); return; }
   const open = new Map([...box.querySelectorAll('details[data-open]')].map(d => [d.dataset.open, d.open])), active = document.activeElement;
-  const top = x => x.getBoundingClientRect().top, focus = active && active !== box && box.contains(active) ? placeIn(box, active) : null;
+  const top = x => x.getBoundingClientRect().top, focus = active && active !== box && box.contains(active) ? placeIn(box, active) : null, caret = [active?.selectionStart, active?.selectionEnd];
   const seen = focus ? active : [...box.querySelectorAll('[data-open]')].find(x => top(x) >= 0), anchor = seen && (focus || placeIn(box, seen)), before = seen && top(seen);
   const answers = [...box.querySelectorAll('.ai-answer[id]')].filter(x => x.firstChild).map(x => [x.id, x.innerHTML]);  // they are written into the list later
   drawn.set(box, plain);
   box.innerHTML = html;
   for (const [id, text] of answers) { const x = document.getElementById(id); if (x) x.innerHTML = text; }
   for (const d of box.querySelectorAll('details[data-open]')) if (open.has(d.dataset.open)) d.open = open.get(d.dataset.open);
-  if (focus) atPlace(box, focus)?.focus({ preventScroll: true });
+  const same = focus && atPlace(box, focus);
+  same?.focus({ preventScroll: true });
+  if (same && caret[0] != null && same.type === active.type) same.setSelectionRange(...caret);  // somebody is typing
   const now = anchor && atPlace(box, anchor);
   if (now && Math.abs(top(now) - before) >= 1) scrolling(box).scrollTop += top(now) - before;  // the list above it has become longer or shorter
   oneStop(box);

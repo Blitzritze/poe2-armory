@@ -390,7 +390,7 @@ class Styles(unittest.TestCase):
         self.assertEqual(hidden, "[data-ai]:not(#ai-choice *)")
         choice = page[page.index('<div id="ai-choice">'):page.index('id="ai-test"')]
         self.assertIn('<div id="ai-fields">', choice, "the setup borrows this box as well")
-        self.assertRegex(buttons, r"(?s)subscription_install.*\$\('#ai-fields'\)\.innerHTML = h;", "the buttons are in there")
+        self.assertRegex(buttons, r"(?s)subscription_install.*redraw\(\$\('#ai-fields'\), h\);", "the buttons are in there")
 
     def test_the_header_of_the_modern_design_fits_into_a_narrow_window(self):
         """What does not fit goes into a second line in the classic design. In the modern one it stuck out below 510 (Chinese) to 590 pixels (French), and every tab could be moved sideways.
@@ -603,6 +603,14 @@ class Calculating(Page):
             step(() => { later.forEach(f => f()); });
             return [seen, html];""", 0)[0]
         self.assertEqual(r, [[1, 1, 1, 2, 2, 2, 3], "4"], "the end of the click comes first, then the newest answer")
+
+    def test_drawn_again_while_somebody_is_typing(self):
+        """The next letter came before the first one."""
+        shown = self.run_page("fold.js", ["drawn", "redraw", "placeIn", "atPlace", "placeOf", "oneStop"], """
+            const at = { getBoundingClientRect: () => ({ top: 0 }) }, out = [], field = { ...at, id: 'key', type: given.type, selectionStart: given.caret, selectionEnd: given.caret, dataset: {}, closest: () => null };
+            const same = { ...at, type: given.type, focus: () => out.push('focus'), setSelectionRange: (...x) => out.push(x) }, document = { activeElement: field, getElementById: () => same };
+            redraw({ contains: x => x === field, querySelectorAll: () => [field] }, 'new'); return out;""", {"type": "password", "caret": 3}, {"type": "checkbox", "caret": None})
+        self.assertEqual(shown, [["focus", [3, 3]], ["focus"]])
 
     # A box with places at [x, y, width]: every one is 10 high
     PLACES = """
@@ -2003,6 +2011,24 @@ class Advisor(Page):
             const click = eval(code.match(/const aiClick = (async e => \{[^]*?\n\});/)[1]), press = () => { const what = fields.match(/data-ai="(\w+)"/)?.[1]; return click({ target: { closest: () => ({ dataset: { ai: what } }) } }).then(() => what); };
             return loadAi().then(async () => { said.length = 0; const first = await press(); gone = true; await press(); gone = false; installed = true; await press(); return [first, said, fields.match(/data-ai="(\w+)"/)[1]]; });""", 1)
         self.assertEqual(done, [["ollama_check", ["One moment", "", "One moment", "The app is gone.", "One moment", ""], "start_ollama"]])
+
+    def test_a_key_that_is_not_saved_yet(self):
+        """It was gone as soon as you chose a model or another provider, because the fields were drawn again. The same for the name of a model to download."""
+        done = self.run_page("ai.js", ["aiTyped", "renderAi", "aiModelField", "aiModelsButton", "aiOllama", "aiDo"], self.LISTENER + r"""
+            const boxes = {}, $ = n => boxes[n] ??= {}, L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), LS = x => x, esc = x => String(x).replace(/"/g, '&quot;'), aiContext = () => '', aiImages = () => '', renderAiTest = () => {}, knownAiModels = () => {}, poll = () => {};
+            const window = { LANGUAGE: { code: 'en' } }, redraw = (box, html) => { box.innerHTML = html; }, sent = [], said = [], aiMessage = t => said.push(t), loadAiModels = async () => false; let full = false;
+            const provider = (id, kind = 'openai') => ({ id, kind, name: id, model: '', url: '', page: '', missing: 'x' }), AI = { shown: 'own', models: {}, typed: {}, d: { provider: 'claude', context_steps: [], ollama: { running: true, installed: true, recommended: [] }, list: [provider('own'), provider('groq'), provider('ollama', 'ollama')] } };
+            const aiProvider = id => AI.d.list.find(x => x.id === id), loadAi = async x => { try { await x; renderAi(); return true; } catch { return false; } };
+            const api = async (_, d) => { if (full) throw new Error('No space left'); sent.push(d.action + ' ' + (d.key ?? d.model ?? '')); };
+            const field = id => { const m = boxes['#ai-fields'].innerHTML.match(new RegExp(`id="${id}" value="(.*?)"`)); boxes['#' + id] = { value: m?.[1] }; return m?.[1]; };
+            const type = (id, value) => listener('#ai-fields', 'input')({ target: { id, value } }), show = id => { AI.shown = id; renderAi(); };
+            const click = eval(code.match(/const aiClick = (async e => \{[^]*?\n\});/)[1]), press = what => { field('ai-key'); return click({ target: { closest: () => ({ dataset: { ai: what } }) } }); };
+            return (async () => {
+                show('own'); type('ai-key', 'se"cret'); type('ai-context', '1'); await listener('#ai-fields', 'change')({ target: { id: 'ai-model', value: 'small' } }); const out = [field('ai-key')];
+                show('groq'); out.push(field('ai-key')); show('ollama'); type('ai-ollama-name', 'gemma'); renderAi(); out.push(field('ai-ollama-name')); show('own'); out.push(field('ai-key'), sent.join());
+                type('ai-key', 'secret'); renderAi(); full = true; await press('key'); renderAi(); out.push(field('ai-key')); full = false; await press('key'); return [...out, field('ai-key'), sent.at(-1), JSON.stringify(AI.typed)];
+            })();""", 1)
+        self.assertEqual(done, [["se&quot;cret", "", "gemma", "se&quot;cret", "model small", "secret", "", "key secret", '{"ollama ai-ollama-name":"gemma"}']])
 
     def test_an_answer_that_comes_late(self):
         """The settings were opened, which asks all programs, and another model was chosen at once. The older answer came last: the model before was shown again, with its result."""
