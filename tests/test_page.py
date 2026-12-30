@@ -1875,6 +1875,20 @@ class OneItem(Page):
                                  "Arquivar 1 item?", "Arquivar 3 itens?", "1個のアイテムをアーカイブに移しますか？"])
 
 
+class Dates(Page):
+    def test_another_year_and_no_time(self):
+        """“5 Dec 10:00” could be any year, and a date alone had a space behind it as if something was missing."""
+        shown = self.run_page("language.js", [], f"""
+            const Language = require({json.dumps(str(STATIC / "language.js"))}), fs = require('fs'), file = l => JSON.parse(fs.readFileSync({json.dumps(str(STATIC / "languages"))} + '/' + l + '.json', 'utf8'));
+            Language.activate(given, given === 'en' ? null : file(given), file('de'));
+            const now = new Date().getFullYear(), old = now - 2;
+            return [`${{now}}-12-05 10:00:31`, `${{old}}-12-05 10:00:31`, `${{now}}-12-05`, `${{old}}-12-05`, '', null, 'before'].map(Language.shortTime)
+              .concat(['05.12. 10:00', `05.12.${{now}} 10:00`, `05.12.${{old}} 10:00`].map(x => Language.LS('pasted image from ' + x))).map(x => x.replace(old, 'OLD').replace(old + 543, 'OLD'));""", "en", "de", "ja")
+        self.assertEqual(shown, [["5 Dec 10:00", "5 Dec OLD 10:00", "5 Dec", "5 Dec OLD", "", "", "before", "pasted image from 5 Dec 10:00", "pasted image from 5 Dec 10:00", "pasted image from 5 Dec OLD 10:00"],
+                                 ["05.12. 10:00", "05.12.OLD 10:00", "05.12.", "05.12.OLD", "", "", "before", "eingefügtes Bild vom 05.12. 10:00", "eingefügtes Bild vom 05.12. 10:00", "eingefügtes Bild vom 05.12.OLD 10:00"],
+                                 ["12月5日 10:00", "OLD年12月5日 10:00", "12月5日", "OLD年12月5日", "", "", "before", *[f"{d}12月5日 10:00に貼り付けた画像" for d in ("", "", "OLD年")]]])
+
+
 class Acts(Page):
     def test_the_number_stands_where_the_language_wants_it(self):
         """In Chinese it was “章節 3” for the targets of the guide, the quests and the setup. The game writes 第 3 章."""

@@ -84,7 +84,7 @@ function renderGuide() {
     buildNote(gv.description) + (gv.hints || []).map(h => `<div class="small build-text"><b>${esc(G(h.skill))}</b> ${esc(h.text)}</div>`).join('') + (gv.notes ? L`<div class="quiet small">AI note on the image: ${esc(gv.notes)}</div>` : '');
   $('#skills-guide').innerHTML = mode + `<div class="skills-answer${n ? '' : ' good'}">${n ? (n === 1 ? L('1 difference from the guide') : L`${n} differences from the guide`) : L('✓ Everything matches the guide')}</div>` +
     L`<div class="quiet small">Guide gems for <b>${guideAct(gv)}</b>${/^\d$/.test(gv.act) && String(gv.act) !== String(S?.calculated?.act) ? (S.calculated.act > 6 ? L(' <span class="quiet">(none for the endgame yet)</span>') : L` <span class="quiet">(none for Act ${S.calculated.act} yet)</span>`) : ''}` +
-    ` · ${esc(LS(gv.source || ''))}${/\d\d\.\d\d\./.test(gv.source) ? '' : ', ' + shortTime(gv.status || '')}</div><div class="quiet small">${capacity}</div>` +
+    ` · ${esc(LS(gv.source || ''))}${!gv.status || /\d\d\.\d\d\./.test(gv.source) ? '' : ', ' + shortTime(gv.status)}</div><div class="quiet small">${capacity}</div>` +
     (gv.missing_skills.length ? L`<div class="small">In the guide but not recorded: ${gv.missing_skills.map(s => `<span class="sk-guide missing">${esc(G(s))}</span>`).join(' ')}</div>` : '') +
     (more ? `<details class="more" ${stayOpen('skills-notes')}><summary>${L('Notes of the guide')}</summary>${more}</details>` : '');
 }

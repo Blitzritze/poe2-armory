@@ -102,11 +102,17 @@ const Language = (() => {
   // The code as the browser needs it for lang="…". It decides which shapes of the letters are used: “zh” alone stands for simplified Chinese
   const tag = code => ({ zh: 'zh-Hant', pt: 'pt-BR' })[code] || code;
 
+  // “17 Dec”, with its year if that is known and not this one
+  function day(month, date, year) {
+    const other = year && +year !== new Date().getFullYear();
+    return new Date(year || 2000, month - 1, date).toLocaleDateString(language.locale, other ? { ...dates, year: 'numeric' } : dates);
+  }
+
   // Text from the server → translation, null if it is unknown. translation.py has the same rules for files and the log
   function translate(x) {
     if (!x.trim()) return x;
     if (fromServer.has(x)) return fromServer.get(x);
-    const inner = y => translate(y) ?? y.replace(/\b(\d\d)\.(\d\d)\. (?=\d\d:\d\d)/g, (_, t, m) => `${new Date(2000, m - 1, t).toLocaleDateString(language.locale, dates)} `); // “17.12. 18:38”
+    const inner = y => translate(y) ?? y.replace(/\b(\d\d)\.(\d\d)\.(\d{4})? (?=\d\d:\d\d)/g, (_, d, m, year) => `${day(m, d, year)} `); // “17.12.2026 18:38”, without the year until December 2026
     const byPattern = list => {
       for (const p of list) {
         const m = x.match(p.rx);
@@ -170,9 +176,8 @@ const Language = (() => {
 
   // “2026-12-18 11:20:05” → “18 Dec 11:20”, in other languages their usual notation
   function shortTime(z) {
-    z = String(z ?? '');
-    const d = new Date(+z.slice(0, 4), +z.slice(5, 7) - 1, +z.slice(8, 10));
-    return `${isNaN(d) ? z.slice(0, 10) : d.toLocaleDateString(language.locale, dates)} ${z.slice(11, 16)}`;
+    const [, year, month, date, time] = String(z ?? '').match(/^(\d{4})-(\d\d)-(\d\d)(?:[ T](\d\d:\d\d))?/) || [];
+    return year ? day(month, date, year) + (time ? ` ${time}` : '') : String(z ?? '');
   }
 
   // Translates the fixed texts of the page. Has to run before other scripts remember elements.

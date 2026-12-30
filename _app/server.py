@@ -4166,13 +4166,13 @@ def take_picture(d: dict, target: Path) -> str:
             raise RuntimeError("The image is too large.")
         target.write_bytes(raw)
         name = Path(str(d.get("name") or "")).name[:80]
-        return f"File {name}" if name else f"pasted image from {datetime.now():%d.%m. %H:%M}"
+        return f"File {name}" if name else f"pasted image from {datetime.now():%d.%m.%Y %H:%M}"
     p = find_screenshot(d.get("screenshot"))
     if not p:
         raise RuntimeError("No screenshot found. Press Win+Shift+S in the game or choose a file.")
     shutil.copy2(p, target)
     name = p.name.removeprefix("Screenshot ")  # this is what Windows calls them
-    return f"Screenshot {name} from {datetime.fromtimestamp(p.stat().st_mtime):%d.%m. %H:%M}"
+    return f"Screenshot {name} from {datetime.fromtimestamp(p.stat().st_mtime):%d.%m.%Y %H:%M}"
 
 
 def ai_screenshot(picture: dict) -> dict:
@@ -8009,7 +8009,7 @@ def setup_status() -> dict:
         {"id": "quests", "title": "Quest rewards", "required": False, "done": bool(ok.get("quests") or lv <= 2 or quests_n),
          "info": f"{quests_n} done", "why": "Resistance, life and spirit rewards are part of the calculation."},
         {"id": "character_panel", "title": "Character panel", "required": False, "done": bool(a),
-         "info": f"Synced {a['time'][8:10]}.{a['time'][5:7]}. {a['time'][11:16]} at level {a.get('level')}" if a else "",
+         "info": f"Synced {a['time'][8:10]}.{a['time'][5:7]}.{a['time'][:4]} {a['time'][11:16]} at level {a.get('level')}" if a else "",
          "why": "The app calculates your base attributes and resistances from the values in the game. Only then are requirements and resistances correct."},
         {"id": "tree", "title": "Passive Tree", "required": False, "done": bool(current_n or ok.get("tree")),
          "info": f"Current 1 point, target {target_n}" if current_n == 1 else f"Current {current_n} points, target {target_n}", "why": "The app shows what is missing according to your guide and which point comes next." if no_ai else

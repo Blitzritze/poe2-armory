@@ -345,7 +345,7 @@ input[type=checkbox] { accent-color: #b8914e; }
 .archive-list button:hover { border-color: #4a3a25; } .archive-list button.active { color: var(--gold); border-color: #6b5436; background: #1d1711; }
 .archive-content { max-height: 78vh; overflow: auto; overflow-anchor: none; }
 .archive-content pre { white-space: pre-wrap; font: 12.5px/1.4 Consolas, monospace; color: var(--text); margin: 0; }
-.history-row { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 12px; overflow-wrap: anywhere; padding: 4px 0; border-bottom: 1px solid #241d15; }
+.history-row { display: grid; grid-template-columns: minmax(130px, max-content) minmax(0, 1fr); gap: 12px; overflow-wrap: anywhere; padding: 4px 0; border-bottom: 1px solid #241d15; }
 .history-row .when { color: var(--quiet); font-variant-numeric: tabular-nums; }
 @container (max-width: 520px) { .question-box { grid-template-columns: minmax(0, 1fr); } .question-buttons { width: auto; } }
 @container (max-width: 340px) { .history-row { grid-template-columns: minmax(0, 1fr); gap: 0; } }

@@ -76,7 +76,7 @@ class Setup(unittest.TestCase):
 
     def test_the_date_of_the_last_sync(self):
         """The page writes a date the way the language does, but only together with the time."""
-        self.assertRegex(self.step("character_panel")["info"], r"^Synced \d\d\.\d\d\. \d\d:\d\d at level \d+$")
+        self.assertRegex(self.step("character_panel")["info"], r"^Synced \d\d\.\d\d\.\d{4} \d\d:\d\d at level \d+$")
 
     def test_an_empty_resistance_of_the_character_panel(self):
         """The page sends null for a field without a number. It counted as 0, and the app warned of 0% Lightning Resistance. It means that you do not know it:
