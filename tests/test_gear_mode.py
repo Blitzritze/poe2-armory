@@ -68,6 +68,38 @@ class GearMode(unittest.TestCase):
         f = server.archive_file()
         return f.read_text(encoding="utf-8") if f.exists() else ""
 
+    def third_ring(self, there: bool) -> None:
+        """Allocates the notable “Unfurled Finger” (+1 Ring Slot), or takes it back."""
+        t = server.tree.read(server.C.tree)
+        t["current"]["nodes"] = {k: n for k, n in t["current"]["nodes"].items() if k != "34785"} | ({"34785": "main"} if there else {})
+        server.write_json(server.C.tree, t)
+        server._ALLOCATED.clear()  # both can be saved within the same moment here
+
+    def test_the_third_ring(self):
+        """The app had no place for it, although one notable gives a third ring slot."""
+        life = lambda: poeitem.total(server.read_gear()[0]).get("life")  # noqa: E731
+        self.assertEqual(poeitem.ring_slots(), ["ring1", "ring2"])
+        self.third_ring(True)
+        new = item("New Three")
+        self.assertEqual([v["slot"] for v in poeitem.compare(poeitem.parse(new), server.read_gear()[0], server.read_char())["variants"]], ["ring1", "ring2", "ring3"])
+        self.assertEqual((server.state()["equip"].get("ring3"), life()), (None, 40))
+        self.assertEqual(self.copy(new), "Gear: Ring 3")
+        self.assertEqual((self.worn()["ring3"], life(), "ring3" in server.pob_gear()), ("New Three", 60, True))
+        self.assertIn("## Ring 3\nItem Class: Rings", server.context(server.state(), ("gear",)))
+        self.third_ring(False)
+        self.assertEqual((self.worn().get("ring3"), life(), "ring3" in server.pob_gear()), (None, 40, False), "without the notable it does not count")
+        self.assertNotIn("Ring 3", server.context(server.state(), ("gear",)))
+        self.assertIn("passive that gives it", server.no_place(poeitem.parse(new), "ring3"))
+        self.third_ring(True)
+        self.assertEqual((self.worn()["ring3"], server.no_place(poeitem.parse(new), "ring3")), ("New Three", ""), "nothing is lost")
+
+    def test_a_ring_that_was_in_the_third_slot(self):
+        self.third_ring(True)
+        self.copy(item("New Three"))
+        self.third_ring(False)
+        server.gear_mode(True)
+        self.assertIn("Ring 1", self.copy(item("New Three")), "it goes to another finger, and is not “already recorded”")
+
     def test_replaces_and_keeps_the_old_one(self):
         server.set_slot("gloves", item("Old Grip", "Gloves", "Mitts"))
         self.assertEqual(self.copy(item("New Grip", "Gloves", "Mitts")), "Gear: Gloves (instead of Old Grip)")

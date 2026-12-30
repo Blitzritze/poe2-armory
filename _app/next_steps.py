@@ -45,7 +45,7 @@ def resistances(f: dict) -> list[dict]:
 
 def gear(f: dict) -> list[dict]:
     out = []
-    for slot in NEEDED:
+    for slot in (*NEEDED, *f.get("more_rings", ())):
         if slot not in f["gear"] and f["gear"]:
             out.append(step(f"empty-{slot}", 88, f"{f['label'][slot]}: nothing recorded", "Is the slot empty, or does the app not know the item yet? Copy it with Ctrl+Alt+C.", "character"))
     for slot, it in f["gear"].items():

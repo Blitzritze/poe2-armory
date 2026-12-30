@@ -351,7 +351,7 @@ def outer_frame(f: Surface) -> None:
 def draw_inventory() -> None:
     f = reason(875, 786, 23)
     banner(f, 118)
-    slots = [dict(zip("xywh", v)) for v in json.loads((APP / "static/layout/inventory.json").read_text(encoding="utf-8"))["slots"].values()]
+    slots = [dict(zip("xywh", v)) for k, v in json.loads((APP / "static/layout/inventory.json").read_text(encoding="utf-8"))["slots"].items() if k != "ring3"]  # hardly anybody has the third ring
     field = f.rectangle(26, 130, 849, 772, 6) + f.noise(34, 4) * 2.4
     f.deepen(field, -5, 2.4)
     f.colour *= np.where(field < 0, 1.12, .8)[..., None]

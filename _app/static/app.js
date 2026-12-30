@@ -387,6 +387,7 @@ function renderInventory() {
     `<div class="weapon-sets" role="group" aria-label="${esc(L('Weapon set'))}">${Array.from({ length: S.weapon_sets.possible }, (_, i) => i + 1).map(n => `<button type="button" data-set="${n}" ` +
       `class="${n === weaponSet ? 'active' : ''}${S.weapon_sets.used.includes(n) ? '' : ' unused'}" title="${esc(L`Weapon set ${n}`)}">${'I'.repeat(n)}</button>`).join('')}</div>`;
   for (const [place, [x, y, w, hh]] of Object.entries(INVENTORY.slots)) {
+    if (place === 'ring3' && S.ring_slots < 3) continue;  // only one notable gives it
     const slot = inSet(place);
     const locked = slot.startsWith('charm') && +slot.slice(5) > S.charm_slots.count, it = S.equip[slot], pos = `left:${x}%;top:${y}%;width:${w}%;height:${hh}%`;
     const named = (role, name) => `data-place="${place}" tabindex="-1" role="${role}" aria-label="${esc(`${LS(S.slot_label?.[slot] || slot)}: ${name}`)}"`;

@@ -19,7 +19,7 @@ CHARMS = [f"Charm {n}" for n in range(1, 7)]
 SLOTS = {"Weapon1": ["Weapon"], "Offhand1": ["Offhand"], "Weapon2": ["Weapon (set 2)"], "Offhand2": ["Offhand (set 2)"],
          "Weapon3": ["Weapon (set 3)"], "Offhand3": ["Offhand (set 3)"], "Helm1": ["Helmet"],
          "BodyArmour1": ["Body Armour"], "Gloves1": ["Gloves"], "Boots1": ["Boots"], "Amulet1": ["Amulet"], "Belt1": ["Belt"], "Ring1": ["Ring 1"],
-         "Ring2": ["Ring 2"], "Flask1": ["Life Flask", "Mana Flask", *CHARMS], "Flask2": ["Mana Flask"], "Charm1": CHARMS,
+         "Ring2": ["Ring 2"], "Ring3": ["Ring 3"], "Flask1": ["Life Flask", "Mana Flask", *CHARMS], "Flask2": ["Mana Flask"], "Charm1": CHARMS,
          "Trinket1": ["Charm 1", "Charm 2", *CHARMS]}
 CAMPAIGN = ["1", "2", "3", "4", "5", "6"]
 # Attribute nodes: the format has no field for the attribute, the guides write it into the text in their own language, with the words of the game. Thai has the English ones. In Asian
@@ -280,6 +280,7 @@ def gear(d: dict, bases: set[str] = frozenset()) -> list[dict]:
 
 def current(slots: list[dict], level: int) -> list[dict]:
     """What applies to each slot at this level. If nothing does yet, what comes next."""
+    slots = [{**s, "slot": SLOTS[s["slot"]][0]} if s.get("slot") in SLOTS else s for s in slots]  # until 1.16.0 the third weapon set was stored as “Weapon3”
     there = {s["slot"] for s in slots if applies(s.get("levels"), level)}
     coming = {}
     for s in slots:

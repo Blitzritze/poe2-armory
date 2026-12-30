@@ -81,7 +81,7 @@ LOADING = loading.Loading()
 
 SLOT_HEADERS = {
     "weapon": "weapon", "offhand": "offhand", "helmet": "helmet", "body": "body", "amulet": "amulet",
-    "ring1": "ring1", "ring2": "ring2", "gloves": "gloves", "boots": "boots", "belt": "belt",
+    "ring1": "ring1", "ring2": "ring2", "ring3": "ring3", "gloves": "gloves", "boots": "boots", "belt": "belt",
     "life flask": "flask1", "mana flask": "flask2", "charm1": "charm1", "charm2": "charm2",
     "charm3": "charm3", "charm4": "charm4", "charm5": "charm5", "charm6": "charm6", "gold": "gold",
     **{s: s for s in poeitem.SET_SLOTS},
@@ -650,7 +650,7 @@ def step_facts() -> dict:
             rune = next((r["name"] for r in gamedata.fitting_runes(it, stash) if low and f"{next_steps.ELEMENT[low]} Resistance" in r["text"]), None) if fits else None
             regal = next((n for n in ("Regal Orb", "Greater Regal Orb", "Perfect Regal Orb") if (stash.get(n) or {}).get("amount")), None)
             gear[slot] = {"level": it["requirements"].get("level"), "empty": empty, "unique": it["rarity"] == "Unique",
-                          "fits": shown(rune or fits[0]) if fits else "", "craft": shown(regal) if regal and it["rarity"] == "Magic" and slot in next_steps.NEEDED and "Corrupted" not in it["flags"] else ""}
+                          "fits": shown(rune or fits[0]) if fits else "", "craft": shown(regal) if regal and it["rarity"] == "Magic" and slot in (*next_steps.NEEDED, "ring3") and "Corrupted" not in it["flags"] else ""}
     for e in next_steps.ELEMENT:
         if min(now[e], then[e]) >= next_steps.RESI_GOAL:
             continue
@@ -676,7 +676,7 @@ def step_facts() -> dict:
     return {"level": level, "act": act, "resi": now, "resi_next": then, "resi_help": help_, "gear": gear, "label": poeitem.SLOT_LABEL,
             "attribute": {a: d.words[a.upper()][-1] if d else name for a, name in next_steps.ATTRIBUTE.items()},
             "requirements": [{**x, "label": shown(x["name"]) if x["slot"] == "gem" else poeitem.SLOT_LABEL[x["slot"]]} for x in needs],
-            "charm_slots": charms["count"], "charms": charms["worn"], "kept": kept_better(z) or [], "free_points": free if 0 < free <= 6 else 0, "next_point": point["shown"][0] if point else "",
+            "charm_slots": charms["count"], "charms": charms["worn"], "more_rings": poeitem.ring_slots()[2:], "kept": kept_better(z) or [], "free_points": free if 0 < free <= 6 else 0, "next_point": point["shown"][0] if point else "",
             "quests": [quest(quest_in_game(q)) for q in open_quests], "guide_gems": [shown(g) for g in missing]}
 
 
@@ -1936,7 +1936,19 @@ def read_gear(file: Path | None = None) -> tuple[dict, dict]:
     for slot in poeitem.SET_SLOTS:  # the weapon of the first set is used in this one as well
         if raw.get(slot) == poeitem.SAME:
             equip[slot] = equip.get(slot.rstrip("23"))
+    for slot in closed_slots(raw):
+        equip[slot] = None
     return equip, raw
+
+
+def gives_ring_slot(nodes) -> bool:
+    K = tree.compact()["nodes"] if nodes else {}
+    return any("+1 Ring Slot" in z.split("\n") for k in nodes for z in K[k].get("s") or ())
+
+
+def closed_slots(raw: dict) -> list[str]:
+    """The ring of the third slot, if the notable for this slot is not allocated any more. It stays in the file and counts again as soon as you take the notable back."""
+    return ["ring3"] if raw.get("ring3") and "ring3" not in poeitem.ring_slots() else []
 
 
 def gear_at(time: str) -> dict:
@@ -1982,6 +1994,8 @@ def set_slots(texts: dict[str, str]) -> dict[str, str | None]:
 
 def no_place(item: dict | None, slot: str) -> str:
     """Why the game does not let you wear the item there. The page does not offer it, but it can be older than your new weapon."""
+    if slot == "ring3" and slot not in poeitem.ring_slots():
+        return "You only have this ring slot while the passive that gives it is allocated."
     n, hand = next(((n, h) for n, pair in poeitem.WEAPON_SETS.items() for h, s in zip(("weapon", "offhand"), pair) if s == slot), (0, ""))
     return poeitem.no_place(item, read_gear()[0], n, hand) if item and n else ""
 
@@ -2735,7 +2749,7 @@ def _wear_copied(item: dict, text: str, slot: str) -> str:
     add_to_history(f"{item['name']} recorded as {label}." if not old else f"{item['name']} recorded as {label}, {old} taken off.")
     STATUS.setdefault("_gear_done", []).append(slot)
     # With two rings or several charms the app cannot know which one is gone. So it says what it has done, and it can be the other one
-    similar = [s for s in (weapon_slots(item, equip) if slot.startswith(("weapon", "offhand")) else [s for s in ("ring1", "ring2", *poeitem.CHARM_SLOTS) if s[:4] == slot[:4] and equip.get(s)]) if s != slot] if old else []
+    similar = [s for s in (weapon_slots(item, equip) if slot.startswith(("weapon", "offhand")) else [s for s in (*poeitem.ring_slots(), *poeitem.CHARM_SLOTS) if s[:4] == slot[:4] and equip.get(s)]) if s != slot] if old else []
     STATUS["gear_last"] = {"slot": slot, "label": label, "name": item["name"], "old": old, "others": [{"slot": s, "label": poeitem.SLOT_LABEL[s], "name": (equip.get(s) or {}).get("name")} for s in similar]}
     STATUS["_gear_before"] = {"before": {s: t for s, t in before.items() if (after.get(s) or "") != t}, "after": {s: after.get(s) or "" for s, t in before.items() if (after.get(s) or "") != t},
                               "archive": [archive_file().name, headers], "text": copied, "kept": kept}
@@ -3613,7 +3627,7 @@ def context(z: dict, only: tuple[str, ...] = CONTEXT_PARTS, share: float = .85, 
         "character": lambda: "# Character (calculated by the app)\n" + char_text(z),
         "gear": lambda: "# Equipped gear\n" + SETS_FOR_AI * (len(poeitem.sets_in_use(z["equip"])) > 1 or bool(z["char"].get("_guide_sets"))) + "\n\n".join(
             f"## {poeitem.SLOT_LABEL.get(s, s)}\n{t}" + (lambda x: f"\n{x}" if x else "")(gamedata.tiers_text(z["equip"].get(s)))
-            for s, t in raw.items() if t and s != "gold"),
+            for s, t in raw.items() if t and s not in ("gold", *closed_slots(raw))),
         "deaths": lambda: "# Deaths (from the game log; the log does not say what killed the player)\n" + deaths_text(),
         "guide_gear": lambda: "# Gear according to the guide\n" + guide_gear_text(z["calculated"]["act"]),
         "maps": lambda: "# Maps (tracker from the game log)\n" + maps_text(),
@@ -4705,8 +4719,10 @@ def read_pob_code(d: dict) -> dict:
                 passives = nodes and {"nodes": nodes, "attributes": attributes, "open": sum(K[k]["t"] == "attribute" and k not in attributes for k in nodes)}
             except (OSError, ValueError, KeyError) as e:
                 infos.append(f"The data of the passive tree could not be loaded: {e}")
+    if "ring3" in gear and "ring3" not in poeitem.ring_slots() and not gives_ring_slot((passives or {}).get("nodes") or ()):
+        left.append(f"{gear.pop('ring3')['name']} (Ring 3)")
     if left:
-        infos.append(f"The app has no place for: {', '.join(left)}")
+        infos.append(f"Not taken over, the app has no place for: {', '.join(left)}")
     if n := pob_code.jewels(code, tree_):
         infos.append(f"The app does not record jewels. Left out: {n}")
     if gear and not gamedata.data().get("pages"):
@@ -4895,6 +4911,8 @@ def _import_pob_code(r: dict, parts: dict) -> dict[str, int]:
             write_json(C.character, {**char, **change})
         return len(change)
     wanted = [s for s in parts.get("slots") or [] if (r["gear"].get(s) or {}).get("text")]
+    if "ring3" in wanted and "ring3" not in poeitem.ring_slots() and not parts.get("passives"):
+        raise RuntimeError("Ring 3 only has a slot together with the passives of the code. Take them over as well, or leave out this ring.")
     equip, raw = read_gear()
     new = {}
     for slot in wanted:
@@ -5089,7 +5107,8 @@ def pob_asked() -> pob_calc.Asked | None:
 
 
 def pob_gear() -> dict[str, str]:
-    return {k: v for k, v in read_gear()[1].items() if v and k != "gold"}
+    raw = read_gear()[1]
+    return {k: v for k, v in raw.items() if v and k not in ("gold", *closed_slots(raw))}
 
 
 def at_sync(c: dict, gear: dict) -> dict:
@@ -7085,7 +7104,7 @@ class Handler(BaseHTTPRequestHandler):
                     "values": {s: poeitem.values(it) for s, it in z["equip"].items() if it},
                     "weapon_sets": {"possible": poeitem.sets_possible(z["equip"]), "used": poeitem.sets_in_use(z["equip"]),
                                     "same": [s for s, t in read_gear()[1].items() if t == poeitem.SAME]},
-                    "slot_label": poeitem.SLOT_LABEL, "charm_slots": poeitem.charm_count(z["equip"], z["char"]), "status": shown_status(), "drops_hash": drops_hash(),
+                    "slot_label": poeitem.SLOT_LABEL, "charm_slots": poeitem.charm_count(z["equip"], z["char"]), "ring_slots": len(poeitem.ring_slots()), "status": shown_status(), "drops_hash": drops_hash(),
                     "game": {"log": bool(GAME_LOG) or is_example(), "place": introduction.AREA if is_example() else game_log_place()},
                     "drops_count": len(read_drops()), "stash": read_stash(), "folder": str(C.dir),
                     "goals": read_goals()["goals"], "patch": patch_status(), "instance": INSTANCE,
@@ -7900,7 +7919,7 @@ def setup_slot(item: dict) -> str | None:
     equip, raw = read_gear()
     done = STATUS.setdefault("_gear_done", [])
     norm = lambda t: (t or "").replace("\r\n", "\n").strip()  # noqa: E731
-    other_set = [] if STATUS.get("_gear_setup") else [s for n, both in poeitem.WEAPON_SETS.items() if n != (STATUS.get("gear_set") or 1) for s in both]
+    other_set = closed_slots(raw) + ([] if STATUS.get("_gear_setup") else [s for n, both in poeitem.WEAPON_SETS.items() if n != (STATUS.get("gear_set") or 1) for s in both])
     if there := next((s for s in raw if s not in other_set and norm(worn_text(raw, s)) == norm(item.get("text"))), None):
         done.append(there)
         return None
@@ -7915,7 +7934,7 @@ def setup_slot(item: dict) -> str | None:
     def free(*slots):
         return next((x for x in slots if not equip.get(x)), None) or next((x for x in slots if x not in done), slots[0])
     if type_ == "ring":
-        return free("ring1", "ring2")
+        return free(*poeitem.ring_slots())
     if type_ == "charm":
         return free(*poeitem.CHARM_SLOTS[:max(1, poeitem.charm_count(equip, read_char())["count"])])
     if type_ == "flask":

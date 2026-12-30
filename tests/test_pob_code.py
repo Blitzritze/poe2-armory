@@ -360,7 +360,7 @@ class Lines(unittest.TestCase):
         items = "".join(ring(n, "+1 to Strength", name=f"Ring {n}") for n in (1, 2, 3))
         code = pob_code.read(pack(build(items, worn(Ring_1=1, Ring_3=2, Helmet=3, Ring_2=77))))
         gear, left = pob_code.gear(code, code["item_sets"][0], BASES)
-        self.assertEqual((list(gear), left), (["ring1"], ["Ring 2 (Ring 3)", "Ring 3 (Helmet)"]))
+        self.assertEqual((list(gear), left), (["ring1", "ring3"], ["Ring 3 (Helmet)"]))
 
 
 class Hostile(unittest.TestCase):
@@ -673,6 +673,23 @@ class TakingOver(unittest.TestCase):
         archive = server.archive_file().read_text(encoding="utf-8")
         for name in ("Behemoth Post", "Grim Shroud", "Doom Bind"):
             self.assertEqual(archive.count(name), 1)
+
+    def test_what_has_no_place(self):
+        """A third ring needs a notable. Limbs and coins have no slot in the app: the preview names them."""
+        items = "".join(ring(n, "+20 to maximum Life", name=name) for n, name in ((1, "Loop One"), (2, "Loop Two"), (3, "Loop Three")))
+        slots = '<ItemSet id="1"><Slot name="Ring 1" itemId="1"/><Slot name="Ring 3" itemId="2"/><Slot name="Arm 1" itemId="3"/></ItemSet>'
+        spec = f'<Spec treeVersion="{tree.VERSION.rpartition(".")[0].replace(".", "_")}" nodes="1,2,3,4"></Spec>'
+        said = "Not taken over, the app has no place for: "
+        nodes = {**TREE["nodes"], "4": {**TREE["nodes"]["4"], "s": ["+1 Ring Slot"]}}
+        with mock.patch.dict(CODES, {"rings": pack(build(items, slots, spec=spec)), "ring": pack(build(items, slots))}), mock.patch.dict(TREE, nodes=nodes):
+            r = self.check("ring")
+            self.assertEqual(([x["slot"] for x in r["items"]], [i for i in r["infos"] if i.startswith(said)]), (["ring1"], [said + "Loop Three (Arm 1), Loop Two (Ring 3)"]))
+            r = self.check("rings")
+            self.assertEqual(([x["slot"] for x in r["items"]], [i for i in r["infos"] if i.startswith(said)]), (["ring1", "ring3"], [said + "Loop Three (Arm 1)"]), "its passives give the slot")
+            with self.assertRaisesRegex(RuntimeError, "together with the passives"):
+                self.take("rings")
+            self.take("rings", passives=True)
+            self.assertEqual({s: i["name"] for s, i in server.read_gear()[0].items() if i and s.startswith("ring")} | {"ring2": ""}, {"ring1": "Loop One", "ring2": "", "ring3": "Loop Two"})
 
     def test_only_what_is_chosen(self):
         before = self.files()

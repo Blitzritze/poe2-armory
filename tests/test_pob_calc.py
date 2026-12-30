@@ -23,6 +23,7 @@ import pob_calc  # noqa: E402
 import pob_code  # noqa: E402
 import poeitem  # noqa: E402
 import server  # noqa: E402
+import tree  # noqa: E402
 
 RING = "Item Class: Rings\nRarity: Rare\nTest Loop\nRuby Ring\n--------\nItem Level: 40\n--------\n{ Prefix Modifier \"Hale\" (Tier: 9) — Life }\n+12(10-19) to maximum Life\n{ Suffix Modifier \"of the Yeti\" (Tier: 5) — Elemental, Cold, Resistance }\n+21(21-25)% to Cold Resistance"
 STAFF = "Item Class: Staves\nRarity: Magic\nTroubadour's Ashen Staff\n--------\nItem Level: 20\n--------\n{ Prefix Modifier \"Test\" (Tier: 1) — Damage }\n30(26-34)% increased Spell Damage"
@@ -1563,6 +1564,21 @@ class Real(unittest.TestCase):
                 self.assertEqual((worn["Ward"], more["Ward"]), (600, 660))
                 self.assertGreater(more["PhysicalMaximumHitTaken"], worn["PhysicalMaximumHitTaken"])
                 self.assertIn({"key": "ward", "percent": 10.0}, pob_calc.other_changes(worn, more))
+            finally:
+                p.stop()
+
+    def test_the_third_ring(self):
+        """It counts with the notable that gives the slot, and only with it. That is how the app decides as well."""
+        rings = {f"ring{n}": "\n".join(["Item Class: Rings", "Rarity: Rare", f"Loop {n}", "Ruby Ring", "--------", "Item Level: 80", "--------", '{ Prefix Modifier "Virile" (Tier: 1) — Life }', "+100(100-119) to maximum Life"]) for n in (1, 2, 3)}
+        number = next(i for i, c in enumerate(tree.compact()["classes"]) if c["name"] == "Huntress")
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(pob_calc, "COPIES", Path(d)):
+            p = pob_calc.Process(pob_calc.find())
+            try:
+                for nodes, slots in (({"58574": "main", "34785": "main"}, 3), ({"58574": "main"}, 2)):
+                    c = {**CHARACTER, "class": {"number": number, "name": "Huntress"}, "ascendancy": {"id": "Huntress3", "name": "Ritualist"}, "tree": {"version": "1_0", "nodes": nodes, "attributes": {}}, "skills": [], "quests": []}
+                    bare, worn = (p.ask("load", pob_calc.build(c, gear, "None")) for gear in ({}, rings))
+                    self.assertEqual(worn["stats"]["Life"] - bare["stats"]["Life"], 100 * slots)
+                    self.assertEqual(slots == 3, any("+1 Ring Slot" in tree.compact()["nodes"][k]["s"] for k in nodes))
             finally:
                 p.stop()
 

@@ -330,6 +330,11 @@ class Gear(Case):
                                  ("Offhand1", None, "Offhand"), ("Something9", 0, "Something9")):
             self.assertEqual(self.slots({"inventory_id": id_, "slot_x": x, "additional_text": "x"})[0]["slot"], expected)
 
+    def test_guides_read_by_an_earlier_version(self):
+        """Until 1.16.0 the third weapon set and until 1.19.0 the third ring were stored with the names of the file."""
+        old = [{"slot": "Weapon3", "item": "A"}, {"slot": "Offhand3", "item": "B"}, {"slot": "Ring3", "item": "C"}, {"slot": "Waffe", "item": "D"}, {"slot": "Life Flask", "item": "E"}]
+        self.assertEqual([x["slot"] for x in build_file.current(old, 50)], ["Weapon (set 3)", "Offhand (set 3)", "Ring 3", "Waffe", "Life Flask"])
+
     def test_uniques_and_levels(self):
         self.assertEqual(self.slots({"unique_name": "Headhunter", "level_interval": [40, 100]}, {}), [{"slot": "Weapon", "unique": True, "item": "Headhunter", "values": [], "levels": [40, 100]}])
         self.assertEqual(self.slots({"unique_name": "Prism", "additional_text": "Vaal Cuirass (Str Base)\n\n1. +8 to Spirit"})[0]["values"], ["+8 to Spirit"], "the base of a unique is not a mod")

@@ -255,7 +255,7 @@ A new character has no ascendancy yet. After you have chosen one in the game, th
 
 **Attributes and resistances from quests** count as soon as you tick the quest off under [Campaign](#campaign).
 
-**Weapon sets:** **I** and **II** next to the weapon switch between your sets, **III** appears with the notable Manifold Master.
+**Weapon sets:** **I** and **II** next to the weapon switch between your sets, **III** appears with the notable Manifold Master. In the same way the slot for a third ring appears with the notable Unfurled Finger.
 
 - A copied weapon or offhand is compared within the set that has one of the same kind. If no set has one, you see the comparison for each set. What else it could replace, for example the focus of your other set, is folded up below it. The card in the game only shows the first part.
 - **What fits into the other hand** follows Path of Building 2: two one-handed weapons can be different ones, a spear only goes into the main hand. Arcane Archery, Lord of the Wilds and Instruments of Power are taken into account, if they are allocated in your tree.
@@ -329,7 +329,7 @@ If you use [Path of Building 2](https://github.com/PathOfBuildingCommunity/PathO
 - **Some items have to be copied in the game:** weapons whose base has elemental damage of its own, such as a Crackling Quarterstaff, because the code does not say how much, weapons with a modifier that makes other modifiers stronger, and items the app does not know yet after a patch.
 - **Tiers:** the code only has the values of the modifiers on rare items. The app finds name and tier in the modifier data, but only if the values leave no other possibility. The preview names the items where one is missing.
 - **What the code does not contain:** tags of gems, and which gem has which requirement. The app knows the highest one and shows it as **Skill gems**. An item that you have copied in the game and that is still the same keeps its text, also in another slot.
-- **Left out:** jewels and other slots the app does not have, gems that are switched off, passive points of a third weapon set, and quests that give passive points. Tick those off in the Campaign tab.
+- **Left out:** jewels, and items for slots the app does not have, like Prospero's Coins and the limbs of the Transcendent (the preview names them), gems that are switched off, passive points of a third weapon set, and quests that give passive points. Tick those off in the Campaign tab.
 - **The character panel needs the gear of the code**, because the app takes the gear off its values. If you leave out an item, it cannot be ticked. Path of Building 2 calculates the percentages of armour and evasion for enemies of level 82. The app takes the ratings and calculates them for monsters of your level, as the game does.
 - **When something has changed in the game,** import your character in Path of Building 2 again and paste the new code. The preview shows what is different.
 

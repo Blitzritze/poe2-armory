@@ -21,7 +21,7 @@ _GAP = re.compile(r"\s{2,}")  # the game only writes two spaces before “— 20
 _FLAG_LINES = {"Fractured Item", "Corrupted", "Twice Corrupted", "Mirrored", "Unidentified", "Sanctified"}
 _TIERED = re.compile(r"^(Unidentified) \(Tier \d+\)$")  # better drops say how good they are
 
-GEAR_SLOTS = ["weapon", "offhand", "helmet", "body", "gloves", "boots", "belt", "amulet", "ring1", "ring2"]
+GEAR_SLOTS = ["weapon", "offhand", "helmet", "body", "gloves", "boots", "belt", "amulet", "ring1", "ring2", "ring3"]  # the last one: ring_slots()
 CHARM_SLOTS = [f"charm{n}" for n in range(1, 7)]  # 6 at most since 1.0, most players have fewer: charm_count()
 # Weapon sets: (main hand, offhand). The other gear is the same in all of them. The third one comes with the notable Manifold Master
 WEAPON_SETS = {1: ("weapon", "offhand"), 2: ("weapon2", "offhand2"), 3: ("weapon3", "offhand3")}
@@ -31,7 +31,7 @@ SAME = "(same as in set 1)"  # instead of an item: one weapon can be used in sev
 WORN_SLOTS = [*GEAR_SLOTS, *SET_SLOTS, "flask1", "flask2", *CHARM_SLOTS]
 SLOT_LABEL = {
     "weapon": "Weapon", "offhand": "Offhand", "helmet": "Helmet", "body": "Body Armour", "gloves": "Gloves",
-    "boots": "Boots", "belt": "Belt", "amulet": "Amulet", "ring1": "Ring 1", "ring2": "Ring 2",
+    "boots": "Boots", "belt": "Belt", "amulet": "Amulet", "ring1": "Ring 1", "ring2": "Ring 2", "ring3": "Ring 3",
     "flask1": "Life Flask", "flask2": "Mana Flask", "charm1": "Charm 1", "charm2": "Charm 2", "charm3": "Charm 3",
     "charm4": "Charm 4", "charm5": "Charm 5", "charm6": "Charm 6",
     "gem": "Skill Gem",
@@ -874,6 +874,11 @@ def compare_flask(item: dict, equip: dict, char: dict) -> list[dict]:
 charm_passives = lambda: ({}, [])  # noqa: E731 - set by server.py: {notable: charm slots it gives}, [allocated ones]
 
 
+def ring_slots() -> list[str]:
+    """Everybody has two. One notable gives a third one, and Path of Building 2 does not count a ring in there without it either."""
+    return ["ring1", "ring2", *(["ring3"] if "+1 Ring Slot" in passive_lines() else [])]
+
+
 def charm_count(equip: dict, char: dict) -> dict:
     """How many charm slots the character has and where they come from. A number the player has chosen counts more."""
     known, allocated = charm_passives()
@@ -975,7 +980,7 @@ def compare(item: dict, equip: dict, char: dict, vendor: bool = False) -> dict:
             res["notes"].append("Sceptre: one-handed weapon with Spirit, not your build’s weapon according to the guide.")
         else:
             res["notes"].append(f"{cl}: not a weapon for your build according to the guide.")
-    where, also, res["other_slots"] = [(1, s) for s in (["ring1", "ring2"] if type_ == "ring" else [type_])], [], []
+    where, also, res["other_slots"] = [(1, s) for s in (ring_slots() if type_ == "ring" else [type_])], [], []
     if type_ in ("weapon", "offhand"):
         where, also, res["other_slots"] = places(item, equip, type_ == "offhand" or not relevant or cl in relevant, char.get("_guide_sets") or [])
     if cl == "Quivers" and any(hands(item, in_set(equip, n)) for n, _ in where):  # otherwise it is said where it would go

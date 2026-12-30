@@ -29,7 +29,7 @@ MAX_GROUPS, MAX_GEMS, MAX_SOCKETS = 100, 30, 10
 
 # Names of the slots in the code. Life flasks and mana flasks have the same ones, see gear()
 SLOTS = {"Weapon 1": "weapon", "Weapon 2": "offhand", "Weapon 1 Swap": "weapon2", "Weapon 2 Swap": "offhand2", "Weapon 1 Set 3": "weapon3", "Weapon 2 Set 3": "offhand3",
-         "Helmet": "helmet", "Body Armour": "body", "Gloves": "gloves", "Boots": "boots", "Belt": "belt", "Amulet": "amulet", "Ring 1": "ring1", "Ring 2": "ring2",
+         "Helmet": "helmet", "Body Armour": "body", "Gloves": "gloves", "Boots": "boots", "Belt": "belt", "Amulet": "amulet", "Ring 1": "ring1", "Ring 2": "ring2", "Ring 3": "ring3",
          "Flask 1": "flask1", "Flask 2": "flask2", **{f"Charm {n}": f"charm{n}" for n in range(1, 7)}}
 
 UA = {"User-Agent": "PoE2-Armory-local/1.0 (private tool)"}
