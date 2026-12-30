@@ -451,6 +451,11 @@ def _not_confirmed(s: dict) -> bool:
     return s.get("step") in ("replaced", "starting") and s.get("to") == VERSION
 
 
+def just_replaced(base: Path) -> bool:
+    """Is this the first start of a new version?"""
+    return _not_confirmed(_glance(base))
+
+
 def it_runs(base: Path) -> None:
     """The new version runs, so the update is done. The small program that waits for it says so, and the app itself too, because the PC can have been switched off meanwhile."""
     with contextlib.suppress(OSError, RuntimeError):

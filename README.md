@@ -346,7 +346,7 @@ Nothing else is left. An AI program you installed for the app, for example Claud
 <details>
 <summary><b>Areas or levels are not recognised</b></summary>
 
-The app did not find the game log. Open the folder of the app in the Explorer, type `cmd` into the address bar and press `Enter`. Then start the app with the path to the file, with the quotation marks:
+The app did not find the game log. Quit the app first: tray icon → **Quit Armory**. Then open the folder of the app in the Explorer, type `cmd` into the address bar and press `Enter`. Start the app there with the path to the file, with the quotation marks:
 
 ```
 "Start Armory.cmd" --game-log "D:\Games\Path of Exile 2\logs\Client.txt"

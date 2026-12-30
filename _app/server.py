@@ -6504,6 +6504,9 @@ def quit_soon() -> None:
 
 # --- Only one instance ------------------------------------------------------------------------------
 
+PORTS = 20  # so many the app tries, one after the other
+
+
 class SingleServer(ThreadingHTTPServer):
     """With SO_REUSEADDR Windows would allow two servers on the same port: requests would then go to the old
     or the new one at random, and both clipboard loggers would save every item."""
@@ -6531,6 +6534,44 @@ def _is_armory(port: int) -> bool:
             return b"<title>PoE 2 Armory</title>" in r.read(4000)
     except (OSError, ValueError):
         return False
+
+
+def folder_mark() -> str:
+    """Says which folder with characters this app uses, without naming it."""
+    return hashlib.sha256(os.path.normcase(BASE.resolve()).encode("utf-8", "surrogatepass")).hexdigest()[:16]
+
+
+def armory_here(ports) -> int | None:
+    """The port on which an Armory with the same folder already runs. A second one would save every item twice.
+    Whatever this app could take itself is free, so usually nobody has to be asked. The others are asked all at the same time."""
+    def taken(port: int) -> bool:
+        try:
+            SingleServer(("127.0.0.1", port), Handler).server_close()
+        except OSError:
+            return True
+        return False
+
+    def ask(port: int) -> bool:
+        try:
+            with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(f"http://127.0.0.1:{port}/api/version", timeout=1.5) as r:
+                return json.loads(r.read(1000)).get("folder") == folder_mark()
+        except (OSError, ValueError, AttributeError, http.client.HTTPException):
+            return False
+    import http.client
+    import urllib.request
+    from concurrent.futures import ThreadPoolExecutor
+    busy = [p for p in ports if taken(p)]
+    if not busy:
+        return None
+    with ThreadPoolExecutor(len(busy)) as pool:
+        return next((p for p, same in zip(busy, pool.map(ask, busy)) if same), None)
+
+
+def open_running(port: int) -> None:
+    language()
+    url = f"http://127.0.0.1:{port}/"
+    translation.report(f"PoE 2 Armory is already running: {url}", stamp=False)
+    webbrowser.open(url)
 
 
 def stop_old_instances(port: int) -> list[int]:
@@ -7013,7 +7054,7 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/searches":
                 return self._json({"strings": read_searches()})
             if u.path == "/api/version":
-                return self._json({"version": updates.VERSION})
+                return self._json({"version": updates.VERSION, "folder": folder_mark()})
             if u.path == "/api/update":
                 return self._json(update_details())
             if u.path == "/api/changelog":
@@ -7947,6 +7988,9 @@ def main():
     args = ap.parse_args()
     CALCULATOR.file = pob_calc.COPIES / "results.json.gz"
     BASE = Path(args.base).resolve() if args.base else (Path(args.folder).resolve().parent if args.folder else APP_DIR.parent)
+    first = updates.just_replaced(MAIN_DIR)  # the version before may still be ending
+    if not first and (running := armory_here(range(args.port + 1, args.port + PORTS))):
+        return open_running(running)
     damaged = characters.rename_settings(BASE)
     watch = not args.no_logger and os.name == "nt"
     if watch:
@@ -7973,8 +8017,10 @@ def main():
     if old_ones:
         translation.report(f"An older Armory was still running (process {', '.join(map(str, old_ones))}) and has been "
                             "stopped. You can close its old console window.", stamp=False)
+    elif not first and armory_here([args.port]):
+        return open_running(args.port)
     server = None
-    for port in range(args.port, args.port + 20):
+    for port in range(args.port, args.port + PORTS):
         try:
             server = SingleServer(("127.0.0.1", port), Handler)
             STATUS["port"] = port

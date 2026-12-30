@@ -2468,7 +2468,8 @@
     "Delirium Drop": "Delirium 戰利品",
     "Grants a Passive Skill Point": "獲得 1 點天賦點",
     "Start the game once. If it is installed in an unusual folder, start the app like this in a command prompt in its folder: \"Start Armory.cmd\" --game-log \"D:\\Games\\Path of Exile 2\\logs\\Client.txt\"": "請先啟動一次遊戲。如果裝在特別的資料夾，請在 App 資料夾中開啟的命令提示字元這樣啟動 App：\"Start Armory.cmd\" --game-log \"D:\\Games\\Path of Exile 2\\logs\\Client.txt\"",
-    "poe2db.tw did not answer with its own page. Do you still have to sign in to the Wi-Fi?": "poe2db.tw 沒有傳回自己的頁面。你是否還需要登入 Wi-Fi？"
+    "poe2db.tw did not answer with its own page. Do you still have to sign in to the Wi-Fi?": "poe2db.tw 沒有傳回自己的頁面。你是否還需要登入 Wi-Fi？",
+    "PoE 2 Armory is already running: {0}": "PoE 2 Armory 已在執行：{0}"
   },
   "_same_as_game": {
     "texts": {

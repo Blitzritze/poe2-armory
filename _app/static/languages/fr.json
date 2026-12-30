@@ -2469,7 +2469,8 @@
     "Delirium Drop": "Butin de Delirium",
     "Grants a Passive Skill Point": "Donne un point de talent",
     "Start the game once. If it is installed in an unusual folder, start the app like this in a command prompt in its folder: \"Start Armory.cmd\" --game-log \"D:\\Games\\Path of Exile 2\\logs\\Client.txt\"": "Lance le jeu une fois. S’il est installé dans un dossier inhabituel, lance l’app ainsi dans une invite de commandes ouverte dans son dossier : \"Start Armory.cmd\" --game-log \"D:\\Games\\Path of Exile 2\\logs\\Client.txt\"",
-    "poe2db.tw did not answer with its own page. Do you still have to sign in to the Wi-Fi?": "poe2db.tw n’a pas répondu avec sa propre page. Dois-tu encore te connecter au portail du Wi-Fi ?"
+    "poe2db.tw did not answer with its own page. Do you still have to sign in to the Wi-Fi?": "poe2db.tw n’a pas répondu avec sa propre page. Dois-tu encore te connecter au portail du Wi-Fi ?",
+    "PoE 2 Armory is already running: {0}": "PoE 2 Armory tourne déjà : {0}"
   },
   "_same_as_game": {
     "texts": {

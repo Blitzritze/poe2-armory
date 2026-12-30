@@ -234,7 +234,7 @@ Keep this table up to date and push it with every group. State: open, done, gone
 | 59. Quitting inside a map | done | | Tried with a log written by hand, in the browser. The running map was already left out of the average, there is a test for it now. In the game: quit it inside a map, start it again, the timer in the Endgame tab has to stand at the time of quitting |
 | 71. `--game-log` in the package | done | | On Windows: start the app in a cmd window with a path that has spaces, brackets and &, then look at the game log in the self-test. The start with Windows keeps the path now too |
 | 72. Patches behind a login page | done | | The test that expected the opposite is changed. “Up to date” only stands there after a look now, before it and with --offline it is “Nothing checked yet.” |
-| 73. Old Armory on another port | open | | |
+| 73. Old Armory on another port | done | | Tried with two real starts and another program on the first port. On the first port itself nothing changed: on Windows the old one is still ended there, as before, so that a start after unpacking a new version runs it. An Armory up to 1.18.0 does not say which folder it has and is not found |
 | 74. “All quests” waits | open | | |
 | 75. Form for a bug report | open | | |
 | 76. Rare cases of an update | open | | |

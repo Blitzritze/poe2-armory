@@ -153,6 +153,60 @@ class Starter(unittest.TestCase):
             self.assertEqual(run.call_args.kwargs["env"]["ARGS"].split("--no-browser")[1], f' --game-log "{given}"' if given else "")
 
 
+class AlreadyRunning(unittest.TestCase):
+    """An Armory that had to take another port was not found by the next start. Then two of them watched the clipboard."""
+    def setUp(self):
+        self.mine = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.mine, True)
+        p = mock.patch.object(server, "BASE", self.mine)
+        p.start()
+        self.addCleanup(p.stop)
+
+    def serve(self, answer=None) -> int:
+        """answer: of another program, None is this app"""
+        class Other(server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                time.sleep(answer[1])
+                with contextlib.suppress(OSError):
+                    self.wfile.write(answer[0])
+
+            def log_message(self, *a):
+                pass
+        web = server.SingleServer(("127.0.0.1", 0), Other if answer else server.Handler)
+        threading.Thread(target=web.serve_forever, kwargs={"poll_interval": .01}, daemon=True).start()
+        self.addCleanup(web.server_close)
+        self.addCleanup(web.shutdown)
+        return web.server_address[1]
+
+    def test_the_same_folder_on_any_port(self):
+        port = self.serve()
+        with mock.patch.dict(server.STATUS, port=port):
+            self.assertEqual(server.armory_here([*range(port - 3, port), port, port + 1]), port)
+            answer = updates.urllib.request.urlopen(f"http://127.0.0.1:{port}/api/version", timeout=5).read()
+            self.assertNotIn(self.mine.name.encode(), answer, "the answer does not name the folder")
+
+    def test_others_do_not_count(self):
+        ok = b"HTTP/1.0 200 OK\r\n\r\n"
+        mark = json.dumps({"version": "1.0.0", "folder": server.folder_mark()}).encode()
+        with mock.patch.object(server, "BASE", self.mine / "another"):
+            others = [json.dumps({"version": "1.0.0", "folder": server.folder_mark()}).encode(), b'{"version": "1.0.0"}', b"[]", b"<html>", b"\xff"]
+        ports = [self.serve((ok + x, 0)) for x in others] + [self.serve((b"no HTTP at all\r\n\r\n", 0))]
+        self.assertIsNone(server.armory_here(ports))
+        slow = [self.serve((ok, 5)) for _ in range(6)]
+        start = time.monotonic()
+        self.assertIsNone(server.armory_here(slow))
+        self.assertLess(time.monotonic() - start, 3, "all at the same time")
+        self.assertEqual(server.armory_here([*ports, *slow, p := self.serve((ok + mark, 0))]), p)
+
+    def test_nobody_is_asked_about_a_free_port(self):
+        """Windows takes two seconds to say that nobody listens there."""
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", 0))
+            free = s.getsockname()[1]
+        with mock.patch("urllib.request.build_opener", side_effect=AssertionError):
+            self.assertIsNone(server.armory_here([free]))
+
+
 class Installing(unittest.TestCase):
     def setUp(self):
         self.dir = Path(tempfile.mkdtemp())
