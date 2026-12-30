@@ -891,9 +891,7 @@
     "Delete “{0}”?": "要刪除「{0}」嗎？",
     "The AI is building the search string": "AI 正在產生搜尋字串",
     "({0} characters). Test it in the game: do the right items light up?": "（{0} 個字元）。在遊戲中試試看：亮起來的是你要的物品嗎？",
-    "({0} from the gem, +{1} gear)": "（寶石 {0}，裝備 +{1}）",
     "Support sockets:": "輔助寶石插槽：",
-    "{0} from the gem, +{1} from gear": "寶石 {0}，裝備 +{1}",
     "Gem level": "寶石等級",
     "Weapon skill": "武器技能",
     "Quality +{0}%": "品質 +{0}%",
@@ -1605,7 +1603,10 @@
     "You have compared your tree with the game": "你已經和遊戲比對過天賦樹",
     "The log does not prove whether you have confirmed these points: {0}": "記錄檔無法證明你是否確認了這些點數：{0}",
     "No ascendancy is chosen yet, but the name of your build has {0} in it.": "還沒有選擇昇華，但你的流派名稱裡有 {0}。",
-    "With “Everything” the order is an estimate of the app, the numbers come from Path of Building 2.": "選擇「全部」時，順序是應用程式的估計，數字則來自 Path of Building 2。"
+    "With “Everything” the order is an estimate of the app, the numbers come from Path of Building 2.": "選擇「全部」時，順序是應用程式的估計，數字則來自 Path of Building 2。",
+    "{0} from the gem": "寶石 {0}",
+    "+{0} from gear": "裝備 +{0}",
+    "+{0} from passives": "天賦 +{0}"
   },
   "server": {
     "Texts of your game": "遊戲文字",

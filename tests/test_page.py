@@ -1103,8 +1103,17 @@ class Pictures(Page):
 
     def test_every_picture_does(self):
         images = [(p.name, m) for p in sorted(STATIC.glob("*.js")) for m in re.findall(r"""<img (?:(?!<|"/api/).)*?src="\$\{iconUrl\(.*?(?:\$|onerror=)""", p.read_text(encoding="utf-8"), re.S)]
-        self.assertGreater(len(images), 3)
+        self.assertGreater(len(images), 2)
         self.assertEqual([x for x in images if 'onload="imageThere(this)"' not in x[1]], [])
+
+    def test_a_gem_without_a_picture(self):
+        """It was an empty circle. Every other picture that is missing gets the same symbol, and the app tries it again later."""
+        html = self.run_page("skills.js", ["app.js:iconImg", "levelFrom", "skillOf", "skillRow"], """
+            const SKILLS = {}, esc = x => x, G = esc, LS = esc, L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), gameWord = esc, iconUrl = n => n[0], stayOpen = () => '', deviations = () => [], wikiLink = () => '', GEM_COLOUR = {};
+            const info = { level: 13, gem_level: 10, bonus: 3, from_passives: 1, sockets: 2, quality: 0, colour: 'int' };
+            return skillRow({ id: 'a', name: 'New One', info, supports: [{ name: 'Heft', colour: 'str' }], recommended: [{ tier: 1, supports: [{ name: 'Swift' }] }] }, 0);""", 1)[0]
+        self.assertEqual((html.count('onerror="imageMissing(this)"'), html.count("<img")), (3, 3))
+        self.assertIn("10 from the gem, +2 from gear, +1 from passives", html)
 
 
 class Busy(Page):

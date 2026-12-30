@@ -13,18 +13,17 @@ async function loadSkills() {
 }
 window.loadSkills = loadSkills;
 
-const gemImage = (names, colour) => `<img class="image loading" src="${iconUrl(names)}" alt="" loading="lazy" onload="imageThere(this)" ` +
-  `onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'gem-fallback',style:'background:${GEM_COLOUR[colour] || '#777'}'}))">`;
 // Weapon skill: symbol from the skill panel of the game (crossed weapons), the square one is the skill image (wiki/poe2db)
 const WEAPON_IMAGE = '<img src="/static/frames/weapon.svg" alt="">';
 const weaponSymbol = name => `<img src="${iconUrl([name + '|skill'])}" alt="" loading="lazy" onload="imageThere(this)" onerror="this.outerHTML='${WEAPON_IMAGE.replace(/"/g, '&quot;')}'">`;
 
+const levelFrom = info => [L`${info.gem_level} from the gem`, info.bonus > info.from_passives && L`+${info.bonus - info.from_passives} from gear`, info.from_passives > 0 && L`+${info.from_passives} from passives`].filter(Boolean).join(', ');
 function gemTip(info, name, kind) {
   const reqs = Object.entries(info.requirements || {}).map(([k, v]) => k === 'level' ? `${gameWord('Level')} <span class="tt-white">${v}</span>` : `<span class="tt-white">${v}</span> ${G(ATTR_SHORT[k])}`);
   const rows = [
     info.tags ? `<div class="tt-grey">${esc(info.tags.split(', ').map(G).join(', '))}</div>` : '',
     info.level ? `<div><span class="tt-grey">${gameWord('Level')}: </span><span class="${info.bonus ? 'tt-aug' : 'tt-white'}">${info.level}</span>` +
-      (info.bonus ? L` <span class="tt-grey">(${info.gem_level} from the gem, +${info.bonus} gear)</span>` : '') + '</div>' : '',
+      (info.bonus ? ` <span class="tt-grey">(${levelFrom(info)})</span>` : '') + '</div>' : '',
     info.quality ? `<div><span class="tt-grey">${G('Quality')}: </span><span class="tt-aug">+${info.quality}%</span></div>` : '',
     reqs.length ? `<div class="tt-grey">${G('Requires')}: ${reqs.join(', ')}</div>` : '',
     kind === 'skill' && info.sockets ? L`<div class="tt-grey">Support sockets: <span class="tt-white">${info.sockets}</span></div>` : '',
@@ -44,18 +43,18 @@ function deviations(name) {
 const skillOf = x => esc(LS(G(x.name)));
 function skillRow(x, i) {
   const info = x.info, target = SKILLS.gem_mode && SKILLS.target?.id === x.id, free = x.weapon ? 0 : Math.max(0, info.sockets - x.supports.length), other = deviations(x.name);
-  const level = `${esc(gameWord('Level'))} <span class="${info.bonus ? 'aug' : ''}" title="${info.bonus ? L`${info.gem_level} from the gem, +${info.bonus} from gear` : L('Gem level')}">${info.level || '?'}</span>`;
-  const supports = x.supports.map((s, n) => `<span class="sk-cell"><span class="sk-gem" data-tip="${i}:${n}">${gemImage([s.name], s.colour)}</span><span class="sk-what"><span class="sk-support-name">${esc(G(s.name))}</span><span class="small" data-support="${esc(s.name)}"></span></span></span>`).join('') +
+  const level = `${esc(gameWord('Level'))} <span class="${info.bonus ? 'aug' : ''}" title="${info.bonus ? levelFrom(info) : L('Gem level')}">${info.level || '?'}</span>`;
+  const supports = x.supports.map((s, n) => `<span class="sk-cell"><span class="sk-gem" data-tip="${i}:${n}">${iconImg([s.name])}</span><span class="sk-what"><span class="sk-support-name">${esc(G(s.name))}</span><span class="small" data-support="${esc(s.name)}"></span></span></span>`).join('') +
     `<span class="sk-gem open" title="${esc(L('Free socket'))}"></span>`.repeat(free) + (x.weapon && !x.supports.length ? L('<span class="quiet small">no supports recorded</span>') : '');
   // On the right only one thing: what the guide says, otherwise a free socket, otherwise the best support that is missing
   const side = target ? L('<span class="good">Supports go here</span>') : other.length ? other.slice(0, 2).join('') + (other.length > 2 ? ` <span class="quiet small">+${other.length - 2}</span>` : '')
     : free ? `<span class="sk-free">${free === 1 ? L('1 free socket') : L`${free} free sockets`}</span>` : '<span class="sk-best"></span>';
-  return `<details class="sk-row${target ? ' recording' : ''}" data-skill="${x.id}" ${stayOpen(`skill-${x.id}`)}><summary><span class="sk-gem main" data-tip="${i}:-1">${x.weapon ? weaponSymbol(x.name) : gemImage([x.name + '|skill', x.name], info.colour)}</span>` +
+  return `<details class="sk-row${target ? ' recording' : ''}" data-skill="${x.id}" ${stayOpen(`skill-${x.id}`)}><summary><span class="sk-gem main" data-tip="${i}:-1">${x.weapon ? weaponSymbol(x.name) : iconImg([x.name + '|skill', x.name])}</span>` +
     `<span class="sk-title"><b>${skillOf(x)}</b><span class="quiet small">${x.weapon ? (x.from === 'Weapon' ? L('Weapon skill') : esc(LS(x.from))) : level + (info.quality ? ` · ${L`Quality +${info.quality}%`}` : '')}</span></span>` +
     `<span class="sk-cells">${supports}</span><span class="sk-side small">${side}</span><span class="fold-arrow" aria-hidden="true">▸</span></summary><div class="sk-open">` +
     (other.length > 2 ? `<div class="sk-supports">${other.join('')}</div>` : '') + '<div class="small sk-better"></div>' +
     ((x.recommended || []).length ? L`<div class="sk-recommended"><div class="quiet small">Supports recommended by the game</div>` +
-      x.recommended.map(e => L`<div class="small"><span class="quiet">Tier ${e.tier}:</span> ${e.supports.map(s => `<span class="sk-recommended-gem${s.has ? ' good' : ''}"><i class="mini-gem">${gemImage([s.name])}</i>${s.has ? '✓ ' : ''}${esc(G(s.name))}<span data-support="${esc(s.name)}"></span></span>`).join(' ')}</div>`).join('') +
+      x.recommended.map(e => L`<div class="small"><span class="quiet">Tier ${e.tier}:</span> ${e.supports.map(s => `<span class="sk-recommended-gem${s.has ? ' good' : ''}"><i class="mini-gem">${iconImg([s.name])}</i>${s.has ? '✓ ' : ''}${esc(G(s.name))}<span data-support="${esc(s.name)}"></span></span>`).join(' ')}</div>`).join('') +
       L('<div class="small quiet">The guide takes priority. Data: poe2db.tw</div></div>') : '') +
     (x.supports.length ? L`<div class="sk-supports"><span class="quiet small">Remove a support:</span> ${x.supports.map(s => `<span class="sk-sup" style="border-color:${GEM_COLOUR[s.colour] || '#666'}">${esc(G(s.name))}` +
       L`<button title="Remove support" aria-label="Remove support" data-sk="remove_support" data-id="${x.id}" data-name="${esc(s.name)}">×</button></span>`).join('')}</div>` : '') +

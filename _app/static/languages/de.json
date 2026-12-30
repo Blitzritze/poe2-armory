@@ -892,9 +892,7 @@
     "Delete “{0}”?": "„{0}“ löschen?",
     "The AI is building the search string": "Die KI baut den Such-String",
     "({0} characters). Test it in the game: do the right items light up?": "({0} Zeichen). Im Spiel testen: Leuchten die richtigen Items auf?",
-    "({0} from the gem, +{1} gear)": "({0} vom Gem, +{1} Ausrüstung)",
     "Support sockets:": "Support-Sockel:",
-    "{0} from the gem, +{1} from gear": "{0} vom Gem, +{1} von der Ausrüstung",
     "Gem level": "Stufe des Gems",
     "Weapon skill": "Waffen-Skill",
     "Quality +{0}%": "Qualität +{0} %",
@@ -1606,7 +1604,10 @@
     "You have compared your tree with the game": "Du hast deinen Baum mit dem Spiel verglichen",
     "The log does not prove whether you have confirmed these points: {0}": "Das Log beweist nicht, ob du diese Punkte bestätigt hast: {0}",
     "No ascendancy is chosen yet, but the name of your build has {0} in it.": "Es ist noch keine Aszendenz gewählt, aber im Namen deines Builds steht {0}.",
-    "With “Everything” the order is an estimate of the app, the numbers come from Path of Building 2.": "Bei „Alles“ ist die Reihenfolge eine Schätzung der App, die Zahlen kommen von Path of Building 2."
+    "With “Everything” the order is an estimate of the app, the numbers come from Path of Building 2.": "Bei „Alles“ ist die Reihenfolge eine Schätzung der App, die Zahlen kommen von Path of Building 2.",
+    "{0} from the gem": "{0} vom Gem",
+    "+{0} from gear": "+{0} von der Ausrüstung",
+    "+{0} from passives": "+{0} von Passiven"
   },
   "server": {
     "Texts of your game": "Texte deines Spiels",

@@ -892,9 +892,7 @@
     "Delete “{0}”?": "Удалить «{0}»?",
     "The AI is building the search string": "ИИ составляет строку поиска",
     "({0} characters). Test it in the game: do the right items light up?": "(символов: {0}). Проверь в игре: подсвечиваются нужные предметы?",
-    "({0} from the gem, +{1} gear)": "({0} от камня, +{1} от экипировки)",
     "Support sockets:": "Гнёзда для саппортов:",
-    "{0} from the gem, +{1} from gear": "{0} от камня, +{1} от экипировки",
     "Gem level": "Уровень камня",
     "Weapon skill": "Скилл оружия",
     "Quality +{0}%": "Качество +{0}%",
@@ -1606,7 +1604,10 @@
     "You have compared your tree with the game": "Дерево сверено с игрой",
     "The log does not prove whether you have confirmed these points: {0}": "Лог не доказывает, что эти очки подтверждены: {0}",
     "No ascendancy is chosen yet, but the name of your build has {0} in it.": "Восхождение ещё не выбрано, но в названии твоего билда есть {0}.",
-    "With “Everything” the order is an estimate of the app, the numbers come from Path of Building 2.": "Для «Всё» порядок — это оценка приложения, а числа берутся из Path of Building 2."
+    "With “Everything” the order is an estimate of the app, the numbers come from Path of Building 2.": "Для «Всё» порядок — это оценка приложения, а числа берутся из Path of Building 2.",
+    "{0} from the gem": "{0} от камня",
+    "+{0} from gear": "+{0} от экипировки",
+    "+{0} from passives": "+{0} от пассивных умений"
   },
   "server": {
     "Texts of your game": "Тексты твоей игры",

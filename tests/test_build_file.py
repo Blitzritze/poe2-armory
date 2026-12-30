@@ -255,6 +255,14 @@ class Gems(Case):
         self.assertEqual(self.compare(s, [own("Entangle")], 10), ({"Entangle": ["Rapid Casting I"]}, [], ["Thunderstorm"]))
         self.assertEqual(self.compare(s, [own("Entangle", "Rapid Casting II")], 30), ({"Entangle": ["Shock"]}, ["Thunderstorm"], []))
 
+    def test_a_skill_twice_for_the_same_level(self):
+        """The answer at the top counted both, the line showed the first and the damage the last."""
+        s = [{"skill": "Entangle", "supports": ["Shock"], "levels": [1, 100]}, {"skill": "Thunderstorm", "supports": []}, {"skill": "Entangle", "supports": ["Rapid Casting I", "Swift"], "levels": [8, 100]}]
+        server.write_json(server.C.guide_gems, {"acts": {"2": {"skills": s}}})
+        r = server.guide_comparison([own("Entangle"), own("Thunderstorm")], 3, 10)["skills"]
+        self.assertEqual(sorted((x["skill"], x["missing"]) for x in r), [("Entangle", ["Rapid Casting I", "Swift"]), ("Thunderstorm", [])])
+        self.assertEqual(self.compare(s, [own("Entangle"), own("Thunderstorm")], 5), ({"Entangle": ["Shock"], "Thunderstorm": []}, [], []), "the other one only comes later")
+
     def test_skill_inside_a_meta_gem(self):
         s, _ = self.read({"id": "x/SkillGemCastOnCritical", "support_skills": ["x/SkillGemThunderstorm", "x/SupportGemConduction"]})
         self.assertEqual(s, [{"skill": "Cast on Critical", "supports": ["Shock"], "contains": [{"skill": "Thunderstorm"}]}])

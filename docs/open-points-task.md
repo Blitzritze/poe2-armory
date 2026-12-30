@@ -195,7 +195,7 @@ Keep this table up to date and push it with every group. State: open, done, gone
 | 34. Ten minutes of calculating | done | | 101 s → 48 s for the demo character, every answer exactly the same, also with two weapon sets; numbers.py 0 different. A modifier has no say in the damage if its highest values change nothing |
 | 37. Weights without a source | done | | one sentence in the guide and in the tooltip, only for “Everything”; nothing in the order changed |
 | 41. Skill of a weapon | done | | weapons and offhands of all sets and the other gear (an amulet with Blink), each skill once, with supports of its own. Stored files stay as they are, the supports of the weapon stay with their skill. A code of Path of Building 2 still only brings the supports of the weapon |
-| 42. Small mistakes of the Skills tab | open | | |
+| 42. Small mistakes of the Skills tab | done | | Burnout counts too, the data name it as well (four passives in all); also when a notable is instilled into an amulet, and only with its weapon set |
 | 50. Things without a slot | open | | |
 | 53. Picture of Blackjaw | open | | |
 | 56. Searches for Bloodvial modifiers | open | | |

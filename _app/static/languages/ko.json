@@ -891,9 +891,7 @@
     "Delete “{0}”?": "“{0}”을(를) 삭제할까요?",
     "The AI is building the search string": "AI가 검색어를 만드는 중입니다",
     "({0} characters). Test it in the game: do the right items light up?": "({0}자). 게임에서 시험해 보세요. 원하는 아이템이 빛나나요?",
-    "({0} from the gem, +{1} gear)": "(젬 {0}, 장비 +{1})",
     "Support sockets:": "서포트 젬 홈:",
-    "{0} from the gem, +{1} from gear": "젬 {0}, 장비 +{1}",
     "Gem level": "젬 레벨",
     "Weapon skill": "무기 스킬",
     "Quality +{0}%": "퀄리티 +{0}%",
@@ -1605,7 +1603,10 @@
     "You have compared your tree with the game": "트리를 게임과 비교했습니다",
     "The log does not prove whether you have confirmed these points: {0}": "이 포인트를 확정했는지는 로그로 증명되지 않습니다: {0}",
     "No ascendancy is chosen yet, but the name of your build has {0} in it.": "아직 전직이 선택되지 않았지만, 빌드 이름에 {0}이(가) 들어 있습니다.",
-    "With “Everything” the order is an estimate of the app, the numbers come from Path of Building 2.": "“전체”에서 순서는 앱의 추정이며, 수치는 Path of Building 2에서 가져옵니다."
+    "With “Everything” the order is an estimate of the app, the numbers come from Path of Building 2.": "“전체”에서 순서는 앱의 추정이며, 수치는 Path of Building 2에서 가져옵니다.",
+    "{0} from the gem": "젬 {0}",
+    "+{0} from gear": "장비 +{0}",
+    "+{0} from passives": "패시브 +{0}"
   },
   "server": {
     "Texts of your game": "게임 텍스트",

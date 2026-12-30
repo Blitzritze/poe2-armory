@@ -3858,15 +3858,33 @@ _LEVEL_MOD = re.compile(r"^\+(\d+) to Level of all (?:(.+?) )??(?:Skills|(?:Skil
 
 def level_bonuses(equip: dict, number: int = 1) -> list[tuple[int, str, str]]:
     """What the gear adds with this weapon set: “+2 to Level of all Physical Spell Skills” is (2, "physical spell", ""), “… Skills with a Strength requirement” is (2, "", "str")."""
-    bonuses, others = [], {s for n, pair in poeitem.WEAPON_SETS.items() if n != number for s in pair}
-    for it in (it for slot, it in equip.items() if slot not in others):
-        for z in (it or {}).get("text", "").replace("\r\n", "\n").split("\n"):
-            z = re.sub(r"\(-?[\d.]+-[\d.]+\)", "", z.strip())
-            z = re.sub(r"\s*\((?:implicit|enchant|rune|desecrated|fractured|crafted|augmented)\)$", "", z)
-            m = _LEVEL_MOD.match(z)
-            if m:
-                bonuses.append((int(m[1]), (m[2] or "").lower(), (m[3] or "").lower()))
-    return bonuses
+    return [found for z in gear_lines(equip, number) if (found := level_bonus(z))]
+
+
+def gear_lines(equip: dict, number: int = 1) -> list[str]:
+    """The lines of everything you wear with this weapon set, without ranges and without what the game writes behind them."""
+    others = {s for n, pair in poeitem.WEAPON_SETS.items() if n != number for s in pair}
+    lines = [z.strip() for slot, it in equip.items() if slot not in others for z in (it or {}).get("text", "").replace("\r\n", "\n").split("\n")]
+    return [re.sub(r"\s*\((?:implicit|enchant|rune|desecrated|fractured|crafted|augmented)\)$", "", re.sub(r"\(-?[\d.]+-[\d.]+\)", "", z)) for z in lines]
+
+
+def level_bonus(line: str) -> tuple[int, str, str] | None:
+    m = _LEVEL_MOD.match(line)
+    return (int(m[1]), (m[2] or "").lower(), (m[3] or "").lower()) if m else None
+
+
+def level_passives(equip: dict, number: int = 1) -> list[tuple[int, str, str]]:
+    """The same for your passives: Endless Blizzard gives “+1 to Level of all Cold Skills”. A point of one weapon set only counts with it, and a notable can also be instilled into an amulet."""
+    if not (tree.DIR / "compact.json").exists():
+        return []
+    nodes = tree.compact()["nodes"]
+    try:
+        yours = {k for k, kind in tree.read(C.tree)["current"]["nodes"].items() if k in nodes and kind in ("main", f"set{number}")}
+    except Exception:  # noqa: BLE001 - no tree read in yet
+        yours = set()
+    instilled = {z.removeprefix("Allocates ") for z in gear_lines(equip, number) if z.startswith("Allocates ")}
+    yours |= {k for k, n in nodes.items() if n["n"] in instilled and n["t"] == "notable"} if instilled else set()
+    return [found for k in sorted(yours) for z in nodes[k].get("s") or () if (found := level_bonus(z))]
 
 
 def gem_level_bonus(gem: dict, bonuses: list[tuple[int, str, str]]) -> int:
@@ -3973,12 +3991,13 @@ def skills_answer() -> dict:
     d = read_skills()
     z = state()
 
-    bonuses = {n: level_bonuses(z["equip"], n) for n in poeitem.WEAPON_SETS}
+    bonuses = {n: (level_bonuses(z["equip"], n), level_passives(z["equip"], n)) for n in poeitem.WEAPON_SETS}
 
     def group(g: dict, name: str, slot: str = "") -> dict:
         info = gem_data(g["text"]) if g.get("text") else {"name": name, "sockets": 0, "level": None, "quality": None,
                                                             "requirements": {}, "colour": None, "tags": "", "effect": []}
-        info["bonus"] = gem_level_bonus(info, bonuses[weapon_set_of(name, z["equip"])]) if info.get("level") else 0
+        gear, passives = (gem_level_bonus(info, x) if info.get("level") else 0 for x in bonuses[weapon_set_of(name, z["equip"])])
+        info.update(bonus=gear + passives, from_passives=passives)
         info["gem_level"] = info["level"]
         if info["level"]:
             info["level"] += info["bonus"]  # effective level, as the skill panel shows it
@@ -4049,7 +4068,7 @@ def guide_comparison(groups: list[dict], act: int, level: int) -> dict:
     if not g:
         return {"act": None}
     own = {gem_norm(x["name"]): x for x in groups}
-    skills, missing_skills, later = [], [], {}
+    skills, missing_skills, later = {}, [], {}
     for gs in g.get("skills", []):
         if not build_file.applies(gs.get("levels"), level):
             if level < gs["levels"][0]:
@@ -4069,9 +4088,9 @@ def guide_comparison(groups: list[dict], act: int, level: int) -> dict:
             continue
         # A skill inside a meta gem is recorded as a skill of its own, the supports can be with either of them
         actual = {gem_norm(s["name"]): s["name"] for y in [x, *filter(None, inside)] for s in y["supports"]}
-        skills.append({"skill": x["name"], "missing": [expected[k] for k in expected if k not in actual],
-                       "extra": [actual[k] for k in actual if k not in expected]})
-    return {"act": a, "name": guide_name(a), "source": g.get("source"), "status": g.get("status"), "skills": skills,
+        # The app knows every skill once. If the guide has one twice for this level, the last one counts everywhere
+        skills[x["name"]] = {"skill": x["name"], "missing": [expected[k] for k in expected if k not in actual], "extra": [actual[k] for k in actual if k not in expected]}
+    return {"act": a, "name": guide_name(a), "source": g.get("source"), "status": g.get("status"), "skills": list(skills.values()),
             "missing_skills": list(dict.fromkeys(missing_skills)), "notes": g.get("notes") or "", "description": g.get("description") or "",
             "later": [{"skill": n, "level": v} for n, v in sorted(later.items(), key=lambda x: x[1]) if n not in {s["skill"] for s in g["skills"] if build_file.applies(s.get("levels"), level)}],
             "hints": [{"skill": s["skill"], "text": s["note"]} for s in g.get("skills", []) if s.get("note") and build_file.applies(s.get("levels"), level)]}
@@ -4975,6 +4994,8 @@ def pob_more() -> tuple[pob_calc.Asked | None, dict | None, dict]:
     note = pob_note()
     asked = pob_ready() if note and not note["problems"] else None
     known = CALCULATOR.character(asked) if asked else None
+    if known and known["problems"]:  # they can have come since then, and without them the page would show neither numbers nor a reason
+        note = pob_note()
     return asked, known, {"pob": note, "pending": int(bool(asked and not known))}
 
 
@@ -5735,7 +5756,7 @@ def skills_text(z: dict) -> str:
             lines.append(f"## Skill of an item ({g['from']}): {g['name']}")
         else:
             reqs = ", ".join(f"{v} {k.title()}" if k != "level" else f"Level {v}" for k, v in i["requirements"].items())
-            tier = f"Level {i['level']} (gem {i['gem_level']} + {i['bonus']} from gear)" if i["bonus"] else f"Level {i['level'] or '?'}"
+            tier = f"Level {i['level']} (gem {i['gem_level']} + {i['bonus']} from gear and passives)" if i["bonus"] else f"Level {i['level'] or '?'}"
             lines.append(f"## {g['name']} ({tier}, quality {i['quality'] or 0}%, "
                          f"{i['sockets']} support sockets, needs {reqs or 'nothing'}; {i['tags']})")
             if weapon := weapon_needed(g["name"], z["equip"]):

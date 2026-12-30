@@ -1254,6 +1254,15 @@ class App(WithApp):
             p.write_text(p.read_text(encoding="utf-8") + "\n", encoding="utf-8")
             self.assertNotEqual(server.drops_hash(), before, p.name)
 
+    def test_a_problem_that_comes_while_the_page_asks(self):
+        """The reason was read first and the result afterwards. If it came in between, there were neither numbers nor a reason."""
+        server.pob_action({"action": "on", "on": True})
+        self.finished()
+        problems = {"problems": ["Life: 1 in the game, 2 in Path of Building 2"], "notes": []}
+        with mock.patch.object(server.CALCULATOR, "character", mock.Mock(side_effect=[None, problems, problems])):
+            asked, known, out = server.pob_more()
+        self.assertEqual((known["problems"], out["pob"]["problems"], out["pending"]), (problems["problems"], problems["problems"], 0))
+
     def test_something_is_missing(self):
         char = server.read_char()
         char.pop("sync")

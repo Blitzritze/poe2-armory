@@ -186,6 +186,23 @@ class Levels(unittest.TestCase):
         self.assertEqual(self.levels(weapon2=all_(3)), {"Contagion": 13, "Lightning Arrow": 13}, "nothing in the first set")
         self.assertEqual(self.levels(weapon=all_(2), offhand=all_(1), offhand2=all_(1)), {"Contagion": 13, "Lightning Arrow": 13}, "no bow at all")
 
+    def test_passives_that_raise_the_level(self):
+        """Endless Blizzard gives “+1 to Level of all Cold Skills” as an amulet does, but only the gear was counted, and the level was one lower than in the game."""
+        self.record(self.gem("Comet", "Spell, AoE, Cold"), self.gem("Contagion", "Spell, Chaos"), self.gem("Lightning Arrow", "Attack, Projectile"))
+        gamedata.load_supports(["Contagion", "Lightning Arrow"], pause=0)
+        nodes = {"1": {"n": "Endless Blizzard", "t": "notable", "s": ["+1 to Level of all Cold Skills"]}, "2": {"n": "Dark Entries", "t": "notable", "s": ["+1 to Level of all Chaos Skills"]}, "3": {"n": "Cold Damage", "t": "normal", "s": ["12% increased Cold Damage"]}}
+        yours: dict = {}
+        with mock.patch.object(server.tree, "compact", lambda: {"nodes": nodes, "classes": []}), mock.patch.object(server.tree, "read", lambda _: {"current": {"nodes": yours}}), \
+                mock.patch.object(server.tree, "DIR", self.dir):
+            for there, tree, worn, levels in ((False, {"1": "main"}, {}, (10, 10)), (True, {}, {}, (10, 10)), (True, {"1": "main", "3": "main"}, {}, (11, 10)), (True, {"1": "set1", "2": "set2"}, {"weapon": "x", "weapon2": "y"}, (11, 10)),
+                                              (True, {"2": "main"}, {"amulet": "Allocates Endless Blizzard (enchant)\n+2 to Level of all Cold Skills"}, (13, 11)),
+                                              (True, {"1": "main"}, {"amulet": "Allocates Endless Blizzard"}, (11, 10))):
+                yours.clear()
+                yours.update(tree)
+                (self.dir / "compact.json").write_text("") if there else (self.dir / "compact.json").unlink(missing_ok=True)
+                self.assertEqual(self.levels(**worn), {"Comet": levels[0], "Contagion": levels[1], "Lightning Arrow": 10}, (tree, worn))
+            self.assertEqual((server.skills_answer()["groups"][1]["info"]["bonus"], server.skills_answer()["groups"][1]["info"]["from_passives"]), (1, 1))
+
     def test_a_group_of_weapons(self):
         """With a staff in the first set and a mace in the second one, a skill for any melee weapon had the levels of the staff."""
         gamedata.load_supports(["Lightning Arrow", "Ancestral Cry", "Shield Charge", "Herald of Ash", "Contagion"], pause=0)

@@ -447,7 +447,6 @@ input[type=checkbox] { accent-color: #b8914e; }
 .sk-gem { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; overflow: hidden; background: #0b0907; box-shadow: 0 0 0 2px #ffffff22; } .sk-gem.main { width: 56px; height: 56px; }
 .sk-gem img { width: 100%; height: 100%; object-fit: cover; } .sk-gem.open { background: none; border: 1.5px dashed #ffffff38; box-shadow: none; } .sk-free { color: var(--gold); }
 .sk-side { line-height: 1.35; } .sk-open { display: grid; gap: 9px; padding: 2px 18px 15px 90px; }
-.gem-fallback { width: 70%; height: 70%; border-radius: 50%; }
 .tt.rar-gem { border-color: #1ba29b; color: #1ba29b; }
 .rar-gem .tt-header { background: linear-gradient(#123a37, #0a1d1c); color: #4fd8cf; border-color: #1ba29b; }
 .skills-guide { margin: 0 0 6px; padding-left: 20px; display: grid; gap: 4px; }
@@ -775,7 +774,6 @@ html[data-theme] .tag.highest, .tag.highest { color: #8fd18f; border-color: #3f6
 .mini-image { width: 22px; height: 22px; object-fit: contain; vertical-align: middle; margin-right: 6px; }
 .mini-gem { display: inline-block; width: 22px; height: 22px; vertical-align: middle; margin-right: 4px; }
 .mini-gem img { width: 100%; height: 100%; object-fit: contain; }
-.mini-gem .gem-fallback { display: block; margin: 15%; }
 .sk-recommended-gem { display: inline-block; margin: 1px 8px 1px 0; }
 .quest-image { flex: none; align-self: flex-start; display: block; width: 24px; height: 24px; margin: -2px 0 -2px; }
 .quest-image img { width: 100%; height: 100%; object-fit: contain; }
