@@ -1331,7 +1331,10 @@ def add_quests_from_guide() -> None:
                 had = poeitem.quest_bonuses({"quests": before, "sync": sync})
                 sync["quest_at_sync"] = {**{a: had[a] for a in poeitem.ATTRS}, **sync["quest_at_sync"]}
             changed = True
+        done = {q["id"] for q in new if q.get("done")}
         new, g3 = campaign.apply_choices(new, read(C.guide), translation.english)
+        if sync:  # only the second entry of a quest was ticked off then: your values have the reward, the app did not know it
+            sync["unknown_rewards"] = [*sync["unknown_rewards"], *(q["id"] for q in new if q.get("done") and q["id"] not in {*done, *sync["unknown_rewards"]} and (q.get("done_at") or "") <= (sync.get("time") or ""))]
         changed = changed or g2 or g3
         if changed:
             char["quests"] = new

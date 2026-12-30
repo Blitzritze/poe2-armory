@@ -12,10 +12,6 @@ TOWN_ACT = {"Clearfell Encampment": 1, "The Ardura Caravan": 2, "Ziggurat Encamp
             "The Hideaway": 5, "All That Remains": 6, "The Ziggurat Refuge": 7}
 
 
-# Guides list some quests twice, under the boss and under the name of the quest: {surplus name: stays as}
-DOUBLE_IN_GUIDE = {"Tribal Medicine": "Great White One"}
-
-
 def quests_from_guide(text: str) -> list[dict]:
     """Section “Quest Rewards” of the guide: lines “area — quest”, followed by the reward(s)."""
     i = text.find("Quest Rewards")
@@ -39,8 +35,7 @@ def quests_from_guide(text: str) -> list[dict]:
             current["reward"].append(z)
     for q in out:
         q["reward"] = ", ".join(q["reward"])
-    names = {q["quest"] for q in out}
-    return [q for q in out if DOUBLE_IN_GUIDE.get(q["quest"]) not in names]
+    return out
 
 
 # --- Rewards to choose from ----------------------------------------------------------------------------
@@ -52,6 +47,25 @@ REWARDS = [q for q in _TEMPLATE if not q.get("gone")]
 GONE = {q["id"] for q in _TEMPLATE if q.get("gone")}
 CHOICES = {q["id"]: q["choices"] for q in REWARDS if "choices" in q}
 VALUES = ("resi", "attributes", "spirit", "life")
+QUEST = {q["id"]: q["quest"].lower() for q in REWARDS if "quest" in q}  # its name in the game, where ours is that of the boss or the item
+
+
+def _same(q: dict, g: dict) -> bool:
+    """Whether the guide means this quest. Some guides name the boss, some the quest, some both."""
+    return q.get("act") == g["act"] and (g["quest"].lower() in q["name"].lower() or QUEST.get(q["id"]) == g["quest"].lower())
+
+
+def _one_entry_each(quests: list[dict]) -> list[dict]:
+    """Until 1.18.0 a guide with the name of the quest made a second entry. Its tick goes to ours."""
+    ours, out = {(q.get("act"), QUEST[q["id"]]): q for q in quests if q["id"] in QUEST}, []
+    for q in quests:
+        first = ours.get((q.get("act"), q["name"].split(" (")[0].lower())) if q.get("from_guide") else None
+        if first is None or first is q:
+            out.append(q)
+        elif q.get("done") and not first.get("done"):
+            first.pop("guide", None)  # so that the reward it had says which one you took
+            first.update({"done": True, "reward": q["reward"]}, **({"done_at": q["done_at"]} if q.get("done_at") else {}))
+    return out
 
 
 def _fitting(choices: list[dict], reward: str) -> str | None:
@@ -74,12 +88,13 @@ def apply_choices(quests: list[dict], guide: str = "", english=lambda t: t) -> t
     for t in REWARDS:
         if not any(q["id"] == t["id"] for q in out) and t["name"].split(" (")[0].lower() not in names:
             out.append({k: v for k, v in t.items() if k not in ("choices", "quest")})
+    out = _one_entry_each(out)
     listed = quests_from_guide(guide)
     for q in out:
         choices = CHOICES.get(q["id"])
         if not choices:
             continue
-        there = next((g["reward"] for g in listed if g["act"] == q["act"] and g["quest"].lower() in q["name"].lower()), None)
+        there = next((g["reward"] for g in listed if _same(q, g)), None)
         advice = _fitting(choices, there) if there else None
         if not advice:  # guides without such a list name the item
             named = [c["key"] for c in choices if c.get("item") and re.search(rf"\b{re.escape(c['item'])}\b", guide, re.I)]
@@ -119,7 +134,7 @@ def merge_quests(existing: list[dict], guide: list[dict]) -> tuple[list[dict], b
     changed = False
     rank = {}
     for n, g in enumerate(guide):
-        hit = next((q for q in out if q.get("act") == g["act"] and g["quest"].lower() in q["name"].lower()), None)
+        hit = next((q for q in out if _same(q, g)), None)
         if hit is None:
             hit = {"id": _slug(g["quest"]), "act": g["act"], "name": f"{g['quest']} ({g['area']})",
                    "reward": g["reward"], "done": False, "from_guide": True}
@@ -127,10 +142,10 @@ def merge_quests(existing: list[dict], guide: list[dict]) -> tuple[list[dict], b
                 hit["id"] += "-2"
             out.append(hit)
             changed = True
-        if hit.get("area") != g["area"] and (hit.get("from_guide") or not next((t.get("area") for t in REWARDS if t["id"] == hit["id"]), None)):
+        if hit.get("area") != g["area"] and not next((t.get("area") for t in REWARDS if t["id"] == hit["id"]), None):
             hit["area"] = g["area"]
             changed = True
-        rank[hit["id"]] = n
+        rank.setdefault(hit["id"], n)
     in_order = sorted(out, key=lambda q: (q.get("act", 99), rank.get(q["id"], 999)))
     return in_order, changed or [q["id"] for q in in_order] != [q["id"] for q in existing]
 

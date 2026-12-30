@@ -151,6 +151,26 @@ class Choices(unittest.TestCase):
         own = {"id": "own", "act": 2, "name": "From the guide", "area": "Somewhere", "reward": "+1", "done": True, "from_guide": True}
         self.assertIn(own, campaign.apply_choices([own], "")[0])
 
+    def test_a_guide_that_names_the_quest(self):
+        """“Tribal Vengeance” stood next to “Ignagduk, the Bog Witch”, with the same 30 Spirit."""
+        listed = [{"act": q["act"], "area": "Somewhere else", "quest": name, "reward": q["reward"]} for q in campaign.REWARDS if q.get("area") for name in (q["name"].split(" (")[0], q.get("quest")) if name]
+        new, changed = campaign.merge_quests(list(rewards().values()), listed)
+        self.assertEqual((new, changed), (list(rewards().values()), False))
+        guide = GUIDE.replace("Venom Draught", "The Slithering Dead").replace("How it Plays", "Whakapanu Island — Great White One\n30% increased Global Armour, Evasion and Energy Shield\nHalls of the Dead — Tribal Medicine\nKaom's Lesson\nHow it Plays")
+        self.assertEqual([rewards(guide)[i]["guide"] for i in ("venom-draught", "great-white-one")], ["stone", rewards(GUIDE.replace("Tawhoa's Test\n+5 to Dexterity", "Great White One\n30% increased Global Armour, Evasion and Energy Shield"))["great-white-one"]["guide"]])
+
+    def test_the_second_entry_of_an_earlier_version(self):
+        """It goes, its tick and its reward stay."""
+        second = lambda i, name, act, reward, **more: {"id": i, "act": act, "name": f"{name} (Somewhere)", "area": "Somewhere", "reward": reward, "done": True, "from_guide": True, **more}  # noqa: E731
+        old = [*rewards(GUIDE).values(), second("tribal-vengeance", "Tribal Vengeance", 3, "+30 Spirit", done_at="2026-12-01 10:00:00"), second("the-slithering-dead", "The Slithering Dead", 3, "25% increased Mana Regeneration Rate"),
+               second("dark-mists", "Dark Mists", 3, "another act")]
+        new, changed = campaign.apply_choices(old, GUIDE)
+        q = {x["id"]: x for x in new}
+        self.assertEqual((changed, campaign.apply_choices(new, GUIDE)), (True, (new, False)))
+        self.assertEqual((len(new), "tribal-vengeance" in q, "the-slithering-dead" in q, "dark-mists" in q), (len(campaign.REWARDS) + 1, False, False, True))
+        self.assertEqual((q["ignagduk"]["done"], q["ignagduk"]["done_at"], q["ignagduk"]["spirit"], q["venom-draught"]["done"]), (True, "2026-12-01 10:00:00", 30, True))
+        self.assertIn("Mana Regeneration", q["venom-draught"]["reward"])
+
     def test_every_choice_can_be_told_apart(self):
         for q in campaign.REWARDS:
             for c in q.get("choices", []):
@@ -283,6 +303,21 @@ class InTheApp(unittest.TestCase):
             server.add_quests_from_guide()
             c = server.state()["calculated"]
             self.assertEqual((c["attributes"]["int"], c["attributes"]["str"], c["life_estimated"]), (there, 45, 1010), (done_at, then))
+
+    def test_the_second_entry_and_the_values_you_have_entered(self):
+        """The tick was at “Tribal Vengeance”, which gave nothing. Your values have the Spirit if you entered them later."""
+        server.write(server.C.guide, "")
+        for done_at, more in (("2026-12-01 10:00:00", 0), (None, 0), ("2026-12-03 10:00:00", 30)):
+            server.add_quests_from_guide()
+            server.change_character({"quests": {"ignagduk": False}})
+            server.sync_character(self.PANEL)
+            char, before = server.read_char(), server.state()["calculated"]["spirit_estimated"]
+            char["sync"]["time"] = "2026-12-02 10:00:00"
+            char["quests"].append({"id": "tribal-vengeance", "act": 3, "name": "Tribal Vengeance (The Azak Bog)", "area": "The Azak Bog", "reward": "+30 Spirit", "done": True, "done_at": done_at, "from_guide": True})
+            server.write_json(server.C.character, char)
+            server.add_quests_from_guide()
+            self.assertTrue(self.quest("ignagduk")["done"])
+            self.assertEqual(server.state()["calculated"]["spirit_estimated"] - before, more, done_at)
 
     def test_everything_before_your_act(self):
         """The button of the setup. It has to settle the rewards as well, before you enter your values."""

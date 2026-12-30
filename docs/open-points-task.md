@@ -184,7 +184,7 @@ Keep this table up to date and push it with every group. State: open, done, gone
 | 46. Editor of the tree | done | | |
 | 47. Many changes without closing the tree | done | | a plan that was cancelled looks in the log like one that was not: such points are shown as before and named |
 | 48. Ascendancy out of the name of a build | done | | |
-| 52. Quest instead of boss in a guide | open | | |
+| 52. Quest instead of boss in a guide | done | | a second entry from earlier goes, its tick and reward stay |
 | 62. Full disk loses an answer | open | | |
 | **B** | | | Tests, numbers, push: |
 | 21. Block chance, reload time | open | | |
