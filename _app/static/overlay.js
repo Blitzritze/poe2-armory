@@ -12,7 +12,7 @@
   const show = () => {
     $('#ov-pin').classList.toggle('on', !!settings.pinned); $('#ov-pin').setAttribute('aria-pressed', !!settings.pinned);
     $('#ov-pin').title = settings.pinned ? L('Pinned: stays open even when you click into the game') : L('Pin: overlay stays open even when you click into the game');
-    $('#ov-hotkey').textContent = settings.hotkey.replace('Control', L('Ctrl')).replace('Shift', L('Shift')).replace(/\+/g, ' + ');
+    $('#ov-hotkey').textContent = keyShown(settings.hotkey, ' + ');
     $('#ov-opacity').value = settings.opacity;
     $('#ov-tracker').checked = settings.tracker !== false;
     $('#ov-answers').checked = settings.answers !== false;
@@ -54,11 +54,10 @@
     try {
       const k = await api('/api/game-keys');
       box.innerHTML = !k.close.length ? L('<div class="warning small">The app did not find the keys in the settings of the game. Start the game once, then open this page again.</div>')
-        : `<div class="ov-room-list">${k.windows.filter(w => w.keys.length).map(w => `<label><input type="checkbox" data-room="${w.id}" ${settings.room_windows.includes(w.id) ? 'checked' : ''}> ${ROOM_NAMES[w.id]} ${w.keys.map(x => `<kbd>${keyShown(x)}</kbd>`).join(' ')}</label>`).join('')}</div>` +
-          L`<div class="quiet small">If you close a window with the mouse, press ${`<kbd>${keyShown(k.close[0])}</kbd>`} afterwards. Otherwise everything appears over it when you open it again.</div>`;
+        : `<div class="ov-room-list">${k.windows.filter(w => w.keys.length).map(w => `<label><input type="checkbox" data-room="${w.id}" ${settings.room_windows.includes(w.id) ? 'checked' : ''}> ${ROOM_NAMES[w.id]} ${w.keys.map(x => `<kbd>${esc(keyShown(x))}</kbd>`).join(' ')}</label>`).join('')}</div>` +
+          L`<div class="quiet small">If you close a window with the mouse, press ${`<kbd>${esc(keyShown(k.close[0]))}</kbd>`} afterwards. Otherwise everything appears over it when you open it again.</div>`;
     } catch (e) { box.innerHTML = `<div class="error small">${esc(e.message)}</div>`; }
   };
-  const keyShown = name => esc(name.split('+').map(x => ({ Ctrl: L('Ctrl'), Space: L('Space') })[x] || x).join('+'));
   const saveRoom = async windows => { settings = await ov.room({ on: $('#ov-room').checked, windows }); show(); };
   $('#ov-room').addEventListener('change', () => { saveRoom(settings.room_windows); drawRoom(); });
   $('#ov-room-more').addEventListener('change', () => saveRoom($$('#ov-room-more [data-room]:checked').map(x => x.dataset.room)));

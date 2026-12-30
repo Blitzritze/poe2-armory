@@ -1260,11 +1260,12 @@ class OverlayPanel(Page):
         const boxes = {}, $ = s => boxes[s] ??= box(), $$ = () => [], page = {}, { addEventListener, removeEventListener } = hears(page), click = s => $(s).on.click?.forEach(f => f());
         const L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), esc = String, poll = () => {}, showTab = () => {}, wait = () => new Promise(done => setTimeout(done, 5));
         const api = async (path, d) => (path === '/api/game-keys' ? { windows: [{ id: 'inventory', keys: ['I'] }], close: ['Space'] } : { on: windows = d ? d.on : windows });
+        const { keyShown } = require(KEYS);
         let windows = false; const program = { hotkey: 'F2', opacity: 1, pinned: false, tracker: true, room: false, room_windows: ['inventory'], gameSeen: false }, asked = [];
         let opened;
         const overlay = { settings: async () => ({ ...program }), onShow: f => { opened = f; }, hide: () => asked.push('hide'), setHotkey: async k => { asked.push(k); program.hotkey = k; return { ok: true, settings: { ...program } }; } };
         globalThis.window = { overlay }; globalThis.document = { documentElement: { classList: { contains: () => true }, style: { setProperty() {} } } };
-        eval(code);"""
+        eval(code);""".replace("KEYS", json.dumps(str(STATIC / "keys.js")))
 
     def test_it_shows_what_is_on(self):
         """Pinned, the quest tracker and the start with Windows can also be changed in the menu next to the clock, and the game is only seen later. The panel went on showing how it
@@ -1287,6 +1288,20 @@ class OverlayPanel(Page):
               return [told, $('#ov-status').innerHTML.includes('You need this key in the game'), program.hotkey];
             });""", {"hotkey": "Space", "hotkey_needed": True}, {"hotkey": "F2", "hotkey_needed": False})
         self.assertEqual(shown, [[["The overlay opens with Space"], True, "Space"], [[], False, "F2"]])
+
+    def test_keys_as_they_are_printed_on_the_keyboard(self):
+        """“Space”, “Up” and “PageDown” stood there in every language, in the menu next to the clock also “Control”. What is stored stays as it is."""
+        keys = ["Control+Alt+Shift+F5", "Space", "Up", "Control+PageDown", "Ctrl+Page Up", "Backspace", "Delete", "Insert", "Home", "Num5", "Num 5", "NumDec", "Mouse 3", "Esc", "Control+Plus", "Ö", "#174", "VolumeUp"]
+        shown = self.run_page("keys.js", [], r"""
+            const Language = require(given.language), { keyShown } = require(file), own = JSON.parse(require('fs').readFileSync(given.own, 'utf8'));
+            Language.activate(given.code, given.code === 'en' ? null : own, own); return given.keys.map(k => keyShown(k));""",
+                               *({"language": str(STATIC / "language.js"), "own": str(STATIC / f"languages/{'de' if code == 'en' else code}.json"), "code": code, "keys": keys} for code in ("en", "de", "fr", "ja")))
+        self.assertEqual(shown[0], ["Ctrl+Alt+Shift+F5", "Space", "↑", "Ctrl+Page Down", "Ctrl+Page Up", "Backspace", "Del", "Ins", "Home", "Num 5", "Num 5", "Num .", "Mouse 3", "Esc", "Ctrl++", "Ö", "#174", "VolumeUp"])
+        self.assertEqual(shown[1], ["Strg+Alt+Umschalt+F5", "Leertaste", "↑", "Strg+Bild ↓", "Strg+Bild ↑", "Rücktaste", "Entf", "Einfg", "Pos1", "Num 5", "Num 5", "Num ,", "Maustaste 3", "Esc", "Strg++", "Ö", "#174", "VolumeUp"])
+        self.assertEqual(shown[2][:9], ["Ctrl+Alt+Maj+F5", "Espace", "↑", "Ctrl+Pg suiv", "Ctrl+Pg préc", "Retour arrière", "Suppr", "Inser", "Début"])
+        self.assertEqual(shown[3][1], "スペース")
+        main = (STATIC.parent / "overlay" / "main.js").read_text(encoding="utf-8")
+        self.assertNotRegex(main, r"L`[^`]*\$\{settings\.hotkey\}")
 
     def test_the_start_with_windows_in_the_menu(self):
         """The menu next to the clock showed how it was when the overlay started, also after a click on the switch in the panel."""

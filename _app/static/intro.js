@@ -15,7 +15,7 @@ const introHas = f => !!INTRO.state?.active.includes(f);
 const introShows = f => !!TOUR || introHas(f);  // the example has an AI and Path of Building 2, whether you use them or not
 const introLater = f => TOUR && !introHas(f) && L('This is optional. You can set it up at any time in the settings.');
 const introOverlay = () => document.documentElement.classList.contains('overlay');  // this page is the overlay
-const introKey = () => `<kbd>${esc((INTRO.state?.key || 'F2').replace('Control', L('Ctrl')).replace('Shift', L('Shift')).replace(/\+/g, ' + '))}</kbd>`;
+const introKey = () => `<kbd>${esc(keyShown(INTRO.state?.key || 'F2', ' + '))}</kbd>`;
 const introTab = t => `#tabs [data-tab="${t}"]`;
 const introName = t => (t ? $(`${introTab(t)} .lbl${t === 'advisor' ? (introShows('ai') ? '[data-ai]' : '[data-no-ai]') : ''}`).textContent : L('Outside of the tabs'));
 const introWindow = id => () => $(id)?.closest('.window') || $(id);

@@ -9,6 +9,7 @@ const path = require('path');
 const fs = require('fs');
 const Language = require('../static/language.js');
 const { L, LS } = Language;
+const { keyShown } = require('../static/keys.js');
 
 const portFrom = argv => Number((argv.find(a => a.startsWith('--port=')) || '').split('=')[1]) || 0;
 let port = portFrom(process.argv) || 8737;
@@ -444,10 +445,10 @@ async function readAutostart() {
 
 function trayMenu() {
   if (!tray) return;
-  const status = hotkeyError ? L`${settings.hotkey} is taken by another program` : gameSeen ? L`${settings.hotkey} ready` : L('Game not detected yet');
+  const key = keyShown(settings.hotkey), status = hotkeyError ? L`${key} is taken by another program` : gameSeen ? L`${key} ready` : L('Game not detected yet');
   tray.setToolTip(`PoE 2 Armory – Overlay\n${status}`);
   tray.setContextMenu(Menu.buildFromTemplate([
-    { label: L`Open overlay (${settings.hotkey})`, click: showWindow },
+    { label: L`Open overlay (${key})`, click: showWindow },
     { label: L('Pinned'), type: 'checkbox', checked: settings.pinned, click: m => { settings.pinned = m.checked; writeSettings(); } },
     { label: L('Quest tracker on top of the game'), type: 'checkbox', checked: settings.tracker !== false, click: m => { settings.tracker = m.checked; trackerClosed = false; writeSettings(); } },
     { label: L('Open in browser'), click: () => shell.openExternal(baseUrl()) },

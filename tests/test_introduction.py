@@ -392,6 +392,7 @@ class Steps(Page):
     CODE = r"""
         const L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), log = [], listeners = {};
         let open = given.open || 'character';
+        globalThis.keyShown = k => k;
         const TOUR = given.tour ? { from: '' } : null;
         const element = q => ({ textContent: q, outerHTML: '', nextElementSibling: { outerHTML: '' }, closest: () => null, classList: { contains: c => (c === 'active' ? q === '#tab-' + open : false) }, click: () => { open = q.match(/data-tab="(\w+)"/)[1]; log.push('click ' + open); } });
         const window = {}, document = { documentElement: { classList: { contains: () => !!given.overlay } }, hasFocus: () => given.focus !== false, querySelector: () => given.dialog || null, addEventListener: () => {},
