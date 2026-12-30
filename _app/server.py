@@ -914,7 +914,8 @@ def ai_endgame() -> dict:
               for x in objects_of(json_of(r["answer"]).get("points")) if (text := " ".join(texts_of(x.get("text"))))]
     if not points:
         raise RuntimeError("The AI did not deliver a checklist.")
-    with LOCK:
+    listed = "\n".join(f"- {text} ({why})" for text, why, _ in points[:15])
+    with storing(listed), LOCK:
         d = read_json(C.endgame, {"checklist": []})
         old = {x["text"]: x for x in d.get("checklist", [])}
         d["checklist"] = [{"id": secrets.token_hex(3), "text": text, "why": why, "important": important,
@@ -922,7 +923,7 @@ def ai_endgame() -> dict:
                           for text, why, important in points[:15]]
         d["status"] = now()
         write_json(C.endgame, d)
-    ai_history("Endgame checklist", "\n".join(f"- {x['text']} ({x['why']})" for x in d["checklist"]))
+    ai_history("Endgame checklist", listed)
     return endgame_answer()
 
 
@@ -1388,7 +1389,7 @@ def ai_search(wish: str, adapt: str | None = None) -> dict:
         raise RuntimeError("The AI did not deliver a search string.")
     entry = {"id": secrets.token_hex(4), "name": str(d.get("name") or wish)[:80], "string": s[:SEARCH_STORED],
              "source": "AI", "explanation": str(d.get("explanation") or "")[:300], "wish": wish, "created": now(), "game": code}
-    with LOCK:
+    with storing(f"**{entry['name']}**\n\n`{s}`\n\n{entry['explanation']}"), LOCK:
         everything = read_searches()
         if old:
             entry.update(name=old["name"], explanation=entry["explanation"], id=old["id"])
@@ -2840,7 +2841,7 @@ def evaluate_patch() -> dict:
         new_md = re.sub(r"^```\w*\n|\n```$", "", new_md).strip()
     if not new_md.startswith(tuple(f"# {x}" for x in translation.in_all_languages("Patch status"))):
         raise RuntimeError("Unexpected answer from the AI: " + new_md[:200])
-    with LOCK:
+    with storing(new_md), LOCK, all_or_nothing(C.patch_md, C.patch_json):
         if translation.exists(C.patch_md):
             C.archive.mkdir(exist_ok=True)
             shutil.copy2(C.patch_md, C.archive / f"patch-status_{datetime.now():%Y%m%d_%H%M}.md")
@@ -2854,7 +2855,8 @@ def evaluate_patch() -> dict:
         done = patch_evaluated({**info, "status_text": None})
         info["status_text"] = gamedata.patch_name(*done) if done else info.get("status_text")
         write_json(C.patch_json, info)
-    add_to_history("Patch notes evaluated: " + ", ".join(n["name"] for n in st["new"]) + f". New status: {info['status_text']}")
+    with contextlib.suppress(OSError):  # only a line in the history
+        add_to_history("Patch notes evaluated: " + ", ".join(n["name"] for n in st["new"]) + f". New status: {info['status_text']}")
     return {"ok": True, "status": info["status_text"], "duration_ms": r.get("duration_ms")}
 
 
@@ -3499,13 +3501,44 @@ def test_ai() -> None:
     threading.Thread(target=run, daemon=True).start()
 
 
-def ai_history(title: str, answer: str, others: list[str] | None = None) -> None:
-    """`others`: items the answer is about as well, for ai_advice(). The page does not show them."""
+NOT_SAVED = {"answer": "The answer of the AI could not be saved. The disk may be full, or another program has a file open. Copy the answer if you still need it."}
+
+
+class NotSaved(RuntimeError):
+    """The request is used up and its answer cannot be stored. do_POST sends it along, and the page shows it."""
+
+    def __init__(self, answer: str):
+        super().__init__(NOT_SAVED["answer"])
+        self.answer = answer
+
+
+@contextlib.contextmanager
+def storing(answer: str):
+    """Around everything that stores an answer in a place of its own."""
+    try:
+        yield
+    except OSError as e:
+        translation.report(f"An answer of the AI could not be saved: {e}")
+        raise NotSaved(answer) from e
+
+
+def with_history(r: dict, title: str, others: list[str] | None = None) -> dict:
+    """An answer that is only text. If it cannot be saved, the page still shows it and says so."""
+    return r if ai_history(title, r["answer"], others) else {**r, "not_saved": NOT_SAVED["answer"]}
+
+
+def ai_history(title: str, answer: str, others: list[str] | None = None) -> bool:
+    """`others`: items the answer is about as well, for ai_advice(). The page does not show them. Returns whether it is saved."""
     checks = ("Check: ", "Check kept items: ")  # these stay as they are: ai_advice() reads in them which items the answer is about. The page translates them
     title = " · ".join(x if x.startswith(checks) else translation.ls(x) for x in title.split(" · ")) if title.startswith(checks) else translation.ls(title)
     title += f" · Check kept items: {', '.join(others)}" if others else ""
     with LOCK:
-        append(C.ai, f"## {now()} · {title}\n\n{answer.strip()}\n\n", None)
+        try:
+            append(C.ai, f"## {now()} · {title}\n\n{answer.strip()}\n\n", None)
+        except OSError as e:
+            translation.report(f"An answer of the AI could not be saved: {e}")
+            return False
+    return True
 
 
 def waystone_text(w: dict) -> str:
@@ -3620,8 +3653,7 @@ def ai_check(ids: list[str]) -> dict:
     title = "Check: " + ", ".join(names)
     if crafts:
         title += " · Crafting result: " + ", ".join(crafts)
-    ai_history(title, r["answer"], named_too(r["answer"], z, names))
-    return r
+    return with_history(r, title, named_too(r["answer"], z, names))
 
 
 @ai_at_work()
@@ -3644,8 +3676,7 @@ def ai_kept() -> dict:
         "No overall summary, no other topics. At the end one line **Discard:** with everything that can go (or “nothing”).\n"
     )
     r = ask_ai(context(z, ("knowledge", "character", "gear", "guide_gear", "kept", "stash", "patch"), crafting=True) + "\n\n" + instruction)
-    ai_history("Check kept items: " + ", ".join(names), r["answer"], named_too(r["answer"], z, names))
-    return r
+    return with_history(r, "Check kept items: " + ", ".join(names), named_too(r["answer"], z, names))
 
 
 @ai_at_work()
@@ -3669,8 +3700,7 @@ def ai_overall() -> dict:
     )
     r = ask_ai(context(z, crafting=True) + "\n\n" + instruction)
     names = [(poeitem.parse(a["text"]) or {}).get("name", "?") for a in kept]
-    ai_history("Full check", r["answer"], names + named_too(r["answer"], z, names))
-    return r
+    return with_history(r, "Full check", names + named_too(r["answer"], z, names))
 
 
 QUESTION_WAIT_S = 8
@@ -3693,8 +3723,7 @@ def ai_question(question: str) -> dict:
     z = state()
     more = pob_more_text()  # first, otherwise it would wait behind the numbers for crafting
     r = ask_ai(context(z, crafting=True) + skills_in_question(question, z) + more + "\n\n# Question of the player\n" + question.strip())
-    ai_history("Question: " + " ".join(question.split())[:80], r["answer"], named_too(r["answer"], z))  # the title is one line, the answer begins below it
-    return r
+    return with_history(r, "Question: " + " ".join(question.split())[:80], named_too(r["answer"], z))  # the title is one line, the answer begins below it
 
 
 IMAGE_MAX = 25 * 1024 * 1024
@@ -5626,8 +5655,7 @@ def ai_skills() -> dict:
         "At the end **Next steps:** with 1–3 steps. Be brief."
     )
     r = ask_ai(context(z, ("knowledge", "character", "gear", "skills", "stash", "patch")) + pob_more_text(tree_too=False) + "\n\n" + instruction)
-    ai_history("Skills compared with the guide", r["answer"])
-    return r
+    return with_history(r, "Skills compared with the guide")
 
 
 def weapon_sets_for(skill: str, equip: dict) -> list[int] | None:
@@ -7174,7 +7202,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(404, b"not found", "text/plain")
         except Exception as e:  # noqa: BLE001
             translation.problem(e, urlparse(self.path).path)
-            return self._json({"error": str(e)}, 500)
+            return self._json({"error": str(e), **({"unsaved": e.answer} if isinstance(e, NotSaved) else {})}, 500)
 
 
 class LogFile(io.TextIOWrapper):
@@ -7461,7 +7489,7 @@ def setup_build(guide: str, description: str, link: str, from_file: bool = False
     section = str(j.get("section") or "").strip()
     if not section.startswith("## Build"):
         section = f"## Build: {name}\n{section}"
-    with LOCK:
+    with storing(section), LOCK, all_or_nothing(C.guide, C.knowledge, C.character, C.searches):
         if guide and not (from_file and translation.exists(C.guide)):  # a guide you have pasted says more: quest rewards and search strings come from it
             write(C.guide, guide)
         write(C.knowledge, characters.set_knowledge_build(read(C.knowledge), section))
@@ -7486,7 +7514,8 @@ def setup_build(guide: str, description: str, link: str, from_file: bool = False
     except Exception as e:  # noqa: BLE001
         translation.report(f"Quest rewards from the guide not added: {e}")
     ai_history("Setup: build", section)
-    add_to_history(f"Build set up: {name}.")
+    with contextlib.suppress(OSError):  # only a line in the history
+        add_to_history(f"Build set up: {name}.")
     return {"section": section, "name": name, "unsure": char["build"]["unsure"],
             "focus": char["build"]["focus"], "weapons": char["relevant_weapons"]}
 

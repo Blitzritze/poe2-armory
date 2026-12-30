@@ -196,7 +196,7 @@ $('#search-list').addEventListener('click', async e => {
   if (b.dataset.search === 'adapt') {
     if (!await aiReady()) return;
     b.disabled = true; b.textContent = L('The AI is building the search string');
-    try { await keepSearches(api('/api/ai/search', { adapt: s.id })); } catch (err) { showMessage(err.message); }
+    try { await keepSearches(api('/api/ai/search', { adapt: s.id })); } catch (err) { if (!err.shown) showMessage(err.message); }
     return renderSearches();
   }
   if (b.dataset.search === 'delete' && await askYesNo(L`Delete “${searchName(s)}”?`, L('Delete'))) {

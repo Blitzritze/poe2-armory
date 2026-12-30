@@ -221,6 +221,76 @@ class Equip(Demo):
         self.assertEqual(there, [["Entropy Vise"], ["Cerulean Sombre Gloves"]])
 
 
+class Answers(Demo):
+    """The disk was full when an answer of the AI came: the request was used up, and nobody saw the answer."""
+
+    TEXT = {"answer": "Take the **ring**.", "duration_ms": 1000, "model": "Made up", "provider": "claude"}
+
+    def setUp(self):
+        super().setUp()
+        for p in (mock.patch.object(server, "context", lambda *a, **k: ""), mock.patch.object(server, "pob_more_text", lambda *a, **k: ""), mock.patch.object(server, "pob_wait", mock.Mock()),
+                  mock.patch.object(server, "craft_texts", lambda *a: {}), mock.patch.object(server, "check_patch", mock.Mock()), mock.patch.object(server, "add_quests_from_guide", mock.Mock())):
+            p.start()
+            self.addCleanup(p.stop)
+        server._SHORT.left_out = []
+        server.new_drop(GLOVES)
+        server.state()  # brings the files up to date
+
+    def files(self):
+        return {p.name: p.read_bytes() for p in server.C.dir.iterdir() if p.is_file()}
+
+    def full(self, name):
+        """Nothing can be written into this file."""
+        write, append = server.write, server.append
+
+        def no_space(real):
+            def f(p, *a):
+                if p.name == name:
+                    raise FULL
+                return real(p, *a)
+            return f
+        return mock.patch.multiple(server, write=no_space(write), append=no_space(append))
+
+    def test_an_answer_in_words(self):
+        for ask in (lambda: server.ai_check([]), server.ai_kept, server.ai_overall, lambda: server.ai_question("Which ring?"), lambda: server.ai_skills()):
+            with mock.patch.object(server.ai, "ask", lambda *a, **k: dict(self.TEXT)):
+                self.assertNotIn("not_saved", ask())
+                before = self.files()
+                with self.full("ai-history.md"):
+                    r = ask()
+            self.assertEqual((r["answer"], r["not_saved"]), (self.TEXT["answer"], server.NOT_SAVED["answer"]))
+            self.assertEqual(self.files(), before)
+
+    def not_saved(self, file, answer, ask, shown):
+        before = self.files()
+        with mock.patch.object(server.ai, "ask", lambda *a, **k: {**self.TEXT, "answer": answer}), self.full(file), self.assertRaises(server.NotSaved) as e:
+            ask()
+        self.assertEqual((str(e.exception), self.files()), (server.NOT_SAVED["answer"], before), file)
+        for x in shown:
+            self.assertIn(x, e.exception.answer)
+
+    def test_an_answer_with_a_place_of_its_own(self):
+        self.not_saved("endgame.json", '{"points": [{"text": "Buy a ring", "why": "Cold is low"}]}', server.ai_endgame, ["Buy a ring (Cold is low)"])
+        self.not_saved("search-strings.json", '{"name": "Rings", "string": "\\"ring\\"", "explanation": "Finds rings"}', lambda: server.ai_search("rings"), ["Rings", '"ring"', "Finds rings"])
+        summary = json.dumps({"build_name": "Vines", "section": "## Build: Vines\n- Physical spells", "vendor_regex": "vine"})
+        for file in ("knowledge.md", "character.json", "search-strings.json"):
+            self.not_saved(file, summary, lambda: server.setup_build("a guide " * 40, "", ""), ["- Physical spells"])
+        news = {"new": [{"name": "9.9.9", "source": "web", "version": "9.9.9", "hotfix": 0}]}
+        with mock.patch.object(server, "patch_status", lambda: news), mock.patch.object(server, "patch_notes", lambda n: "Rings are better"):
+            for file in ("patch-status.md", "patch-status.json"):
+                self.not_saved(file, "# Patch status\n- Rings are better", server.evaluate_patch, ["Rings are better"])
+
+    def test_the_page_gets_the_answer(self):
+        web = server.SingleServer(("127.0.0.1", 0), server.Handler)
+        threading.Thread(target=web.serve_forever, kwargs={"poll_interval": .01}, daemon=True).start()
+        self.addCleanup(web.server_close)
+        self.addCleanup(web.shutdown)
+        q = urllib.request.Request(f"http://127.0.0.1:{web.server_address[1]}/api/ai/endgame", b"{}", {"X-Token": server.TOKEN})
+        with mock.patch.dict(server.STATUS, port=web.server_address[1]), mock.patch.object(server, "ai_endgame", side_effect=server.NotSaved("- Buy a ring")), self.assertRaises(urllib.error.HTTPError) as e:
+            urllib.request.urlopen(q, timeout=10)
+        self.assertEqual(json.loads(e.exception.read()), {"error": server.NOT_SAVED["answer"], "unsaved": "- Buy a ring"})
+
+
 class Backup(Demo):
     def test_an_interrupted_backup_is_made_again(self):
         """It is made once a day, so half of one must not count as the backup of the day."""

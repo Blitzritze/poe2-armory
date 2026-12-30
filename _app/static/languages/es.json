@@ -2451,7 +2451,9 @@
     "Saved for {0}, the character you had when you copied it.": "Guardado en {0}, el personaje que tenías al copiarlo.",
     "{0}: not saved, its character is deleted.": "{0}: no guardado, su personaje está eliminado.",
     "Behind a point of one weapon set your tree has other points, which the game does not allow: {0}. Please correct your tree.": "Detrás de un punto de un set de armas, tu árbol tiene otros puntos, y el juego no lo permite: {0}. Corrige tu árbol.",
-    "Your tree needs a look: the game log does not say what you have confirmed. Please compare it with the game in the Passive Tree tab.": "Revisa tu árbol: el registro del juego no dice qué confirmaste. Compáralo con el juego en la pestaña Árbol de pasivas."
+    "Your tree needs a look: the game log does not say what you have confirmed. Please compare it with the game in the Passive Tree tab.": "Revisa tu árbol: el registro del juego no dice qué confirmaste. Compáralo con el juego en la pestaña Árbol de pasivas.",
+    "An answer of the AI could not be saved: {0}": "No se pudo guardar una respuesta de la IA: {0}",
+    "The answer of the AI could not be saved. The disk may be full, or another program has a file open. Copy the answer if you still need it.": "No se pudo guardar la respuesta de la IA. Puede que el disco esté lleno o que otro programa tenga un archivo abierto. Copia la respuesta si todavía la necesitas."
   },
   "_same_as_game": {
     "texts": {

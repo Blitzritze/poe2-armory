@@ -2452,6 +2452,8 @@
     "Saved for {0}, the character you had when you copied it.": "{0} için kaydedildi: kopyaladığında seçili olan karakter.",
     "{0}: not saved, its character is deleted.": "{0}: kaydedilmedi, karakteri silinmiş.",
     "Behind a point of one weapon set your tree has other points, which the game does not allow: {0}. Please correct your tree.": "Ağacında bir silah setinin puanının arkasında başka puanlar var, oyun buna izin vermez: {0}. Lütfen ağacını düzelt.",
-    "Your tree needs a look: the game log does not say what you have confirmed. Please compare it with the game in the Passive Tree tab.": "Ağacına bir bak: oyun günlüğü neyi onayladığını söylemiyor. Lütfen Pasif ağacı sekmesinde oyunla karşılaştır."
+    "Your tree needs a look: the game log does not say what you have confirmed. Please compare it with the game in the Passive Tree tab.": "Ağacına bir bak: oyun günlüğü neyi onayladığını söylemiyor. Lütfen Pasif ağacı sekmesinde oyunla karşılaştır.",
+    "An answer of the AI could not be saved: {0}": "Yapay zekânın bir yanıtı kaydedilemedi: {0}",
+    "The answer of the AI could not be saved. The disk may be full, or another program has a file open. Copy the answer if you still need it.": "Yapay zekânın yanıtı kaydedilemedi. Disk dolu olabilir ya da başka bir program bir dosyayı açık tutuyor. Hâlâ gerekiyorsa yanıtı kopyala."
   }
 }

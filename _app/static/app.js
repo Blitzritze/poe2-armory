@@ -42,6 +42,7 @@ async function api(path, data, retry = true) {
   }
   if (r.status === 409) poll(true);  // it loads the page of the other character
   const unread = { error: L`Response ${r.status}` }, j = await r.json().catch(() => unread);
+  if (j.unsaved) { showUnsaved(LS(j.error), j.unsaved); throw Object.assign(new Error(LS(j.error)), { shown: true }); }  // the request is used up
   if (!r.ok || j === unread) throw new Error(LS(j.error) || L`Error ${r.status}`);  // the state of the update also has an “error”, that is an answer
   if (j.game_language && j.game_language !== gameTexts) {
     gameTexts = j.game_language; gameLanguage = gameTexts.split('+')[0]; IN_GAME = {}; NAMES = {}; NAMES_RX = null;
@@ -557,7 +558,7 @@ async function askAi(el, path, data, button, title = '') {
   if (button) button.disabled = true;
   try {
     const r = await api(path, data);
-    show(md(aiText(r.answer)) + `<div class="ai-meta">${esc(r.model || L('AI'))}${r.experimental ? L(' (experimental)') : ''} · ${r.duration_ms ? fmt(Math.round(r.duration_ms / 1000)) + ' s' : ''}${(r.shortened || []).length ? L` · left out to save space: ${esc(r.shortened.map(x => LS(x)).join(', '))}` : ''}</div>`);
+    show((r.not_saved ? `<div class="note small">${esc(LS(r.not_saved))}</div>` : '') + md(aiText(r.answer)) + `<div class="ai-meta">${esc(r.model || L('AI'))}${r.experimental ? L(' (experimental)') : ''} · ${r.duration_ms ? fmt(Math.round(r.duration_ms / 1000)) + ' s' : ''}${(r.shortened || []).length ? L` · left out to save space: ${esc(r.shortened.map(x => LS(x)).join(', '))}` : ''}</div>`);
   } catch (e) { show(L`<div class="error">Error: ${esc(e.message)}</div>`); }
   if (button) button.disabled = false;
 }

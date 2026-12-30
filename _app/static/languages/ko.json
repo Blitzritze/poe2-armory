@@ -2451,7 +2451,9 @@
     "Saved for {0}, the character you had when you copied it.": "복사할 때 사용하던 캐릭터 {0}에 저장했습니다.",
     "{0}: not saved, its character is deleted.": "{0}: 저장되지 않음, 해당 캐릭터가 삭제되었습니다.",
     "Behind a point of one weapon set your tree has other points, which the game does not allow: {0}. Please correct your tree.": "한 무기 세트의 포인트 뒤에 다른 포인트가 있는데, 게임에서는 불가능합니다: {0}. 트리를 고쳐 주세요.",
-    "Your tree needs a look: the game log does not say what you have confirmed. Please compare it with the game in the Passive Tree tab.": "트리를 확인해 주세요. 무엇을 확정했는지 게임 로그에 나오지 않습니다. 패시브 트리 탭에서 게임과 비교해 주세요."
+    "Your tree needs a look: the game log does not say what you have confirmed. Please compare it with the game in the Passive Tree tab.": "트리를 확인해 주세요. 무엇을 확정했는지 게임 로그에 나오지 않습니다. 패시브 트리 탭에서 게임과 비교해 주세요.",
+    "An answer of the AI could not be saved: {0}": "AI 답변을 저장하지 못했습니다: {0}",
+    "The answer of the AI could not be saved. The disk may be full, or another program has a file open. Copy the answer if you still need it.": "AI 답변을 저장하지 못했습니다. 디스크가 가득 찼거나 다른 프로그램이 파일을 열어 두었을 수 있습니다. 아직 필요하면 답변을 복사해 주세요."
   },
   "_same_as_game": {
     "texts": {

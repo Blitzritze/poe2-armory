@@ -6,6 +6,7 @@
 //   await askText(text, value)      the text or null. A number as value asks for a number
 //   showMessage(text)               stays until OK or Esc
 //   await showWork(text, work)      one window that says what happens and then the result, work() returns its text
+//   showUnsaved(text, answer)       an answer of the AI that could not be saved, with a button to copy it
 //   await chooseScreenshot(hint)    what the server needs to read the picture, or null
 
 // The last errors of this page, for the self-test (self-test.js). It shortens them itself, after it has taken out names and folders: half a name would stay
@@ -57,6 +58,12 @@ async function openDialog({ text, yes, no, value }) {
 const askYesNo = (text, yes, no = L('Cancel')) => openDialog({ text, yes, no });
 const askText = (text, value = '') => openDialog({ text, value, yes: L('OK'), no: L('Cancel') });
 const showMessage = text => openDialog({ text, yes: L('OK') });
+const showUnsaved = (text, answer) => runDialog(`<p>${esc(text)}</p><div class="md unsaved">${md(aiText(answer))}</div>
+  <div class="button-group"><button class="button gold" type="button" data-copy>${L('Copy')}</button><button class="button" value="">${L('Close')}</button></div>`, d => {
+  d.dataset.stay = '';  // the answer would be gone
+  d.classList.add('wide');
+  d.querySelector('[data-copy]').addEventListener('click', async e => { if (await copyText(answer)) e.target.textContent = L('Copied ✓'); });
+});
 const askWithName = async (text, name, yes) => await runDialog(L`<p>${esc(text)}</p>
   <label class="small quiet">Type the name to confirm:<input type="text" autocomplete="off" spellcheck="false"></label>
   <div class="button-group"><button class="button gold" value="yes" disabled>${esc(yes)}</button><button class="button" value="">Cancel</button></div>`, d => {
