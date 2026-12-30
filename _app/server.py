@@ -1374,7 +1374,7 @@ def ai_search(wish: str, adapt: str | None = None, waystones: bool = False) -> d
         raise RuntimeError("What should be searched for?")
     code, d = language_of_game(), dictionary()
     examples = "\n".join(f"- {s['string']}  ({translation.english(s['name'])})" for s in [s for s in read_searches() if s.get("game", "en") == code][:3])
-    prompt = (context(state(), ("knowledge", "character", "gear")) +
+    prompt = (context(state(), ("knowledge", "character", "gear", "goals")) +
               "\n\n# Task\nCreate a search string for the search field in Path of Exile 2 (vendor window or stash). "
               "Rules: terms in quotation marks are combined with AND; inside a term regex applies "
               "(| or, . any character, * + repetition, ^ start of a line, $ end of a line, \\d digit); a ! at the beginning of a "
@@ -3689,7 +3689,7 @@ def ai_kept() -> dict:
         "attribute requirements)?\n"
         "No overall summary, no other topics. At the end one line **Discard:** with everything that can go (or “nothing”).\n"
     )
-    r = ask_ai(context(z, ("knowledge", "character", "gear", "guide_gear", "kept", "stash", "patch"), crafting=True) + "\n\n" + instruction)
+    r = ask_ai(context(z, ("knowledge", "character", "gear", "guide_gear", "kept", "stash", "patch", "goals"), crafting=True) + "\n\n" + instruction)
     return with_history(r, "Check kept items: " + ", ".join(names), named_too(r["answer"], z, names))
 
 
@@ -5760,7 +5760,7 @@ def ai_skills() -> dict:
         "(name uncut gems in the stash). After that missing skills, support gem capacity and Spirit. "
         "At the end **Next steps:** with 1–3 steps. Be brief."
     )
-    r = ask_ai(context(z, ("knowledge", "character", "gear", "skills", "stash", "patch")) + pob_more_text(tree_too=False) + "\n\n" + instruction)
+    r = ask_ai(context(z, ("knowledge", "character", "gear", "skills", "stash", "patch", "goals")) + pob_more_text(tree_too=False) + "\n\n" + instruction)
     return with_history(r, "Skills compared with the guide")
 
 

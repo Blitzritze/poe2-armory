@@ -102,6 +102,13 @@ class Requests(unittest.TestCase):
         server.switch_profile("Other")
         self.assertEqual((server.C.dir.name, server.STATUS["ai_active"]), ("Other", 0), "and afterwards it works")
 
+    def test_the_goals_go_along_with_every_question(self):
+        """The guide says so. They were missing in the check of the kept items and of the skills, and for the search strings."""
+        server.write_json(server.C.goals, {"goals": [{"id": "1", "text": "Reach 75% Chaos Resistance", "done": False}, {"id": "2", "text": "Get a new staff", "done": True}]})
+        for what in ("check", "kept", "full check", "question", "skills", "search", "endgame"):
+            question = self.ask("en", self.everything()[what])[0][0]
+            self.assertEqual((question.count("# Open goals of the player\n- Reach 75% Chaos Resistance\n"), "Get a new staff" in question.partition("# Open goals")[2].partition("\n#")[0]), (1, False), what)
+
     def test_waystones_without_what_is_dangerous_for_this_build(self):
         """The wish was the same for every build. In another language the texts of these modifiers were often missing, so the AI had to leave them out."""
         E, seen = server.endgame, []

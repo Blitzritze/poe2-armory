@@ -207,7 +207,7 @@ Keep this table up to date and push it with every group. State: open, done, gone
 | 45. Next points of the tree | done | | Each next point with its effect, free passive and ascendancy points, “only from level N” in the target of a build file. Notables and keystones named in a question, in English or in the words of the game, come with their English name, effect and whether they are allocated or in the target |
 | 55. “Create with AI” in Asian languages | done | | 150 wishes in whole sentences, before → now: Korean 44 → 138, Japanese under 50 → 148, Chinese 0 → 146, Thai 83 → 112, German 140 as before. In Korean, Japanese and Chinese what hardly fits is left out (44 to 69 modifiers instead of up to 100). A real Japanese wish got a right string |
 | 57. Waystones for your build | done | | The wish is made of the red rules of this build, and the AI gets the official texts of exactly these modifiers in the language of the game (before, 2 or 3 of 9 were missing there and the list was twice as long). A real English answer: 90 characters, covers all nine |
-| 61. Goals in every question | open | | |
+| 61. Goals in every question | done | | In all three, with a test for every question. With the demo character that is 246 characters more |
 | 64. List of models | open | | |
 | 65. Six questions at once | open | | |
 | 66. Patch notes and your skills | open | | |
