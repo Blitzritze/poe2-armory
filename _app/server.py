@@ -154,6 +154,9 @@ def ai_at_work():
     finally:
         with LOCK:
             STATUS["ai_active"] -= 1
+            change = not STATUS["ai_active"] and STATUS.get("waiting_for")
+        if change:
+            threading.Thread(target=make_the_change, daemon=True).start()
 
 
 # --- Files ---------------------------------------------------------------------------------
@@ -349,7 +352,7 @@ def shown_target(target: str, d: "game_language.Dictionary") -> str:
 def shown_status() -> dict:
     """STATUS for the page: the item you copied last and the one it has replaced are called there as in the game."""
     if is_example():
-        return {**STATUS, **dict.fromkeys(("vendor_mode", "keep_mode", "stash_mode", "gem_mode", "gear_mode", "last", "note")), "area": introduction.AREA}
+        return {**STATUS, **dict.fromkeys(("vendor_mode", "keep_mode", "stash_mode", "gem_mode", "gear_mode", "last", "note", "waiting_for")), "area": introduction.AREA}
     if not (d := dictionary()):
         return STATUS
     last, worn = STATUS["last"], STATUS.get("gear_last")
@@ -982,15 +985,107 @@ def maps_text() -> str:
             f"{st['deaths']} deaths). Latest: {last}.")
 
 
+# The game reports another character while the AI still answers for the old one. The change comes after the last answer. Until then everything from the game belongs to
+# the new character and waits here in its order: ("log", lines, None) and ("item", text, copied_now())
+WAITING: list[tuple] = []
+CHANGING = threading.Lock()
+
+
+def logged_message(z: str, names: list[str]) -> str:
+    """What the game says in this line of the log, a level-up and a death always as in an English game."""
+    if not (m := _LOG_LINE.match(z)):
+        return ""
+    if language_of_game() != "en" and (x := game_language.log_message(m.group(2), names)):
+        return f": {x[1]} ({class_in_log(m.group(2))}) is now level {x[2]}" if x[0] == "level" else f": {x[1]} has been slain."
+    return m.group(2)
+
+
+def reported_character(msg: str) -> str | None:
+    """Whose level-up or death it is."""
+    m = _LEVEL_LINE.match(msg) or re.match(r"^: (\S+) has been slain\.$", msg)
+    return m and m.group(1)
+
+
+def wait_for_character(name: str, lines: list[str]) -> None:
+    """lines: the rest of the log from the line that reports it. The modes were for the old character."""
+    with LOCK:
+        first = not STATUS.get("waiting_for")
+        WAITING.insert(0, ("log", lines, None))
+        STATUS["waiting_for"] = name
+        if first:
+            modes_off()
+        done = not STATUS.get("ai_active")  # it has finished in this moment
+    if first:
+        set_notification("profile", f"Character: {name}", "The app changes as soon as the AI has answered. What you copy until then belongs to this character.")
+    if done:
+        threading.Thread(target=make_the_change, daemon=True).start()
+
+
+def comes_later(kind: str, what) -> bool:
+    """While the app waits for the change: keeps lines of the log or the text of a copied item until then."""
+    with LOCK:
+        if not STATUS.get("waiting_for"):
+            return False
+        if kind == "log":  # the last one reported counts
+            names = character_names()
+            STATUS["waiting_for"] = next((n for z in reversed(what) if (n := reported_character(logged_message(z, names))) in names), STATUS["waiting_for"])
+        WAITING.append((kind, what, None if kind == "log" else {**copied_now(), "paths": Paths(BASE / (profile_for_name(STATUS["waiting_for"]) or C.dir.name))}))
+        return True
+
+
+def make_the_change() -> None:
+    """The last answer is stored: now everything that has waited comes in its order, the change of the character first."""
+    with CHANGING:
+        modes = {k: STATUS[k] for k in MODES}  # switched on while it has waited
+        try:
+            while True:
+                with LOCK:
+                    if STATUS.get("ai_active"):
+                        return
+                    if not WAITING:
+                        STATUS["waiting_for"] = None
+                        return
+                    kind, what, copied = WAITING.pop(0)
+                try:
+                    if kind == "log":
+                        read_log_lines(what, True)
+                    elif copied["paths"].dir != C.dir:
+                        take_for_another(poeitem.parse(what), what, copied)
+                    else:
+                        STATUS.update({k: copied[k] for k in MODES})
+                        take_copied(what)
+                except Exception as e:  # noqa: BLE001 - the rest must not be lost
+                    translation.report(f"ERROR while saving: {e}")
+        finally:
+            STATUS.update(modes)
+
+
+def keep_waiting_items() -> None:
+    """The app ends before the AI has answered. The items still go to the character they belong to."""
+    with LOCK:
+        items = [(what, copied) for kind, what, copied in WAITING if kind == "item"]
+        WAITING.clear()
+    for text, copied in items:
+        try:
+            take_for_another(poeitem.parse(text), text, copied)
+        except Exception as e:  # noqa: BLE001
+            translation.report(f"ERROR while saving: {e}")
+
+
 def game_log_lines(lines: list[str], live: bool) -> None:
+    if not live or not comes_later("log", lines):
+        read_log_lines(lines, live)
+
+
+def read_log_lines(lines: list[str], live: bool) -> None:
     name = read_char().get("name") or ""
+    names = [name, *character_names()] if language_of_game() != "en" else []
     last_level, last_area = None, None
     area_id = STATUS.get("area_id") if live else None  # the name follows after the loading screen, often in the next reading
     died = []  # while the app was off: [time, area, level]
     place = STATUS.get("area")
-    foreign_game = language_of_game() != "en"
     before = STATUS.get("_log_time", "") if live else ""  # the time of the line before
-    for z in lines:
+    for i, z in enumerate(lines):
         m = _LOG_LINE.match(z)
         if t := _LOG_TIME.match(z):
             time_ = t.group(1).replace("/", "-")
@@ -999,16 +1094,18 @@ def game_log_lines(lines: list[str], live: bool) -> None:
             before = time_
         if not m:
             continue
-        msg = m.group(2)
+        msg = logged_message(z, names)
         stamp = m.group(1).replace("/", "-")
-        if foreign_game and (x := game_language.log_message(msg, [name] + [n for n in character_names() if n != name])):
-            msg = f": {x[1]} ({class_in_log(msg)}) is now level {x[2]}" if x[0] == "level" else f": {x[1]} has been slain."
         if live:  # Level-up or death of another character that is set up: switch to its profile
-            foreign = _LEVEL_LINE.match(msg) or re.match(r"^: (\S+) has been slain\.$", msg)
-            if foreign and foreign.group(1) != name and profile_for_name(foreign.group(1)):
+            foreign = reported_character(msg)
+            if foreign and foreign != name and profile_for_name(foreign):
                 try:
-                    switch_profile(profile_for_name(foreign.group(1)), "detected in the game")
-                    name = foreign.group(1)
+                    switch_profile(profile_for_name(foreign), "detected in the game")
+                    name = foreign
+                except AiAtWork as e:
+                    translation.report(f"Profile switch postponed: {e}")
+                    STATUS["_log_time"] = before
+                    return wait_for_character(foreign, lines[i:])
                 except RuntimeError as e:
                     translation.report(f"Profile switch postponed: {e}")
         if name and msg == f": {name} has been slain.":
@@ -2389,7 +2486,7 @@ def take_foreign(code: str, text: str, copied: dict | None = None) -> None:
     item = poeitem.parse(found["text"])
     if not item:
         return
-    if copied and copied["paths"].dir != C.dir:
+    if copied and (copied["paths"].dir != C.dir or STATUS.get("waiting_for")):  # the modes are off by now
         return take_for_another(item, found["text"], copied)
     take_item(item, found["text"])
     if found["unknown"]:
@@ -2561,19 +2658,34 @@ def logger_loop():
             continue
         last, last_at = text, time.time()
         try:
-            code = game_language.code_of(text)
-            if code == "en":
-                set_language_of_game("en")
-                take_item(poeitem.parse(text), text)
-            elif code:
-                STATUS["translating"] += 1
-                FOREIGN.put((code, text, copied_now()))
-            elif game_language.is_unknown_language(text):
-                translation.report(f"Unknown language of the game: {text.strip().splitlines()[0][:80]}")
-                set_notification("language", "Item not saved", "The app cannot read the language of your game yet. These work: English, "
-                                 f"{', '.join(x['name'] for x in game_language.LANGUAGES.values())}.")
+            if game_language.code_of(text) and comes_later("item", text):
+                beep()
+            else:
+                take_copied(text)
         except Exception as e:  # noqa: BLE001 - one item must never stop the logger
             translation.report(f"ERROR while saving: {e}")
+
+
+def take_copied(text: str) -> None:
+    code = game_language.code_of(text)
+    if code == "en":
+        set_language_of_game("en")
+        take_item(poeitem.parse(text), text)
+    elif code:
+        STATUS["translating"] += 1
+        FOREIGN.put((code, text, copied_now()))
+    elif game_language.is_unknown_language(text):
+        translation.report(f"Unknown language of the game: {text.strip().splitlines()[0][:80]}")
+        set_notification("language", "Item not saved", "The app cannot read the language of your game yet. These work: English, "
+                         f"{', '.join(x['name'] for x in game_language.LANGUAGES.values())}.")
+
+
+def modes_off() -> None:
+    with contextlib.suppress(OSError):  # only a line in the history
+        gem_mode(False)
+    for k in MODES:
+        STATUS[k] = False
+    gear_mode(False)
 
 
 def gem_mode(on: bool) -> None:
@@ -6495,6 +6607,7 @@ def refresh_autostart() -> None:
 def end_app() -> None:
     """Ollama too, if the app has started it: what belongs to the end of Python does not run with _exit, and the version after an update no longer knows that it is its own."""
     try:
+        keep_waiting_items()
         ai.stop_ollama()
     finally:
         os._exit(0)
@@ -7616,9 +7729,13 @@ def focus() -> list[str]:
     return (read_char().get("build") or {}).get("focus") or []
 
 
+class AiAtWork(RuntimeError):
+    pass
+
+
 def not_while_the_ai_is_working() -> None:
     if STATUS.get("ai_active"):
-        raise RuntimeError("The AI is working for the current character right now. Please wait for the answer.")
+        raise AiAtWork("The AI is working for the current character right now. Please wait for the answer.")
 
 
 def switch_profile(folder: str, reason: str = "", new: bool = False) -> None:
@@ -7639,12 +7756,8 @@ def switch_profile(folder: str, reason: str = "", new: bool = False) -> None:
             if new:  # for example a full disk: a folder in no list would only take the name
                 shutil.rmtree(p, ignore_errors=True)
             raise
-        with contextlib.suppress(OSError):  # only a line in the history
-            gem_mode(False)
+        modes_off()
         C = Paths(p)
-        for k in ("stash_mode", "vendor_mode", "keep_mode"):
-            STATUS[k] = False
-        gear_mode(False)
     try:
         add_quests_from_guide()
     except Exception as e:  # noqa: BLE001

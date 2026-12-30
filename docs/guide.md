@@ -45,7 +45,7 @@ If an older Armory is still running, the new one closes it. After an update the 
 
 ## Characters and setup
 
-Each character has its own folder next to `_app`. You switch characters at the top left. If another character that you have set up levels or dies in the game, the app switches by itself, but never while the AI is answering.
+Each character has its own folder next to `_app`. You switch characters at the top left. If another character that you have set up levels or dies in the game, the app switches by itself. While the AI is still answering, it waits until the answer is there, and what you copy in the meantime already belongs to the other character.
 
 **＋ New character …** in the same list starts the setup:
 

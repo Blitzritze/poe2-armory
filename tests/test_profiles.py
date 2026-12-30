@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "_app"))
 sys.dont_write_bytecode = True
 import characters  # noqa: E402
+import poeitem  # noqa: E402
 import server  # noqa: E402
 
 
@@ -120,6 +121,101 @@ class Delete(Profiles):
         for t in pages:
             t.join()
         self.assertEqual(len(characters.profiles(self.base)), 1)
+
+
+class WhileTheAiAnswers(Profiles):
+    """The log reports another character. That was dropped until its next level-up or death, and what you copied replaced gear of the old one."""
+    RING = "Item Class: Rings\r\nRarity: Rare\r\n{}\r\nRuby Ring\r\n--------\r\nRequires: Level 12\r\n--------\r\nItem Level: 20\r\n--------\r\n{{ Prefix Modifier }}\r\n+24 to maximum Life"
+
+    def setUp(self):
+        super().setUp()
+        for n in "ABC":
+            c = server.Paths(self.base / n).character
+            server.write_json(c, {**server.read_json(c, {}), "name": f"Hero{n}", "level": 40})
+            server.Paths(self.base / n).drops.unlink(missing_ok=True)
+        server.STATUS.update(dict.fromkeys((*server.MODES, "gem_mode", "gear_mode", "ai_active", "waiting_for", "note", "last"), None), ai_active=0)
+        server.WAITING.clear()
+
+    def log(self, *lines):
+        server.game_log_lines(["2026/12/20 10:00:00 1000 abc [INFO Client 1] " + z for z in lines], True)
+
+    def level(self, who, level):
+        self.log(f": Hero{who} (Druid) is now level {level}")
+
+    def copy(self, name):
+        text = self.RING.format(name)
+        if not server.comes_later("item", text):
+            server.take_copied(text)
+
+    def answered(self, work):
+        work.__exit__(None, None, None)
+        end = time.monotonic() + 10
+        while (server.STATUS["waiting_for"] or server.CHANGING.locked()) and time.monotonic() < end:
+            time.sleep(.01)
+
+    def loot(self):
+        out = {}
+        for n in "ABC":
+            with server.as_character(server.Paths(self.base / n)):
+                out[n] = [poeitem.parse(d["text"])["name"] for d in server.read_drops()]
+        return out
+
+    def test_the_change_comes_after_the_answer(self):
+        gear, one, two = server.read(self.base / "A" / "gear.txt"), server.ai_at_work(), server.ai_at_work()
+        one.__enter__(), two.__enter__()
+        server.gear_mode(True)
+        self.level("B", 41)
+        self.assertEqual((self.list(), server.STATUS["waiting_for"], server.STATUS["gear_mode"]), ("Abc", "HeroB", False), "it waits, and the mode was for the old character")
+        self.copy("Doom Hold")
+        self.level("B", 42)
+        with self.assertRaisesRegex(RuntimeError, "Please wait for the answer"):
+            server.switch_profile("C")  # a click
+        one.__exit__(None, None, None)
+        self.assertEqual((self.list(), self.loot()), ("Abc", {"A": [], "B": [], "C": []}), "not before the last answer")
+        self.answered(two)
+        self.assertEqual((self.list(), server.read_char()["level"], server.STATUS["waiting_for"]), ("aBc", 42, None))
+        self.assertEqual((self.loot(), server.read(self.base / "A" / "gear.txt")), ({"A": [], "B": ["Doom Hold"], "C": []}, gear))
+
+    def test_the_last_one_counts(self):
+        for last, active in (("C", "abC"), ("A", "Abc")):
+            with self.subTest(last):
+                server.switch_profile("A")
+                work = server.ai_at_work()
+                work.__enter__()
+                self.level("B", 43)
+                self.copy("Doom Hold")
+                self.log(f": Hero{last} has been slain.")
+                self.copy("Pain Grip")
+                self.answered(work)
+                self.assertEqual((self.list(), server.read_json(self.base / "B" / "character.json", {})["level"]), (active, 43))
+                self.assertEqual({k: v for k, v in self.loot().items() if v}, {"B": ["Doom Hold"], last: ["Pain Grip"]})
+            for n in "ABC":
+                server.Paths(self.base / n).drops.unlink(missing_ok=True)
+
+    def test_a_mode_switched_on_while_it_waits(self):
+        work = server.ai_at_work()
+        work.__enter__()
+        self.level("B", 41)
+        server.STATUS["keep_mode"] = True
+        self.copy("Doom Hold")
+        self.answered(work)
+        self.assertEqual((self.loot()["B"], [poeitem.parse(k["text"])["name"] for k in server.read_kept()][-1], server.STATUS["keep_mode"]), ([], "Doom Hold", True))
+
+    def test_the_app_ends_or_the_character_is_deleted(self):
+        for deleted in (False, True):
+            work = server.ai_at_work()
+            work.__enter__()
+            self.level("B", 41)
+            self.copy("Doom Hold")
+            if deleted:
+                server.delete_profile("B")
+                self.answered(work)
+                self.assertEqual((self.list(), self.loot()["A"]), ("Ac", []))
+            else:
+                server.keep_waiting_items()
+                self.assertEqual((self.list(), self.loot()), ("Abc", {"A": [], "B": ["Doom Hold"], "C": []}))
+                self.answered(work)
+                server.switch_profile("A")
 
 
 class Start(Profiles):

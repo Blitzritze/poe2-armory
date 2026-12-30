@@ -322,7 +322,7 @@ function renderHeader() {
   aiState(S.ai);
   $('#loot-count').textContent = S.drops_count || '';
   instanceStart = instanceStart || S.instance;
-  $('#banner').innerHTML = S.instance !== instanceStart ? L('The app was restarted. <a href="#" onclick="location.reload();return false">Reload the page</a> to get everything up to date.') : '';
+  $('#banner').innerHTML = st.waiting_for ? L`The AI is still answering for ${esc(S.char.name || S.profile)}. After that the app changes to ${esc(st.waiting_for)}. What you copy in the game until then belongs to ${esc(st.waiting_for)}.` : S.instance !== instanceStart ? L('The app was restarted. <a href="#" onclick="location.reload();return false">Reload the page</a> to get everything up to date.') : '';
 }
 $('#act').addEventListener('change', async e => {
   const act = e.target;
