@@ -173,6 +173,13 @@ def read_weapon(text: str) -> str | None:
     return re.sub(r"\s+,", ",", next((x for x in needs if not x.startswith("Level")), ""))[:120]
 
 
+def read_tags(text: str) -> str:
+    """The tags of the skill gem of this page as the game writes them: “Spell, AoE, Physical”."""
+    i = text.find("GemPopup")
+    head = text[i:text.find("secDescrText", i)] if i >= 0 else ""
+    return ", ".join(x for m in re.findall(r'<span class="GemTags">((?:<[^>]*>)*[^<]*)', head) if (x := plain(m)))[:200]
+
+
 # --- Patch notes ---------------------------------------------------------------------------------
 
 def parse_patch(name: str | None) -> tuple[str, int] | None:
@@ -686,28 +693,33 @@ def supports() -> dict:
 
 def supports_missing(names: list[str]) -> list[str]:
     s, now = supports(), datetime.now()
-    return [n for n in names if n not in s or "weapon" not in s[n] or (now - datetime.strptime(s[n]["time"], TIME_FORMAT)).days >= SUPPORTS_DAYS]
+    return [n for n in names if n not in s or not {"weapon", "tags"} <= s[n].keys() or (now - datetime.strptime(s[n]["time"], TIME_FORMAT)).days >= SUPPORTS_DAYS]
 
 
 _SUPPORTS_LOCK = threading.Lock()  # recorded skills and those of a question can be loaded at the same time
 
 
 def load_supports(names: list[str], source=None, pause: float = PAUSE_S) -> None:
-    """Loads the supports the game recommends for these skills, and the weapon they need. Pages that do not exist are remembered as empty."""
+    """Loads the supports the game recommends for these skills, the weapon they need and their tags. Pages that do not exist are remembered as empty."""
     for n in supports_missing(names)[:15]:
         time.sleep(pause)
         page = urllib.parse.quote(n.replace("'", "").replace(" ", "_"), safe="_")
         try:
             text = (source or fetch)(page)
-            tiers, weapon = read_supports(text), read_weapon(text)
+            tiers, weapon, tags = read_supports(text), read_weapon(text), read_tags(text)
         except urllib.error.HTTPError as e:
             if e.code != 404:
                 raise
-            tiers, weapon = [], None
+            tiers, weapon, tags = [], None, ""
         with _SUPPORTS_LOCK:
             known = supports().get(n) or {}  # a page that says nothing any more does not delete what is known
             _write("supports.json", {**supports(), n: {"time": datetime.now().strftime(TIME_FORMAT), "tiers": tiers or known.get("tiers") or [],
-                                                       "weapon": known.get("weapon") if weapon is None else weapon}})
+                                                       "weapon": known.get("weapon") if weapon is None else weapon, "tags": tags or known.get("tags") or ""}})
+
+
+def gem_tags(name: str) -> str:
+    """The tags of one of your skills, if its page is loaded. An export code does not have them."""
+    return (supports().get(name) or {}).get("tags") or ""
 
 
 # Thai, Japanese and Chinese have no spaces between words, and in Korean the ending of a word follows its name: “火球比閃電箭好嗎？”, “파이어볼은”

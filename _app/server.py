@@ -4190,7 +4190,8 @@ def gem_data(text: str) -> dict:
     effect = [z for s in parts[3:] if s and not s[0].startswith(("Place into", "Skills can be managed", "Category:"))
               for z in s if not z.startswith("Sockets:")]
     level = int(search(r"^(\d+) Levels? from Gem") or search(r"^Level: (\d+)") or 0) + int(search(r"^([+-]\d+) Levels? from Corruption") or 0)
-    return {"name": it.get("name") or "?", "tags": parts[1][0] if len(parts) > 1 and parts[1] else "", "level": level or None, "corrupted": "Corrupted" in it.get("flags", []),
+    tags = parts[1][0] if len(parts) > 1 and parts[1] else ""
+    return {"name": it.get("name") or "?", "tags": tags or gamedata.gem_tags(it.get("name") or "") if it.get("class") == "Skill Gems" else tags, "level": level or None, "corrupted": "Corrupted" in it.get("flags", []),
             "quality": int(search(r"^Quality: \+(\d+)%") or 0) or None,
             "sockets": len(sockets.split()) if sockets else 0, "requirements": reqs, "colour": colour, "effect": effect[:8]}
 
@@ -4337,7 +4338,7 @@ def skills_answer() -> dict:
 
     def group(g: dict, name: str, slot: str = "") -> dict:
         info = gem_data(g["text"]) if g.get("text") else {"name": name, "sockets": 0, "level": None, "quality": None,
-                                                            "requirements": {}, "colour": None, "tags": "", "effect": []}
+                                                            "requirements": {}, "colour": None, "tags": gamedata.gem_tags(name), "effect": []}
         gear, passives = (gem_level_bonus(info, x) if info.get("level") else 0 for x in bonuses[weapon_set_of(name, z["equip"])])
         info.update(bonus=gear + passives, from_passives=passives)
         info["gem_level"] = info["level"]

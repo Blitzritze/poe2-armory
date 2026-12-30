@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "_app"))
 sys.dont_write_bytecode = True
 import gamedata  # noqa: E402
+import pob_code  # noqa: E402
 import server  # noqa: E402
 
 
@@ -65,6 +66,22 @@ class Weapons(unittest.TestCase):
         gamedata._write("supports.json", {"Lightning Arrow": {"time": "2020-01-01 00:00:00", "tiers": [], "weapon": "Bows"}})
         gamedata.load_supports(["Lightning Arrow"], lambda name: "<html></html>", pause=0)
         self.assertEqual(gamedata.supports()["Lightning Arrow"]["weapon"], "Bows")
+
+    def test_a_skill_from_an_export_code_has_its_tags(self):
+        """The code does not say that Entangle is a physical spell, so “+2 to Level of all Physical Spell Skills” did not count, and its card had no tags."""
+        tag = '<span class="GemTags"><span class="KeywordPopups" data-hover="?s=LZ4uj%3D">{}</span></span>'
+        head = '<span class="GemTags">Menu</span><div class="newItemPopup GemPopup">Entangle ' + tag.format("Spell") + '<div class="property">' + ", ".join(map(tag.format, ("AoE", "Physical"))) + '</div><div class="property">Tier: 1</div>'
+        whole = head + f'<div class="requirements">Requires: <span>{LEVEL}</span></div><div class="secDescrText">A fissure. ' + tag.format("Fire") + "</div></div>"
+        code, bonus = pob_code.gem_text({"name": "Entangle", "level": 10, "quality": 0}), [(2, "physical spell", None)]
+        self.assertEqual((server.gem_data(code)["tags"], server.gem_level_bonus(server.gem_data(code), bonus)), ("", 0))
+        gamedata._write("supports.json", {"Entangle": {"time": datetime.now().strftime(gamedata.TIME_FORMAT), "tiers": [[1, ["Unleash"]]], "weapon": ""}})
+        gamedata.load_supports(["Entangle"], lambda name: whole, pause=0)
+        self.assertEqual((server.gem_data(code)["tags"], server.gem_level_bonus(server.gem_data(code), bonus)), ("Spell, AoE, Physical", 2))
+        self.assertEqual(server.gem_data("Item Class: Skill Gems\nRarity: Gem\nEntangle\n--------\nSpell, Fire\nLevel: 3")["tags"], "Spell, Fire", "what the game says counts")
+        self.assertEqual(server.gem_data("Item Class: Support Gems\nRarity: Gem\nEntangle")["tags"], "")
+        gamedata._write("supports.json", {"Entangle": {**gamedata.supports()["Entangle"], "time": "2020-01-01 00:00:00"}})
+        gamedata.load_supports(["Entangle"], lambda name: "<html></html>", pause=0)
+        self.assertEqual(gamedata.gem_tags("Entangle"), "Spell, AoE, Physical", "a page that says nothing does not delete them")
 
     def test_compared_with_the_worn_weapons(self):
         gamedata.load_supports(["Lightning Arrow", "Leap Slam", "Contagion", "Ancestral Cry", "Nowhere"], pause=0)
