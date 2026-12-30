@@ -1943,7 +1943,7 @@ def names_in_message(message: str, d: "game_language.Dictionary"):
         if (whole := name(t)) != t or not between:
             return whole
         parts = re.split(between[0], t)
-        return shown(t, between[1:]) if len(parts) == 1 else "".join(shown(x, between if i % 2 == 0 else ()) if i % 2 == 0 else x for i, x in enumerate(parts))
+        return shown(t, between[1:]) if len(parts) == 1 else "".join(x if i % 2 else shown(x, between) for i, x in enumerate(parts))
     return shown
 
 
