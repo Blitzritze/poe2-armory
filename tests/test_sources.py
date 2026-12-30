@@ -313,14 +313,15 @@ class Lists(Folder):
     def test_gems_and_areas_are_renewed_and_stay_until_then(self):
         data = {"format": gl.FORMAT, "code": "de", "loaded": OLD, "words": {}, "words_en": {}, "names": {}, "stats": [], "tags": {}, "lines": [], "mods": [],
                 "pages": ["Rings"], "skills": {}, "magic": {}, "classes": {}, "gems": {"Entangle": [["Alt", "Old"]]}, "places": {"Azak Bog": "Alter Name"},
-                "place_pages": list(gl.PLACE_PAGES), "place_tried": ["Azak Bog"]}
+                "more_names": [["Parieren", "Parry", "GEM", ""]], "item_pages": list(gl.ITEM_PAGES), "place_pages": list(gl.PLACE_PAGES), "place_tried": ["Azak Bog"]}
         gamedata._write("language-de.json", data)
         self.addCleanup(gl._CACHE.pop, "de", None)
         gl._CACHE.pop("de", None)
-        fresh = {**{k: v for k, v in data.items() if k not in ("places", "place_pages", "place_tried")}, "gems": {}, "pages": [], "loaded": server.now()}
+        fresh = {**{k: v for k, v in data.items() if k not in ("places", "place_pages", "place_tried", "more_names", "item_pages")}, "gems": {}, "pages": [], "loaded": server.now()}
         with mock.patch.object(gl, "build", lambda code, source: fresh):
             d = gl.load("de")
         self.assertEqual((d.data["gems"], d.data["places"]), (data["gems"], data["places"]))
+        self.assertEqual((d.shown("Parry"), d.data.get("item_pages")), ("Parieren", None), "in use until the page is loaded again")
 
         def offline(url):
             raise OSError("no connection")

@@ -75,6 +75,7 @@ class Dictionary(unittest.TestCase):
     def test_the_words_of_a_question(self):
         """The AI only got the usual values and made up the rest: “Präzisionswert”, the game says “Treffgenauigkeit”."""
         self.d.data["names"] += [["Größere Erhabene Sphäre", "Greater Exalted Orb", "ITEM", "Currency"], ["Göttliche Sphäre", "Divine Orb", "ITEM", "Currency"]]
+        self.d.know_names()
         self.d.to_local._add("# to Accuracy Rating", "# zu Treffgenauigkeit", None)
         usual = gl.game_words(self.d)
         question = ("Item Class: Rings\nEvade 12%, Accuracy 84%\n--------\nGain 28(26-30)% of Damage as Extra Cold Damage\n  P 31% of nothing / 12(8-14)% increased Charges gained: T4/5\n"
@@ -889,6 +890,32 @@ class Places(unittest.TestCase):
             self.assertEqual(d.reward("Grants Two Weapon Set Passive Skill Points"), "2武器セットパッシブスキルポイントを付与")
             self.assertEqual((d.line("2武器セットパッシブスキルポイントを付与"), d.line("3武器セットパッシブスキルポイントを付与")), (["Grants two Weapon Set Passive Skill Points"], []))
         gl.load_places(self.d, ["Una's Hut", "The King in the Mists"], lambda url: self.fail("asked again"), 0)
+
+    def test_items_and_skills_that_are_missing_in_the_list(self):
+        """“Lesser Charging Rune” and “Parry” stayed English in every language, because one of the two sources does not have them."""
+        link = lambda cl, address, name: f'<a class="{cl}" data-hover="https://cdn/x?a" href="{address}"><img src="https://cdn/x.webp" alt="X"/>{name}</a>'  # noqa: E731
+        pages = {"us/Augment": link("whiteitem SoulCore", "Lesser_Charging_Rune", "Lesser Charging Rune") + link("whiteitem SoulCore", "Only_English", "Only English"),
+                 "de/Augment": link("whiteitem SoulCore", "/de/Lesser_Charging_Rune", "Kleine Laderune") + '<a href="Only_English">Nur im Menü</a>',
+                 "us/Stackable_Currency": link("item_currency", "Starlit_Ore", "Starlit Ore") + link("item_currency", "Exalted_Orb", "Exalted Orb"),
+                 "de/Stackable_Currency": link("item_currency", "Starlit_Ore", "Sternenlichterz") + link("item_currency", "Exalted_Orb", "Anderer Name"),
+                 "us/Skill_Gems": link("gemitem", "Parry", "Parry") + link("gemitem", "Test", "[DNT] Test"), "de/Skill_Gems": link("gemitem", "Parry", "Parieren") + link("gemitem", "Test", "[DNT] Probe")}
+        asked, known = [], self.d.shown("Exalted Orb")
+
+        def source(url):
+            asked.append(url)
+            if "Vault_Keys" in url:
+                raise OSError("no connection")
+            return pages[url.split("poe2db.tw/")[1]]
+        self.assertEqual(self.d.shown("Lesser Charging Rune"), "Lesser Charging Rune")
+        gl.load_items(self.d, source, 0)
+        self.assertEqual([self.d.shown(x) for x in ("Lesser Charging Rune", "Starlit Ore", "Parry", "Exalted Orb", "Only English")],
+                         ["Kleine Laderune", "Sternenlichterz", "Parieren", known, "Only English"], "what the list says counts")
+        self.assertEqual((self.d.possible("Kleine Laderune"), self.d.possible("Parieren", ("GEM",))), (["Lesser Charging Rune"], ["Parry"]))
+        self.assertEqual({tuple(x[1:]) for x in self.d.data["more_names"]}, {("Lesser Charging Rune", "ITEM", "SoulCore"), ("Starlit Ore", "ITEM", "Currency"), ("Parry", "GEM", "")})
+        asked.clear()
+        gl.load_items(self.d, source, 0)
+        self.assertEqual({x.rsplit("/", 1)[1] for x in asked}, {"Vault_Keys"}, "only what is missing is asked for again")
+        self.assertEqual(gl.Dictionary(json.loads(json.dumps(self.d.data))).shown("Parry"), "Parieren", "also after the next start")
 
     def test_names_that_are_only_a_mark_on_the_map(self):
         """Some quests have no link of their own. The page of the act shows them next to the picture of the mark, in every language."""

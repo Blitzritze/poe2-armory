@@ -36,6 +36,7 @@ TREE_FORMAT = 1       # the same for the texts of the passive tree
 PAUSE_S = 0.4         # between two pages in the background
 REWARD_PAGE = "Book_of_Specialisation"  # what most quests give
 PLACE_PAGES = ("Quest", "Act_1", "Act_2", "Act_3", "Act_4", "Act_5", "Act_6", "Interlude", REWARD_PAGE)
+ITEM_PAGES = ("Stackable_Currency", "Augment", "Vault_Keys", "Skill_Gems")  # they have some names that are missing in the list of Exiled Exchange 2
 FORMAT = 2            # raise this when the structure of the stored dictionary changes
 RELOAD_DAYS = 7       # patches add items and change texts
 RETRY_HOURS = 24      # an unknown line reloads an older dictionary at most this often
@@ -266,6 +267,15 @@ def read_cards(page: str) -> dict[str, list[str]]:
     return out
 
 
+def read_items(page: str) -> dict[str, tuple[str, str, str]]:
+    """Items and skills on a list of poe2db: {page of the item: (name, kind, category)} in the words of Exiled Exchange 2."""
+    out = {}
+    for kind, more, address, text in re.findall(r'<a class="(whiteitem|item_currency|gemitem)(?: (\w+))?[^"]*"[^>]*?href="(?:/\w+/)?([^"#?/]+)"[^>]*>((?:(?!</a>).)*)</a>', page, re.S):
+        if (name := _plain(text)) and not name.startswith("[DNT]"):  # “do not translate”, not in the game
+            out.setdefault(address, (name, *{"gemitem": ("GEM", ""), "item_currency": ("ITEM", "Currency")}.get(kind, ("ITEM", more))))
+    return out
+
+
 def read_links(page: str) -> dict[str, str]:
     links = {a: _plain(b) for a, b in re.findall(r'href="(?:/\w+/)?([A-Z]\w+)"[^>]*>((?:(?!</a>).)*)</a>', page, re.S)}
     return {a: b for a, b in links.items() if b}
@@ -478,7 +488,7 @@ def load(code: str, wanted: bool = False, source=_fetch) -> "Dictionary":
             old = gamedata._read(_file(code), {})
             fresh["magic"] = old.get("magic") or {}
             if old.get("format") == FORMAT:
-                fresh.update({k: old[k] for k in ("gems", "places") if old.get(k)})  # in use until they are loaded again, a patch can change them
+                fresh.update({k: old[k] for k in ("gems", "places", "more_names") if old.get(k)})  # in use until they are loaded again, a patch can change them
                 fresh["gems_old"] = list(fresh["gems"])
             gamedata._write(_file(code), fresh)
             entry = _CACHE[code] = Dictionary(fresh)
@@ -583,6 +593,26 @@ def load_places(d: "Dictionary", wanted: list[str] = (), source=_fetch, pause: f
             if title and "_" not in title[1] and _plain(title[1]) != name:
                 d.data["places"][name] = _plain(title[1])
                 d.seen.clear()
+            gamedata._write(_file(d.code), d.data)
+        time.sleep(pause)
+
+
+def load_items(d: "Dictionary", source=_fetch, pause: float = PAUSE_S) -> None:
+    """The names of items and skills that are missing in the list, “Lesser Charging Rune” for example. Loaded once, a missing page is tried again next time."""
+    there = d.data.setdefault("item_pages", [])
+    for page in ITEM_PAGES:
+        if page in there:
+            continue
+        try:
+            local, english = map(read_items, _both(d.data, page, source))
+        except OSError:
+            continue
+        listed = {x[1] for x in d.data["names"]}
+        found = {e[0]: [local[k][0], *e] for k, e in english.items() if k in local and e[0] not in listed}
+        with _LOCK:
+            d.data["more_names"] = [x for x in d.data.get("more_names") or [] if x[1] not in found] + list(found.values())
+            there.append(page)
+            d.know_names()
             gamedata._write(_file(d.code), d.data)
         time.sleep(pause)
 
@@ -780,18 +810,24 @@ class Dictionary:
         self.tree: dict = {}  # texts of the passive tree and the names of its notables
         self.passives: dict[str, str] = {}
         w, e = self.words, self.words_en = data["words"], data["words_en"]
-        self.names: dict[str, list] = {}
-        self.local_names: dict[str, list] = {}
-        for local, english, kind, more in data["names"]:
-            for n in {local.casefold(), english.casefold()}:  # the game can show the names of items and skills in English
-                self.names.setdefault(n, []).append((english, kind, more))
-            self.local_names.setdefault(english, []).append((local, kind))
-        self.bases = sorted({n for x in data["names"] if x[2] == "ITEM" for n in x[:2]}, key=len, reverse=True)
+        self.know_names()
         self.classes = {k.casefold(): v for k, v in data["classes"].items()}
         self.local_classes = {v: k for k, v in data["classes"].items()}
         self.flags = {squeeze(w[k]).casefold(): squeeze(e[k]) for k in FLAGS if w.get(k) and e.get(k)}
         self.local_flags = {squeeze(e[k]): squeeze(w[k]) for k in (*FLAGS, "UNIDENTIFIED") if w.get(k) and e.get(k)}
         self.learn()
+
+    def know_names(self) -> None:
+        listed = {x[1] for x in self.data["names"]}
+        self.every_name = [*self.data["names"], *(x for x in self.data.get("more_names") or [] if x[1] not in listed)]
+        names: dict[str, list] = {}
+        local_names: dict[str, list] = {}
+        for local, english, kind, more in self.every_name:
+            for n in {local.casefold(), english.casefold()}:  # the game can show the names of items and skills in English
+                names.setdefault(n, []).append((english, kind, more))
+            local_names.setdefault(english, []).append((local, kind))
+        self.names, self.local_names, self.seen = names, local_names, {}
+        self.bases = sorted({n for x in self.every_name if x[2] == "ITEM" for n in x[:2]}, key=len, reverse=True)
 
     def learn(self) -> None:
         """Everything that grows when the texts of another type of item or of a gem are loaded."""
@@ -1375,7 +1411,7 @@ def game_words(d: Dictionary, question: str = "", most: int | None = None) -> st
     named = lambda name: re.search(rf"(?<![\w-]){re.escape(name)}(?![\w-])", question)  # noqa: E731
     more = [(x, d.local(x)) for x in _values_in(question, d)]
     more += [(a, b) for a, b in d.local_classes.items() if a != b and (poeitem.slot_type(a) != "other" or a in ("Jewels", "Waystones", "Skill Gems", "Support Gems")) and named(a)]
-    for name, local in sorted({(x[1], x[0]) for x in d.data["names"] if x[2:] in (["ITEM", "Currency"], ["ITEM", "Omen"]) and x[0] != x[1] and x[1] in question}, key=lambda x: -len(x[0])):
+    for name, local in sorted({(x[1], x[0]) for x in d.every_name if x[2:] in (["ITEM", "Currency"], ["ITEM", "Omen"]) and x[0] != x[1] and x[1] in question}, key=lambda x: -len(x[0])):
         if named(name):
             more.append((name, local))
             question = question.replace(name, "")  # “Essence of Command” is not meant by “Lesser Essence of Command”

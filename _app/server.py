@@ -2484,6 +2484,7 @@ def prepare_language(pause: float = 0.5) -> None:
         d = game_language.load(code)
         tree_texts(load=True)
         game_language.load_places(d, [x for q in read_char().get("quests", []) for x in (q["name"].split(" (")[0], q.get("area"))])
+        game_language.load_items(d)
         skills = read_skills()
         gems = [x["name"] for g in gem_groups(skills) for x in (g, *g.get("supports", [])) if x.get("name") and x.get("text")]
         jobs = [(game_language.load_type, game_language.type_page(it)) for it in read_gear()[0].values() if isinstance(it, dict)]
