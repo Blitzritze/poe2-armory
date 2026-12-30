@@ -13,11 +13,11 @@ Allgemeine Regeln; den Build-Abschnitt schreibt die Einrichtung.
 
 ## Crafting-Regeln 1.0
 - Was Currency mit einem Item machen kann und wie wahrscheinlich das ist, berechnet die App für jedes Item. Hier stehen nur die Tipps dazu.
-- **Alchemy**: nur auf Basen mit hohem Item-Level, sonst kommen nur schwache Stufen.
-- Exalted und Chaos sind **Handelswährung**, in der Kampagne sparsam einsetzen.
-- **Divine, Annulment, Fracturing, Vaal** fürs Endgame aufheben. Vaal korrumpiert und ist riskant.
+- **Orb of Alchemy**: nur auf Basen mit hohem Item-Level, sonst kommen nur schwache Stufen.
+- Exalted Orb und Chaos Orb sind **Handelswährung**, in der Kampagne sparsam einsetzen.
+- **Divine Orb, Orb of Annulment, Fracturing Orb, Vaal Orb** fürs Endgame aufheben. Vaal Orb korrumpiert und ist riskant.
 - **Runen** lassen sich nicht zurückholen, nur überschreiben.
-- Qualität: Whetstones nur für Angriffswaffen. Armourer's Scraps fürs Endgame aufheben. Items mit **Sockel oder Qualität zerlegen** statt verkaufen, das gibt Shards.
+- Qualität: Blacksmith's Whetstone nur für Angriffswaffen. Armourer's Scrap fürs Endgame aufheben. Items mit **Sockel oder Qualität zerlegen** statt verkaufen, das gibt Shards.
 - Händler wechseln ihr Angebot beim Level-up. Händler-Regex aus dem Guide stehen in den Such-Strings.
 
 ## Patches

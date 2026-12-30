@@ -13,11 +13,11 @@ Règles générales ; la configuration écrit la partie sur le build.
 
 ## Règles de craft 1.0
 - Ce que la monnaie peut faire d’un objet et avec quelle probabilité, l’appli le calcule pour chaque objet. Il n’y a ici que les conseils.
-- **Alchemy** : seulement sur des bases avec un niveau d’objet élevé, sinon les paliers sont faibles.
-- Exalted et Chaos servent de **monnaie d’échange**, à utiliser avec modération pendant la campagne.
-- Garder **Divine, Annulment, Fracturing, Vaal** pour l’endgame. Vaal corrompt l’objet, c’est risqué.
+- **Orb of Alchemy** : seulement sur des bases avec un niveau d’objet élevé, sinon les paliers sont faibles.
+- Exalted Orb et Chaos Orb servent de **monnaie d’échange**, à utiliser avec modération pendant la campagne.
+- Garder **Divine Orb, Orb of Annulment, Fracturing Orb, Vaal Orb** pour l’endgame. Un Vaal Orb corrompt l’objet, c’est risqué.
 - Les **runes** ne se récupèrent pas, on peut seulement les remplacer.
-- Qualité : les Whetstones seulement pour les armes d’attaque. Garder les Armourer's Scraps pour l’endgame. **Recycler** les objets avec **des châsses ou de la qualité** au lieu de les vendre, cela donne des Shards.
+- Qualité : Blacksmith's Whetstone seulement pour les armes d’attaque. Garder Armourer's Scrap pour l’endgame. **Recycler** les objets avec **des châsses ou de la qualité** au lieu de les vendre, cela donne des Shards.
 - Les marchands changent leur stock quand on gagne un niveau. Les regex du guide pour les marchands sont dans les recherches.
 
 ## Patchs

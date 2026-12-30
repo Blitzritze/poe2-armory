@@ -13,11 +13,11 @@ General rules; the setup writes the build section.
 
 ## Crafting rules 1.0
 - What currency can do with an item and how likely that is, the app works out for every item. Here are only the tips for it.
-- **Alchemy**: only on bases with a high item level, otherwise you only get weak tiers.
-- Exalted and Chaos are **trade currency**, use them sparingly in the campaign.
-- Keep **Divine, Annulment, Fracturing, Vaal** for the endgame. Vaal corrupts and is risky.
+- **Orb of Alchemy**: only on bases with a high item level, otherwise you only get weak tiers.
+- Exalted Orb and Chaos Orb are **trade currency**, use them sparingly in the campaign.
+- Keep **Divine Orb, Orb of Annulment, Fracturing Orb, Vaal Orb** for the endgame. A Vaal Orb corrupts and is risky.
 - **Runes** cannot be taken out again, only overwritten.
-- Quality: Whetstones only for attack weapons. Keep Armourer's Scraps for the endgame. **Salvage** items with **sockets or quality** instead of selling them, this gives shards.
+- Quality: Blacksmith's Whetstone only for attack weapons. Keep every Armourer's Scrap for the endgame. **Salvage** items with **sockets or quality** instead of selling them, this gives shards.
 - Vendors change their stock when you level up. Vendor regexes from the guide are in the search strings.
 
 ## Patches

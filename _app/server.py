@@ -7076,7 +7076,7 @@ IN_GAME = {"equip", "drops", "kept", "stash", "groups", "guide", "guide_gear", "
 
 
 # Texts of the AI. It only knows the English names, the player sees the ones of the game
-AI_TEXTS = {"answer", "ai", "reason", "reason_now", "keep_old", "checklist", "notes", "warnings", "steps"}
+AI_TEXTS = {"answer", "knowledge", "patch_md", "ai", "reason", "reason_now", "keep_old", "checklist", "notes", "warnings", "steps"}
 
 
 def names_of_game(data: dict, d: "game_language.Dictionary") -> dict[str, str]:

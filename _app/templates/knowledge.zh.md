@@ -13,11 +13,11 @@
 
 ## 製作規則 1.0
 - 通貨能對物品做什麼、機率多高，由應用程式為每件物品計算。這裡只列出建議。
-- **Alchemy**：只用在物品等級高的基底上，否則只會得到低階詞綴。
-- Exalted 和 Chaos 是**交易用的通貨**，劇情期間請省著用。
-- **Divine、Annulment、Fracturing、Vaal** 留到終局。Vaal 會汙染物品，有風險。
+- **Orb of Alchemy**：只用在物品等級高的基底上，否則只會得到低階詞綴。
+- Exalted Orb 和 Chaos Orb 是**交易用的通貨**，劇情期間請省著用。
+- **Divine Orb、Orb of Annulment、Fracturing Orb、Vaal Orb** 留到終局。Vaal Orb 會汙染物品，有風險。
 - **符文**無法取出，只能覆蓋。
-- 品質：Whetstone 只用在攻擊武器上。Armourer's Scrap 留到終局。有**插槽或品質**的物品請**分解**而不要賣掉，這樣能得到 Shard。
+- 品質：Blacksmith's Whetstone 只用在攻擊武器上。Armourer's Scrap 留到終局。有**插槽或品質**的物品請**分解**而不要賣掉，這樣能得到 Shard。
 - 你升級時，商人會更換商品。攻略中給商人用的正規表示式放在搜尋字串裡。
 
 ## 改版

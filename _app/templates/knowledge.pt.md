@@ -13,11 +13,11 @@ Regras gerais; a configuração escreve a seção da build.
 
 ## Regras de craft 1.0
 - O que a moeda pode fazer com um item e com que chance, o app calcula para cada item. Aqui ficam só as dicas.
-- **Alchemy**: só em bases com nível de item alto, senão vêm apenas tiers fracos.
-- Exalted e Chaos são **moedas de trade**, use com moderação na campanha.
-- Guarde **Divine, Annulment, Fracturing, Vaal** para o endgame. Vaal corrompe o item e é arriscado.
+- **Orb of Alchemy**: só em bases com nível de item alto, senão vêm apenas tiers fracos.
+- Exalted Orb e Chaos Orb são **moedas de trade**, use com moderação na campanha.
+- Guarde **Divine Orb, Orb of Annulment, Fracturing Orb, Vaal Orb** para o endgame. Um Vaal Orb corrompe o item e é arriscado.
 - As **runas** não podem ser retiradas, só substituídas.
-- Qualidade: Whetstones só para armas de ataque. Guarde os Armourer's Scraps para o endgame. **Recicle** itens com **encaixes ou qualidade** em vez de vender, isso dá Shards.
+- Qualidade: Blacksmith's Whetstone só para armas de ataque. Guarde Armourer's Scrap para o endgame. **Recicle** itens com **encaixes ou qualidade** em vez de vender, isso dá Shards.
 - Os vendedores trocam o estoque quando você sobe de nível. As regex do guia para vendedores estão nas buscas.
 
 ## Patches

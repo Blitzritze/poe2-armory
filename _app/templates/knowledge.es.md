@@ -13,11 +13,11 @@ Reglas generales; la configuración escribe la sección de la build.
 
 ## Reglas de crafteo 1.0
 - Lo que la moneda puede hacer con un objeto y con qué probabilidad lo calcula la app para cada objeto. Aquí solo están los consejos.
-- **Alchemy**: solo en bases con nivel de objeto alto; si no, solo salen grados flojos.
-- Exalted y Chaos son **moneda de intercambio**, úsalos con moderación en la campaña.
-- Guarda **Divine, Annulment, Fracturing, Vaal** para el endgame. Vaal corrompe el objeto y es arriesgado.
+- **Orb of Alchemy**: solo en bases con nivel de objeto alto; si no, solo salen grados flojos.
+- Exalted Orb y Chaos Orb son **moneda de intercambio**, úsalos con moderación en la campaña.
+- Guarda **Divine Orb, Orb of Annulment, Fracturing Orb, Vaal Orb** para el endgame. Un Vaal Orb corrompe el objeto y es arriesgado.
 - Las **runas** no se pueden sacar, solo sustituir.
-- Calidad: las Whetstones solo para armas de ataque. Guarda los Armourer's Scraps para el endgame. **Recicla** los objetos con **engarces o calidad** en lugar de venderlos, así consigues Shards.
+- Calidad: Blacksmith's Whetstone solo para armas de ataque. Guarda Armourer's Scrap para el endgame. **Recicla** los objetos con **engarces o calidad** en lugar de venderlos, así consigues Shards.
 - Los vendedores cambian su oferta cuando subes de nivel. Las regex de la guía para vendedores están en las búsquedas.
 
 ## Parches

@@ -1,7 +1,9 @@
 """The general rules in knowledge.md: a profile from another language or an older version shows them in the language of the app, what the player wrote stays."""
 import json
+import re
 import sys
 import tempfile
+import types
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -43,6 +45,19 @@ class Knowledge(unittest.TestCase):
         self.language("en")
         for old, now in OLD.items():
             self.assertEqual(characters.knowledge_shown(f"{old}\r\n- mine\n"), (f"{now}\n" if now else "") + "- mine\n")
+
+    def test_whole_names(self):
+        """“Exalted”, “Whetstone” and “Alchemy” were short forms that nobody can look up, so they stayed English in a game in another language."""
+        names = ("Orb of Alchemy", "Exalted Orb", "Chaos Orb", "Divine Orb", "Orb of Annulment", "Fracturing Orb", "Vaal Orb", "Blacksmith's Whetstone", "Armourer's Scrap")
+        for code, text in TEXTS.items():
+            with self.subTest(code):
+                self.assertEqual([n for n in names if n not in text], [])
+                self.assertNotRegex(re.sub("|".join(names), "", text), "Alchemy|Exalted|Chaos(?! )|Divine|Annulment|Fracturing|Vaal|Whetstone|Scrap")
+        d = types.SimpleNamespace(data={}, local_names={"Exalted Orb": 1}, plurals={}, passives={}, local_name=lambda n, kinds=(): {"Exalted Orb": "Erhabene Sphäre"}.get(n), place=lambda n: None)
+        with mock.patch.object(server, "read_gear", return_value=({}, {})), mock.patch.object(server, "read_skills", return_value={"skills": [], "gems": []}), \
+                mock.patch.object(server, "gem_groups", return_value=[]), mock.patch.object(server, "read_kept", return_value=[]), mock.patch.object(server, "read", return_value=""), \
+                mock.patch.object(server, "C", mock.MagicMock()):
+            self.assertEqual(server.names_of_game({"knowledge": TEXTS["de"], "patch_md": ""}, d), {"Exalted Orb": "Erhabene Sphäre"})
 
     def test_the_first_character(self):
         """The German file said that its rules come from “the profile so far”, also for the first one."""

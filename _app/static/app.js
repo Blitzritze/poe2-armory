@@ -761,8 +761,8 @@ async function loadAdvisor() {
   await newest(loadAdvisor, api('/api/notes'), showAdvisor);
 }
 function showAdvisor(j) {
-  $('#knowledge').innerHTML = md(j.knowledge);
-  $('#patch-md').innerHTML = md(j.patch_md);
+  $('#knowledge').innerHTML = md(namesOfGame(j.knowledge));
+  $('#patch-md').innerHTML = md(namesOfGame(j.patch_md));
   loadGameData();
   const header = /^## (\d{4})-(\d{2})-(\d{2}) (\d{2}:\d{2}):\d{2} · (.*)$/m;
   const entries = (j.ai || '').split(/^(?=## \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} · )/m).filter(x => header.test(x)).reverse();

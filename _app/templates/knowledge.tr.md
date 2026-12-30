@@ -13,11 +13,11 @@ Genel kurallar; build bölümünü kurulum yazar.
 
 ## Craft kuralları 1.0
 - Para birimleriyle bir eşyada ne yapılabileceğini ve bunun şansını uygulama her eşya için hesaplar. Burada yalnızca ipuçları var.
-- **Alchemy**: yalnızca eşya seviyesi yüksek base’lerde kullan, yoksa sadece zayıf tier’lar gelir.
-- Exalted ve Chaos **takas parasıdır**, hikâyede idareli kullan.
-- **Divine, Annulment, Fracturing, Vaal** endgame’e kalsın. Vaal eşyayı corrupt eder ve risklidir.
+- **Orb of Alchemy**: yalnızca eşya seviyesi yüksek base’lerde kullan, yoksa sadece zayıf tier’lar gelir.
+- Exalted Orb ve Chaos Orb **takas parasıdır**, hikâyede idareli kullan.
+- **Divine Orb, Orb of Annulment, Fracturing Orb, Vaal Orb** endgame’e kalsın. Vaal Orb eşyayı corrupt eder ve risklidir.
 - **Rünler** geri çıkarılamaz, yalnızca üzerine yazılır.
-- Kalite: Whetstone yalnızca saldırı silahlarında. Armourer's Scrap endgame’e kalsın. **Soketi veya kalitesi** olan eşyaları satmak yerine **parçala**, böylece Shard alırsın.
+- Kalite: Blacksmith's Whetstone yalnızca saldırı silahlarında. Armourer's Scrap endgame’e kalsın. **Soketi veya kalitesi** olan eşyaları satmak yerine **parçala**, böylece Shard alırsın.
 - Seviye atladığında satıcıların malları değişir. Rehberdeki satıcı regex’leri arama metinlerindedir.
 
 ## Yamalar
