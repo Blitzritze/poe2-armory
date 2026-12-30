@@ -186,19 +186,19 @@ Keep this table up to date and push it with every group. State: open, done, gone
 | 48. Ascendancy out of the name of a build | done | c289e13 | |
 | 52. Quest instead of boss in a guide | done | 05758b7 | a second entry from earlier goes, its tick and reward stay |
 | 62. Full disk loses an answer | done | a88f3e5 | the five checks show it in place; lists, search strings, the patch status and the build in a window with “Copy” |
-| **B** | | | Tests, numbers, push: |
-| 21. Block chance, reload time | done | | |
-| 27. Unknown modifiers | done | | lists and tiers checked against the data of PoB2, chances against a simulation, looked at in the browser |
-| 28. Range of chances with “?” | done | | the same mistake the other way round at the Orb of Alchemy, whose “at most” was up to 13 points too low |
-| 31. Changed modifiers after a patch | done | | a corruption is recognised on own items by its value, a Bloodvial by its text |
-| 33. Runic Ward | done | | the program calculates it and has it in the largest hits, tested with the real one |
-| 34. Ten minutes of calculating | done | | 101 s → 48 s for the demo character, every answer exactly the same, also with two weapon sets; numbers.py 0 different. A modifier has no say in the damage if its highest values change nothing |
-| 37. Weights without a source | done | | one sentence in the guide and in the tooltip, only for “Everything”; nothing in the order changed |
-| 41. Skill of a weapon | done | | weapons and offhands of all sets and the other gear (an amulet with Blink), each skill once, with supports of its own. Stored files stay as they are, the supports of the weapon stay with their skill. A code of Path of Building 2 still only brings the supports of the weapon |
-| 42. Small mistakes of the Skills tab | done | | Burnout counts too, the data name it as well (four passives in all); also when a notable is instilled into an amulet, and only with its weapon set |
-| 50. Things without a slot | done | | listed under every tab with picture, name and amount, a click changes it; the spare slots of the currency tab stay empty now, because nobody can say what is in them |
-| 53. Picture of Blackjaw | done | | The page “Quest” of poe2db.tw names The Flame Core for Blackjaw. The other 13 pictures compared with the same page: all right |
-| 56. Searches for Bloodvial modifiers | done | | Reduced and increased are two modifiers to click now. Of a text with a line break only the line with the value counts. All searches in pt, ko, zh compared with before: only these two are different (and one in zh, just as good). On the way: poe2db.tw has moved the Spanish and Portuguese pages, fixed in a commit of its own |
+| **B** | done | | 1,523 tests with and without a network, 9,134 values the same as before |
+| 21. Block chance, reload time | done | 16873ae | |
+| 27. Unknown modifiers | done | c5e155e | lists and tiers checked against the data of PoB2, chances against a simulation, looked at in the browser |
+| 28. Range of chances with “?” | done | b089c8b | the same mistake the other way round at the Orb of Alchemy, whose “at most” was up to 13 points too low |
+| 31. Changed modifiers after a patch | done | 7deff54 | a corruption is recognised on own items by its value, a Bloodvial by its text |
+| 33. Runic Ward | done | 6220bc3 | the program calculates it and has it in the largest hits, tested with the real one |
+| 34. Ten minutes of calculating | done | 894d1a0 | 101 s → 48 s for the demo character, every answer exactly the same, also with two weapon sets; numbers.py 0 different. A modifier has no say in the damage if its highest values change nothing |
+| 37. Weights without a source | done | 517e6be | one sentence in the guide and in the tooltip, only for “Everything”; nothing in the order changed |
+| 41. Skill of a weapon | done | 46a0522 | weapons and offhands of all sets and the other gear (an amulet with Blink), each skill once, with supports of its own. Stored files stay as they are, the supports of the weapon stay with their skill. A code of Path of Building 2 still only brings the supports of the weapon |
+| 42. Small mistakes of the Skills tab | done | d9aa3f9 | Burnout counts too, the data name it as well (four passives in all); also when a notable is instilled into an amulet, and only with its weapon set |
+| 50. Things without a slot | done | c9180be | listed under every tab with picture, name and amount, a click changes it; the spare slots of the currency tab stay empty now, because nobody can say what is in them |
+| 53. Picture of Blackjaw | done | 3ed8c16 | The page “Quest” of poe2db.tw names The Flame Core for Blackjaw. The other 13 pictures compared with the same page: all right |
+| 56. Searches for Bloodvial modifiers | done | c0620da | Reduced and increased are two modifiers to click now. Of a text with a line break only the line with the value counts. All searches in pt, ko, zh compared with before: only these two are different (and one in zh, just as good). On the way: poe2db.tw has moved the Spanish and Portuguese pages, fixed in a commit of its own |
 | **C** | | | Tests, numbers, push: |
 | 15. What the AI is not sure about | open | | |
 | 24. Words of the game | open | | |

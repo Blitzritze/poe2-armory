@@ -452,7 +452,7 @@ class App(WithApp):
     def test_the_page_does_not_wait_for_what_cannot_be_calculated(self):
         known, row, asked = {"problems": [], "stats": {}, "sets": {}}, {"kind": "prefix", "name": "Healthy", "text": "+(10-19) to maximum Life"}, mock.Mock(gear={"ring1": "Rarity: Normal\nRuby Ring"})
         for answer, expected in ((None, None), ({"problems": ["Path of Building 2 could not calculate this."]}, {}), ({"refused": True}, {}), ({"stats": {}, "sets": {}}, {"skills": [], "defence": [], "other": []})):
-            with mock.patch.object(server.CALCULATOR, "more", lambda *a: answer):
+            with mock.patch.object(server.CALCULATOR, "more", lambda *a, **k: answer):
                 self.assertEqual(server.pob_added("ring1", row, asked, known), expected)
                 self.assertEqual(server.pob_added("belt", row, asked, known), {}, "another character by now, without this item")
 
