@@ -929,6 +929,29 @@ class Dictionary:
             out.append(next((z for f in forms if (z := self.shown(f)) != f), part).removesuffix("."))
         return ", ".join(out)
 
+    def item(self, text: str) -> str:
+        """A stored item as the game writes it, for the archive. Invented names stay, and so do the lines above the modifiers: a part of their words is not known."""
+        w, e = self.words, self.words_en
+        labels = {e[k].strip(" :："): squeeze(w[k]).rstrip(" :：") for k in ("ITEM_CLASS", "RARITY", "REQUIRES", "SOCKETS", "ITEM_LEVEL", "QUALITY", "STACK_SIZE", "GRANTS_SKILL") if w.get(k) and e.get(k)}
+
+        def line(z: str) -> str:
+            z = z.rstrip()
+            if z.startswith(("{", "=====")) or not re.search(r"[A-Za-z]", z):
+                return z
+            if (whole := self.shown(z)) != z:
+                return whole
+            label, between, value = z.partition(": ")
+            if not between or not (name := labels.get(label) or self.local_labels.get(label)):
+                return z
+            if label == "Item Class":
+                value = self.local_classes.get(value, value)
+            elif label == "Rarity":
+                value = next((w[k] for k, v in e.items() if k.startswith("RARITY_") and v == value and w.get(k)), value)
+            elif label == "Requires":
+                value = re.sub(r"\b(Level|Str|Dex|Int)\b", lambda m: w["LEVEL"] if m[1] == "Level" else w[m[1].upper()][-1], value)
+            return f"{name.rstrip(' :：')}: {value}"
+        return "\n".join(map(line, text.split("\n")))
+
     def _shown(self, text: str) -> str:
         fixed = self.data.get("magic", {}).get(text) or self.local_name(text) or self.local_classes.get(text) or self.local_flags.get(text)
         if not fixed and (place := self.place(text)):

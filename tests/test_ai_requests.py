@@ -236,6 +236,15 @@ class Requests(unittest.TestCase):
         server.write(server.C.history, "# Verlauf\n\n- 2026-12-17 20:18 (App) Level 40 erreicht (laut Spiel-Log)\n- 2026-12-17 20:00 Mein eigener Eintrag\n")
         self.assertEqual(server.history_english(5), ["- 2026-12-17 20:18 (App) Reached level 40 (from the game log)", "- 2026-12-17 20:00 Mein eigener Eintrag"])
 
+    def test_the_history_is_stored_in_english(self):
+        """In a German app it was German, so the AI got two languages. The page translates it."""
+        translation.activate("de")
+        server.write(server.C.history, "# Verlauf\n\n- 2026-12-17 20:18 (App) Level 40 erreicht (laut Spiel-Log)\n")
+        server.add_to_history("Reached level 41 (from the game log)")
+        self.assertEqual([z.split(" (App) ")[1] for z in server.history_last(5)], ["Reached level 41 (from the game log)", "Level 40 erreicht (laut Spiel-Log)"])
+        self.assertEqual([translation.ls(z.split(" (App) ")[1]) for z in server.history_last(5)], ["Level 41 erreicht (laut Spiel-Log)", "Level 40 erreicht (laut Spiel-Log)"])
+        self.assertEqual(server.history_shown(), server.read(server.C.history), "the game is in English")
+
     def test_short_gear_of_items_copied_without_alt(self):
         """Models with little room get the gear in short form. Copied without Alt the modifiers have no header lines: the ring looked as if it had none."""
         ring = "Item Class: Rings\nRarity: Rare\nStorm Loop\nTopaz Ring\n--------\nItem Level: 40\n--------\n+24% to Lightning Resistance\n--------\n+72 to maximum Life\n8% increased Cast Speed"

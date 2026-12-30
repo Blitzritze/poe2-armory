@@ -1902,7 +1902,7 @@ def add_to_history(line: str) -> None:
     with LOCK:
         lines = read(C.history).splitlines() or [f"# {translation.word('History')}", "", translation.word("The app writes this file (newest entries at the top)."), ""]
         idx = next((i for i, z in enumerate(lines) if z.startswith("- ")), len(lines))
-        lines.insert(idx, f"- {datetime.now():%Y-%m-%d %H:%M} (App) {translation.ls(line)}")
+        lines.insert(idx, f"- {datetime.now():%Y-%m-%d %H:%M} (App) {line}")  # in English, the page translates it
         write(C.history, "\n".join(lines) + "\n")
 
 
@@ -1910,9 +1910,41 @@ def history_last(n: int = 20) -> list[str]:
     return [z for z in read(C.history).splitlines() if z.startswith("- ")][:n]
 
 
+_BY_THE_APP = re.compile(r"(- [\d: -]{16} \(App\) )(.*)$")
+
+
 def history_english(n: int) -> list[str]:
-    """For the AI: entries by the app in English, whatever language they were written in."""
-    return [m[1] + translation.english(m[2]) if (m := re.match(r"(- [\d: -]{16} \(App\) )(.*)$", z)) else z for z in history_last(n)]
+    """For the AI: entries by the app in English. Until December 2026 they were stored in the language of the app."""
+    return [m[1] + translation.english(m[2]) if (m := _BY_THE_APP.match(z)) else z for z in history_last(n)]
+
+
+def history_shown() -> str:
+    """For the page, which translates the messages: with the names of items, quests, areas and passives as they are in the game."""
+    text, d = read(C.history), dictionary()
+    if not d:
+        return text
+    tree_texts()  # reads the names of the passives, if they are on this PC
+    return "\n".join(m[1] + translation.with_names(m[2], names_in_message(m[2], d)) if (m := _BY_THE_APP.match(z)) else z for z in text.split("\n"))
+
+
+def names_in_message(message: str, d: "game_language.Dictionary"):
+    """What stands in a message → the same with the names of the game: “Captain Hartlin (Journey's End)”, “new: Momentum, Lucky Rabbit Foot”. Only a whole name counts."""
+    if message.startswith("Build "):  # the name of a build is by the player or a guide
+        return lambda t: t
+    areas, classes = areas_in_game(), tree_texts().get("classes") or {}
+    tree_ = translation.english(message).startswith("Passive tree")  # a gem can have the same name as a passive
+
+    def name(t: str) -> str:
+        return d.passives.get(t, t) if tree_ else areas.get(t) or classes.get(t) or d.shown(t)
+
+    def shown(t: str, between=(r"( \(|\)|; | · |: | → |[“”])", r"(, )")) -> str:
+        if not re.search(r"[A-Za-z]{2}", t) or t in translation.messages(translation.DEFAULT):
+            return t  # a word of the app, the page translates it
+        if (whole := name(t)) != t or not between:
+            return whole
+        parts = re.split(between[0], t)
+        return shown(t, between[1:]) if len(parts) == 1 else "".join(shown(x, between if i % 2 == 0 else ()) if i % 2 == 0 else x for i, x in enumerate(parts))
+    return shown
 
 
 def read_goals() -> dict:
@@ -6883,7 +6915,7 @@ class Handler(BaseHTTPRequestHandler):
                 seen = drops_hash()  # before reading: what is copied in the meantime is not in the list yet, so the page has to ask again
                 return self._json({"drops": drops_with_comparison(), "kept": kept_with_comparison(), "pob": pob_note(), "drops_hash": seen})
             if u.path == "/api/notes":
-                return self._json({"goals": read_goals()["goals"], "history": read(C.history), "knowledge": characters.knowledge_shown(read(C.knowledge)),
+                return self._json({"goals": read_goals()["goals"], "history": history_shown() if "history" in q else "", "knowledge": characters.knowledge_shown(read(C.knowledge)),
                                    "ai": ai.without_stored(read(C.ai))[0], "patch_md": read(C.patch_md)})
             if u.path == "/api/archive":
                 C.archive.mkdir(exist_ok=True)
@@ -6896,7 +6928,7 @@ class Handler(BaseHTTPRequestHandler):
                 raw = q.get("name", [""])[0]
                 folder, _, file = raw.rpartition("/")
                 p = (C.archive / ARCHIVE_OLD if folder == ARCHIVE_OLD else C.archive) / Path(file).name
-                return self._json({"name": raw, "text": read(p)})
+                return self._json({"name": raw, "text": d.item(read(p)) if (d := dictionary()) else read(p)})
             if u.path == "/api/ai":
                 return self._json({**ai.overview(), "ollama": ai.ollama_status()})
             if u.path == "/api/game-data":

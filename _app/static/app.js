@@ -901,7 +901,7 @@ async function showArchive(name) {
   archiveChoice = name;
   $$('#archive-list button').forEach(b => b.classList.toggle('active', b.dataset.file === name));
   $('#archive-title').textContent = name === 'history' ? L('History') : archiveName(name);
-  const j = await api(name === 'history' ? '/api/notes' : '/api/archive/file?name=' + encodeURIComponent(name));
+  const j = await api(name === 'history' ? '/api/notes?history=1' : '/api/archive/file?name=' + encodeURIComponent(name));
   if (archiveChoice !== name) return;  // another one was clicked meanwhile
   if (name === 'history') {
     $('#archive-content').innerHTML = (j.history || '').split('\n').filter(z => z.startsWith('- ')).map(z => {

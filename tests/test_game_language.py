@@ -812,6 +812,37 @@ class Copying(unittest.TestCase):
         server._GAME.update(code=None, areas={})
         shutil.rmtree(self.dir, ignore_errors=True)
 
+    def test_the_history_with_the_names_of_the_game(self):
+        """The Archive showed items, quests, areas and passives in English."""
+        d = gl._CACHE["de"]
+        d.data["places"] = {"Journey's End": "Ende der Reise", "Captain Hartlin": "Kapitän Hartlin", "Geonor, the Putrid Wolf": "Geonor, der Faulige Wolf", "The Venom Crypts": "Die Giftgrüfte"}
+        d.passives.update({"Momentum": "Schwung", "Lucky Rabbit Foot": "Hasenpfote", "Entangle": "Verstrickung"})
+        cases = {"Reached Act 3 (from the game log: The Venom Crypts)": "Akt 3 erreicht (laut Spiel-Log: Die Giftgrüfte)",
+                 "Passive tree (from the game log) new: Lucky Rabbit Foot, Momentum; removed: Entangle": "Passivbaum (aus dem Spiel-Log) neu: Hasenpfote, Schwung; entfernt: Verstrickung",
+                 "Quest reward ticked off (from the game log): Captain Hartlin (Journey's End)": "Quest-Belohnung abgehakt (aus dem Spiel-Log): Kapitän Hartlin (Ende der Reise)",
+                 "Quest reward ticked off (from the game log): Geonor, the Putrid Wolf (Ogham Manor)": "Quest-Belohnung abgehakt (aus dem Spiel-Log): Geonor, der Faulige Wolf (Ogham Manor)",
+                 "Superior Sapphire Ring kept (in the stash)": "Saphirring (hochwertig) aufbewahrt (liegt im Lager)", "Behemoth Post kept (in the stash)": "Behemoth Post aufbewahrt (liegt im Lager)",
+                 "Saphirring aufbewahrt (liegt im Lager)": "Saphirring aufbewahrt (liegt im Lager)",  # an entry of an earlier version
+                 "Sapphire Ring aufbewahrt (liegt im Lager)": "Saphirring aufbewahrt (liegt im Lager)",
+                 "Skills recorded: Entangle, Spark": "Skills erfasst: Umschlingung, Spark",  # here it is the skill and not the passive
+                 "Passive tree: own target “Momentum” created": "Passivbaum: eigenes Ziel „Momentum“ angelegt", "Build set up: Momentum.": "Build eingerichtet: Momentum."}  # names by the player
+        own = "- 2026-12-17 20:00 My own line about the Sapphire Ring"
+        server.set_language_of_game("de")
+        translation.activate("de")
+        server.write(server.C.history, "# Verlauf\n\n" + "\n".join([*(f"- 2026-12-17 20:18 (App) {x}" for x in cases), own]) + "\n")
+        shown = server.history_shown().split("\n")
+        self.assertEqual((shown[:2], shown[-2:]), (["# Verlauf", ""], [own, ""]))
+        for line, (stored, expected) in zip(shown[2:], cases.items()):
+            with self.subTest(stored):
+                self.assertEqual(translation.ls(line.split(" (App) ")[1]), expected)
+
+    def test_an_item_of_the_archive(self):
+        """Stored in English, shown as in the game. What the dictionary does not know stays as it is."""
+        text = ("===== 2026-12-17 20:18:00 · Archived =====\nItem Class: Rings\nRarity: Rare\nBlight Grip\nSapphire Ring\n--------\nRequires: Level 20, 30 Int\n--------\nItem Level: 40\n--------\n"
+                "{ Prefix Modifier \"Hale\" (Tier: 4) — Life }\nSomething nobody knows\n--------\nHinweis: Rarity: Rare\n")
+        self.assertEqual(gl._CACHE["de"].item(text), "===== 2026-12-17 20:18:00 · Archived =====\nGegenstandsklasse: Ringe\nSeltenheit: Selten\nBlight Grip\nSaphirring\n--------\nErfordert: Stufe 20, 30 Int\n--------\n"
+                         "Gegenstandsstufe: 40\n--------\n{ Prefix Modifier \"Hale\" (Tier: 4) — Life }\nSomething nobody knows\n--------\nHinweis: Rarity: Rare\n")
+
     def test_the_message_about_a_reward(self):
         """Entering an area says what there is to get. “Delirium Drop” has no text in the game, so the app has its own."""
         char = {**server.read_char(), "act": 4, "quests": [{"id": "captain-hartlin", "act": 4, "name": "Captain Hartlin (Journey's End)", "area": "Journey's End", "done": False,

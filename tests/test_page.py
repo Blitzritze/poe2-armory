@@ -1403,7 +1403,7 @@ class State(Page):
         """The first one is slow, and you click another one meanwhile: that one stays."""
         shown = self.run_page("app.js", ["showArchive"], r"""
             let archiveChoice; const boxes = {}, $ = n => boxes[n] ??= {}, $$ = () => [], L = String, LS = String, esc = String, inline = String, archiveName = String, shortTime = String, sent = {};
-            const api = path => new Promise(done => { sent[path.split('=')[1] || 'history'] = () => done({ text: path, history: '- 2026-12-26 10:00 history' }); });
+            const api = path => new Promise(done => { sent[path.startsWith('/api/notes') ? 'history' : path.split('=')[1]] = () => done({ text: path, history: '- 2026-12-26 10:00 history' }); });
             return (async () => {
                 showArchive(given[0]); showArchive(given[1]);
                 for (const n of [given[1], given[0]]) { sent[n](); await new Promise(done => setTimeout(done, 1)); }

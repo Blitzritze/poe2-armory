@@ -249,6 +249,21 @@ def english(text: str) -> str:
     return text if t is None else t
 
 
+def with_names(text: str, shown) -> str:
+    """The English text of a message, and what was inserted there as shown() gives it back: “Reached Act 3 (from the game log: Giftgruft)”. Texts by the player stay as they are."""
+    text = english(text)
+    if text in messages(DEFAULT):
+        return text
+    for only_player_texts in (True, False):  # the same order as above
+        for rx, numbers, target in _patterns(DEFAULT):
+            if ("=}" in target or not only_player_texts) and (m := rx.fullmatch(text)):
+                def value(n: int, raw: bool) -> str:
+                    w = m.group(numbers.index(n) + 1) if n in numbers else ""  # noqa: B023 - used right away
+                    return w if raw or not w.strip() else with_names(w, shown)
+                return _insert(target, value)
+    return shown(text)
+
+
 OR = " \u2060or "  # between alternatives in a message. The invisible character tells it apart from an “or” in a text of the game
 
 
