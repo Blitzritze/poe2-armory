@@ -14,6 +14,21 @@ import poeitem  # noqa: E402
 import server  # noqa: E402
 
 
+class Checks(unittest.TestCase):
+    @staticmethod
+    def checks(asc=0, equip=None, level=70):
+        char = {"level": level, "quests": []}
+        z = {"char": char, "equip": equip or {}, "calculated": poeitem.calculate(equip or {}, char)}
+        with mock.patch.object(server, "state", lambda: z), mock.patch.object(server, "ascendancy_points", lambda: asc), mock.patch.object(server.tree, "read", side_effect=OSError):
+            return server.endgame_checks()
+
+    def test_the_trial_that_comes_next(self):
+        """“Stage 3” stood there with no point at all."""
+        said = {n: next((c["ok"], c["tip"][:11]) for c in self.checks(n) if c["text"].startswith("Ascendancy points")) for n in (0, 1, 2, 3, 4, 5, 6, 8)}
+        self.assertEqual(said, {0: (False, "Ascension 1"), 1: (False, "Ascension 1"), 2: (False, "Ascension 2"), 3: (False, "Ascension 2"),
+                                4: (False, "Ascension 3"), 5: (False, "Ascension 3"), 6: (True, ""), 8: (True, "")})
+
+
 class Waystone(unittest.TestCase):
     def test_the_head_and_a_price_are_no_modifiers(self):
         """The game writes “Pack Size”, not “Monster Pack Size”. These lines and the price of a stash stood among the modifiers."""

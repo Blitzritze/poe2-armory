@@ -168,6 +168,11 @@ TRIALS = [
 ]
 
 
+def next_trial(asc_points: int) -> str:
+    """The trial that gives the next two ascendancy points."""
+    return TRIALS[min(asc_points // 2, len(TRIALS) - 1)]["name"]
+
+
 def add_trials(quests: list[dict], asc_points: int) -> tuple[list[dict], bool]:
     """Adds the trials and marks them as done based on the allocated ascendancy points (never resets them)."""
     out = [dict(q) for q in quests]

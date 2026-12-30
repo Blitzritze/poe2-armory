@@ -895,7 +895,7 @@ def endgame_checks() -> list[dict]:
     p.append({"text": f"Level {lv}", "ok": lv >= 65, "tip": "" if lv >= 65 else "The first waystones have area level 65."})
     asc = ascendancy_points()
     p.append({"text": f"Ascendancy points: {asc} of 8", "ok": asc >= 6,
-              "tip": "" if asc >= 6 else "Stage 3: Trial of Chaos with 7 rooms (from level 55) or Sekhemas from area level 60."})
+              "tip": "" if asc >= 6 else campaign.next_trial(asc)})
     try:
         status = tree.read(C.tree)
         key = tree.final_target_key(status)
