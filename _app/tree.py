@@ -101,7 +101,7 @@ def _readable(p: Path) -> bool:
 def _stored() -> dict:
     try:
         d = json.loads(translation.read_bytes(DIR / "compact.json"))
-        return d if d.get("nodes") else {}
+        return d if d.get("nodes") and d.get("classes") and d.get("edges") else {}
     except (OSError, ValueError, AttributeError):
         return {}
 
@@ -138,7 +138,11 @@ def _renew(class_: str, progress=lambda i, n: None) -> None:
 
 
 def existing() -> bool:
-    return (DIR / "compact.json").exists() or (DIR / "data.json").exists()
+    """Whether the tree can be drawn without loading anything."""
+    try:
+        return bool(compact(load=False))
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return False
 
 
 _MARKUP = re.compile(r"\[([^\]|]+)\|([^\]]+)\]|\[([^\]]+)\]")
@@ -242,22 +246,57 @@ def _write_compact(d: dict) -> None:
     translation.save(DIR / "compact.json", json.dumps(d, ensure_ascii=False, separators=(",", ":")))
 
 
-def compact() -> dict:
+def compact(load: bool = True) -> dict:
+    """load: files that are missing or damaged are loaded, otherwise it raises OSError."""
     global _COMPACT
     if _COMPACT is None:
         with _SHORT:  # the page asks for several things at once: the first request does the work, the others wait
             if _COMPACT is None:
-                _COMPACT = _short_form()
+                _COMPACT = _short_form(load)
     return _COMPACT
 
 
-def _short_form() -> dict:
+_DAMAGED: dict = {"files": None}
+
+
+def there() -> bool:
+    """Whether the tree is on this PC and can be read. A damaged file is as good as none: only what needs the tree does without it, until it is loaded again."""
+    if not (DIR / "compact.json").exists():
+        return False
+    if _COMPACT is not None:
+        return True
+    files = [(str(p), p.stat().st_mtime_ns, p.stat().st_size) for p in (DIR / "compact.json", DIR / "data.json") if p.exists()]
+    if files == _DAMAGED["files"]:
+        return False
+    try:
+        return bool(compact(load=False))
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
+        _DAMAGED["files"] = files
+        translation.report(f"The files of the passive tree cannot be read, the app loads them again: {e}")
+        return False
+
+
+def _whole_data(load: bool = True) -> dict:
+    """The file of Grinding Gear Games. One that cannot be read is loaded again."""
+    for again in (load, False):
+        if _readable(DIR / "data.json"):
+            try:
+                d = json.loads((DIR / "data.json").read_text(encoding="utf-8"))
+                if d["nodes"]:
+                    return d
+            except (ValueError, KeyError, TypeError):
+                pass
+        if again:
+            (DIR / "data.json").unlink(missing_ok=True)
+            ensure()
+    raise OSError(DIR / "data.json")
+
+
+def _short_form(load: bool = True) -> dict:
     known = _stored()
     if known.get("format") == FORMAT:
         return known
-    if not _readable(DIR / "data.json"):
-        ensure()
-    d = _compress(json.loads((DIR / "data.json").read_text(encoding="utf-8")))
+    d = _compress(_whole_data(load))
     d["version"] = known.get("version", VERSION)  # the stored data can be from an older version
     _write_compact(d)
     return d
@@ -266,9 +305,7 @@ def _short_form() -> dict:
 @functools.cache
 def node_ids() -> dict[str, str]:
     """{id as build files and the game log use it: key of the node}, e.g. {"strength89": "32194"}."""
-    if not (DIR / "data.json").exists():
-        ensure()
-    return {n["id"]: k for k, n in json.loads((DIR / "data.json").read_text(encoding="utf-8"))["nodes"].items() if n.get("id")}
+    return {n["id"]: k for k, n in _whole_data()["nodes"].items() if n.get("id")}
 
 
 def stored_version() -> str | None:
@@ -687,7 +724,7 @@ def read(p: Path) -> dict:
     for z in d.setdefault("targets", {}).values():
         z.setdefault("nodes", {})
         z.setdefault("attributes", {})
-    if (DIR / "compact.json").exists():  # a patch can remove nodes, then the saved trees still have them
+    if there():  # a patch can remove nodes, then the saved trees still have them
         try:
             K = compact()["nodes"]
         except (OSError, ValueError):

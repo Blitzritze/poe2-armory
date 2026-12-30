@@ -2306,6 +2306,7 @@
     "incomplete: {0} nodes": "incomplet : {0} nœuds",
     "incomplete: {0} instead of {1} entries": "incomplet : {0} entrées au lieu de {1}",
     "The new passive tree could not be loaded, the old one stays: {0}": "Le nouvel arbre des talents n’a pas pu être chargé, l’ancien reste : {0}",
+    "The files of the passive tree cannot be read, the app loads them again: {0}": "Les fichiers de l’arbre des talents sont illisibles, l’appli les recharge : {0}",
     "Passive tree: {0}": "Arbre des talents : {0}",
     "New passive tree: version {0}": "Nouvel arbre des talents : version {0}",
     "Passive tree": "Arbre des talents",

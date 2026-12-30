@@ -2306,6 +2306,7 @@
     "incomplete: {0} nodes": "eksik: {0} düğüm",
     "incomplete: {0} instead of {1} entries": "eksik: {1} yerine {0} kayıt",
     "The new passive tree could not be loaded, the old one stays: {0}": "Yeni pasif ağacı yüklenemedi, eskisi kalıyor: {0}",
+    "The files of the passive tree cannot be read, the app loads them again: {0}": "Pasif ağacının dosyaları okunamıyor, uygulama onları yeniden yüklüyor: {0}",
     "Passive tree: {0}": "Pasif ağacı: {0}",
     "New passive tree: version {0}": "Yeni pasif ağacı: sürüm {0}",
     "Passive tree": "Pasif ağacı",

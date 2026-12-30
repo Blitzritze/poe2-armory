@@ -363,7 +363,7 @@ def shown_status() -> dict:
 def next_point() -> dict | None:
     """Next passive point towards the target tree (next to the current tree)."""
     try:
-        if not (tree.DIR / "compact.json").exists():
+        if not tree.there():
             return None
         status, char = tree.read(C.tree), read_char()
         info = tree_overview(status, char, tree.active_target_key(status, int(char.get("act") or 1)))
@@ -662,7 +662,7 @@ def step_facts() -> dict:
     charms, free = poeitem.charm_count(equip, char), 0
     try:
         status = tree.read(C.tree)
-        if status["current"]["nodes"] and (tree.DIR / "compact.json").exists():
+        if status["current"]["nodes"] and tree.there():
             free = possible_points(char, status["current"]["nodes"]) - tree_log.spent(status["current"]["nodes"], tree.compact()["nodes"])
     except (OSError, ValueError, KeyError):
         pass
@@ -1206,7 +1206,7 @@ def read_game_log(since: str) -> dict:
 def follow_log() -> None:
     """Takes over what is new in the game log, also from the time when the app was not running."""
     char = read_char()
-    if not GAME_LOG or not char.get("name") or not (tree.DIR / "compact.json").exists() or not (follows("log_tree") or follows("log_quests")):
+    if not GAME_LOG or not char.get("name") or not tree.there() or not (follows("log_tree") or follows("log_quests")):
         return
     current, settings = tree.read(C.tree)["current"], ai._read()
     of_tree = max((current.get("log") or {}).get("until") or current.get("changed") or "", settings.get("log_tree_since") or "")
@@ -2190,7 +2190,7 @@ def with_enchants(char: dict) -> dict:
 def right_ascendancy(char: dict) -> dict:
     """Until 1.12.1 the app had the working titles of some ascendancies: a character that is a Warbringer still says “Brute”."""
     try:
-        asc = tree.find_class(char.get("class") or "")[1] if (tree.DIR / "compact.json").exists() else None
+        asc = tree.find_class(char.get("class") or "")[1] if tree.there() else None
     except (OSError, ValueError):  # the short form has to be made again, but its data is gone and cannot be loaded
         asc = None
     old = f"/ {asc['title']}" if asc and asc.get("title") else None
@@ -2338,7 +2338,7 @@ def read_game_settings() -> None:
 def tree_texts(load: bool = False) -> dict:
     """The texts of the passive tree in the language of the game, as your class has them. {} if the game is in English or they are not loaded."""
     d = dictionary()
-    if not d or not (tree.DIR / "compact.json").exists():
+    if not d or not tree.there():
         return {}
     ours = tree.compact()
     known = game_language.tree_texts(d, ours, ours.get("version", tree.VERSION), load and not OFFLINE)
@@ -2349,7 +2349,7 @@ def tree_texts(load: bool = False) -> dict:
 
 def charm_passives() -> tuple[dict[str, int], list[str]]:
     """The notables that give charm slots, and which of them are allocated in the current tree."""
-    if not (tree.DIR / "compact.json").exists():
+    if not tree.there():
         return {}, []
     nodes = tree.compact()["nodes"]
     if _CHARM_NODES.get("of") is not nodes:
@@ -2373,7 +2373,7 @@ def allocated_passives() -> tuple[frozenset, tuple]:
     try:
         path = C.tree
         saved, (of, found) = translation.stat(path).st_mtime_ns, _ALLOCATED.get(path, (None, nothing))
-        if of != saved and (tree.DIR / "compact.json").exists():
+        if of != saved and tree.there():
             nodes = tree.compact()["nodes"]
             yours = tree.read(path)["current"]["nodes"]
             found = (frozenset(nodes[k]["n"] for k in yours if nodes[k]["t"] in ("notable", "keystone")),
@@ -3026,7 +3026,7 @@ def patch_words() -> re.Pattern:
     char = read_char()
     b = char.get("build") or {}
     own = list(b.get("keywords", [])) + list(char.get("relevant_weapons", []))
-    cl, asc = tree.find_class(char.get("class", "")) if (tree.DIR / "compact.json").exists() else (None, None)
+    cl, asc = tree.find_class(char.get("class", "")) if tree.there() else (None, None)
     own += [x["name"] for x in (cl, asc) if x]
     own += [re.sub(r" [IVX]+$", "", n) for skill, supports in skills_with_supports().items() for n in (skill, *supports)]
     return re.compile("|".join([PATCH_WORDS_GENERAL] + [re.escape(w.lower()) for w in own if str(w).strip()]), re.I)
@@ -3436,7 +3436,7 @@ def load_tree() -> None:
         return
     failed, show = False, lambda i, n: LOADING.step("tree", i, n)
     try:
-        if not (tree.DIR / "compact.json").exists():
+        if not tree.there():
             tree.ensure(progress=show)  # it knows the classes
         tree.ensure((tree.find_class(read_char().get("class", ""))[0] or {}).get("name", "Druid"), show)
         tree_texts(load=True)
@@ -4059,7 +4059,7 @@ def skills_in_question(question: str, z: dict) -> str:
 
 def passives_in_question(question: str, z: dict) -> str:
     """The notables and keystones the player asks about, with their English names, what they do and whether they are allocated."""
-    if not (tree.DIR / "compact.json").exists():
+    if not tree.there():
         return ""
     if d := dictionary() or game_language.stored(language()):  # reads the names of the passives, if they are on this PC
         ours = tree.compact()
@@ -4257,7 +4257,7 @@ def level_bonus(line: str) -> tuple[int, str, str] | None:
 
 def level_passives(equip: dict, number: int = 1) -> list[tuple[int, str, str]]:
     """The same for your passives: Endless Blizzard gives “+1 to Level of all Cold Skills”. A point of one weapon set only counts with it, and a notable can also be instilled into an amulet."""
-    if not (tree.DIR / "compact.json").exists():
+    if not tree.there():
         return []
     nodes = tree.compact()["nodes"]
     try:
@@ -5173,7 +5173,7 @@ def pob_character(char: dict | None = None) -> dict:
     char = char or read_char()
     if not (char.get("sync") or {}).get("life"):
         raise RuntimeError("Read your character panel first. The app compares its values with the ones of Path of Building 2.")
-    if char.get("class") and not (tree.DIR / "compact.json").exists():
+    if char.get("class") and not tree.there():
         raise RuntimeError("The passive tree is not loaded yet. The app downloads it by itself, once it has a connection.")
     cl, asc = tree.find_class(char["class"]) if char.get("class") else (None, None)
     if not cl:
@@ -5414,7 +5414,7 @@ def pob_choices(asked: pob_calc.Asked, known: dict) -> list[dict]:
 def pob_tree(target_key: str | None = None) -> dict:
     """What the next points of the target and the notables nearby would change. Every notable with the whole way to it, some only work together."""
     asked, known, out = pob_more()
-    if not known or known["problems"] or not (tree.DIR / "compact.json").exists():
+    if not known or known["problems"] or not tree.there():
         return out
     char, status = read_char(), tree.read(C.tree)
     key = target_key if tree.valid_key(status, target_key) else tree.active_target_key(status, int(char.get("act") or 1))
@@ -5735,7 +5735,7 @@ def pob_cost(e: dict | None) -> str:
 def pob_node(k: str) -> dict:
     """For the tooltip of a passive: what it gives if it is allocated, otherwise what it would change alone and with every way to it."""
     asked, known, out = pob_more()
-    if not known or known["problems"] or not (tree.DIR / "compact.json").exists() or k not in (K := tree.compact()["nodes"]):
+    if not known or known["problems"] or not tree.there() or k not in (K := tree.compact()["nodes"]):
         return out
     cl, asc = tree.find_class(read_char().get("class", ""))
     kinds = tree.with_given(tree.read(C.tree)["current"]["nodes"], asc)
@@ -5848,7 +5848,7 @@ def pob_swap(way: list[str], skill: str = "") -> dict:
 def pob_ignored() -> dict:
     """Everything Path of Building 2 does not understand: on the passives of this character and in the whole tree. In the language of the game."""
     _, known, out = pob_more()
-    if not known or known["problems"] or not (tree.DIR / "compact.json").exists():
+    if not known or known["problems"] or not tree.there():
         return out
     K, texts, mine = own_passives(), tree_texts().get("nodes", {}), tree.read(C.tree)["current"]["nodes"]
 
@@ -6234,7 +6234,7 @@ def image_python() -> Path:
 
 
 def tree_text(z: dict) -> str:
-    if not (tree.DIR / "compact.json").exists():
+    if not tree.there():
         return "Not recorded yet."
     try:
         status = tree.read(C.tree)
@@ -6247,7 +6247,7 @@ def tree_text(z: dict) -> str:
 def ascendancy_points() -> int:
     """Allocated ascendancy points in the current tree (for the ascendancy trials)."""
     try:
-        if not (tree.DIR / "compact.json").exists():
+        if not tree.there():
             return 0
         return tree.count_nodes(tree.read(C.tree)["current"]["nodes"])["ascendancy"]
     except Exception:  # noqa: BLE001
@@ -6256,7 +6256,7 @@ def ascendancy_points() -> int:
 
 def tree_answer(target_key: str | None = None) -> dict:
     status = tree.read(C.tree)
-    if not (tree.DIR / "compact.json").exists():
+    if not tree.there():
         return {"status": status, "data": False}
     char = read_char()
     active = tree.active_target_key(status, int(char.get("act") or 1))
@@ -6582,7 +6582,7 @@ def self_test_facts() -> dict:
     except OSError:
         log = ""
     try:
-        nodes = len(tree.compact()["nodes"]) if (tree.DIR / "compact.json").exists() else 0
+        nodes = len(tree.compact()["nodes"]) if tree.there() else 0
     except (OSError, ValueError, KeyError):
         nodes = 0
     code = language_of_game()
@@ -7345,7 +7345,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(with_words(r := pob_status(), *(s["name"] for s in with_parts(r.get("skills", [])))))
             if u.path == "/api/tree/data":
                 class_ = (tree.find_class(read_char().get("class", ""))[0] or {}).get("name", "Druid") \
-                    if (tree.DIR / "compact.json").exists() else "Druid"
+                    if tree.there() else "Druid"
                 try:
                     tree.ensure(class_)
                 except Exception:  # noqa: BLE001 - without a network
@@ -7937,7 +7937,7 @@ def profile_for_name(name: str) -> str | None:
 
 def class_list() -> list[dict]:
     try:
-        if not (tree.DIR / "compact.json").exists():
+        if not tree.there():
             tree.ensure()
         cl = tree.compact()["classes"]
     except Exception:  # noqa: BLE001 - without tree data the list stays empty
@@ -7947,7 +7947,7 @@ def class_list() -> list[dict]:
 
 
 def class_parts(char: dict) -> tuple[str, str]:
-    if not (tree.DIR / "compact.json").exists():  # what the setup has written, see class_text(). Otherwise it would ask a finished character for the class again
+    if not tree.there():  # what the setup has written, see class_text(). Otherwise it would ask a finished character for the class again
         own, _, asc = (char.get("class") or "").split("(")[0].partition("/")
         return own.strip(), asc.strip()
     cl, asc = tree.find_class(char.get("class", ""))

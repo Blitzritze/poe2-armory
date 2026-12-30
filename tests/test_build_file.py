@@ -544,6 +544,18 @@ class Saving(Case):
         self.assertEqual((self.tree("current")["nodes"], self.tree("current")["attributes"]), ({"2": "set1", "3": "set2", "4": "main"}, {"3": "dex"}))
         self.assertEqual((r["before"], r["added"], r["removed"]), ({"nodes": {"2": "set1", "3": "set2", "5": "main"}, "attributes": {"3": "dex"}}, ["4"], ["5"]))
 
+    def test_damaged_files_of_the_tree(self):
+        """Without a network every tab only said that they cannot be loaded, although the app works without them."""
+        folder = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, folder, True)
+        (folder / "compact.json").write_text('{"nodes": {"1"', encoding="utf-8")
+        server.save_tree("current", {"2": "main"}, {})
+        with mock.patch.object(tree, "DIR", folder), mock.patch.object(tree, "_COMPACT", None), mock.patch.object(tree, "_load", side_effect=OSError("no connection")):
+            for ask in (server.state, server.tree_answer, server.next_point, server.ascendancy_points, server.endgame_checks, server.steps, lambda: server.level_message(12)):
+                ask()
+            self.assertFalse(server.tree_answer()["data"])
+        self.assertEqual(self.tree("current")["nodes"], {"2": "main"}, "nothing of yours is lost")
+
     def test_a_game_log_without_a_tree(self):
         """“The game log has no passive points of this character” also stood there if it had some without a connection to the start: the log had begun later."""
         log = self.dir / "Client.txt"

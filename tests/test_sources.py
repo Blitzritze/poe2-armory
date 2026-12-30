@@ -678,6 +678,23 @@ class Tree(Folder):
             lines = text.split("\n")
             self.assertEqual([z.partition(" [ascendancy point]: ")[0] for z in lines[lines.index("Next points towards the target, in this order:") + 1:]], [f"- {n}" for n in ("Unseen" if not have else None, cower, bite) if n])
 
+    def test_damaged_files_are_like_none(self):
+        """Without a network every tab only said that the tree is damaged, although the app works without it."""
+        whole = (self.dir / "compact.json").read_bytes()
+        said, again = [], (json.dumps(self.source), json.dumps(self.source).replace('"nodes"', '"nodes', 1), "")
+        with mock.patch.object(tree.translation, "report", said.append), mock.patch.object(tree, "_load", side_effect=OSError("no connection")) as load:
+            for data in again:
+                tree._COMPACT = None
+                (self.dir / "compact.json").write_bytes(whole[:len(whole) // 2])
+                (self.dir / "data.json").write_text(data, encoding="utf-8")
+                self.assertEqual((tree.there(), tree.there(), tree.existing()), (data == again[0],) * 3)
+            self.assertEqual((load.call_count, len(said)), (0, 2), "each is said once, and nothing is loaded for a question like that")
+            self.assertRaises(OSError, tree.compact)
+        (self.dir / "data.json").write_text(again[1], encoding="utf-8")
+        with mock.patch.object(tree, "_load", lambda rel, target: target.write_text(again[0], encoding="utf-8")):
+            self.assertEqual(len(tree.compact()["nodes"]), len(json.loads(whole)["nodes"]), "loaded again, although its end looks right")
+            self.assertTrue(tree.there())
+
     def test_no_passive_is_connected_with_itself(self):
         """As one is in the official tree. In a picture such a line is only the middle of its symbol: if that is light, the app took the way there for allocated."""
         tree.VERSION, self.source = "1.0.0", tree_data()
