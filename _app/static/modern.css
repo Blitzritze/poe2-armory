@@ -377,7 +377,7 @@ html[data-theme="modern"].overlay .tabs button { -webkit-app-region: no-drag; }
 html[data-theme="modern"].overlay #banner { grid-column: 2 / -1; grid-row: 2; }
 html[data-theme="modern"].overlay #banner:not(:empty) { margin: 10px 16px 0; }
 html[data-theme="modern"].overlay main {
-  grid-column: 2 / -1; grid-row: 3; min-height: 0; overflow: auto; padding: 16px 18px 24px; border-top: 1px solid var(--m-line);
+  grid-column: 2 / -1; grid-row: 3; min-height: 0; overflow: auto; scrollbar-gutter: stable; padding: 16px 8px 24px 18px; border-top: 1px solid var(--m-line);
 }
 html[data-theme="modern"].overlay .window { padding: 14px 16px; border-radius: 14px; background: rgba(255, 255, 255, .03); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .03); }
 html[data-theme="modern"].overlay .plate:not(.large) { color: var(--m-quiet); font-size: 11px; }

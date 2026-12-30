@@ -50,7 +50,7 @@ html.overlay .counter:not(:empty) { background: #b4462c; font-variant: normal; }
 html.overlay #banner:not(:empty) { margin: 8px 14px 0; border-radius: 10px; }
 
 /* Content */
-html.overlay main { flex: 1; min-height: 0; overflow: auto; padding: 18px 18px 26px; }
+html.overlay main { flex: 1; min-height: 0; overflow: auto; scrollbar-gutter: stable; padding: 18px 8px 26px 18px; }  /* 8 and the 10 of the scroll bar: the same as on the left */
 html.overlay .window {
   background: var(--ov-surface); border: 1px solid var(--ov-line); border-radius: 12px; box-shadow: none; padding: 14px 16px;
 }
