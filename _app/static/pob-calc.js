@@ -146,12 +146,12 @@ function renderPobCalc(p) {
     else if (notes.length) r += L`<details class="more" ${stayOpen('pob-notes')}><summary>Details (${notes.length})</summary>${notes.map(x => `<div class="quiet small">${esc(x)}</div>`).join('')}</details>`;
   }
   if (p.on && !p.ok && !p.checking) r = `<h4 class="char-h">${L('Damage and the largest hits you survive')}</h4>` + r;
-  box.innerHTML = r + '<div id="pob-message" class="small"></div>';
+  drawAgain(box, r + '<div id="pob-message" class="small"></div>');
   // The same switch in the settings, with what is wrong if there are no numbers. In the tour the numbers are those of the example, but the switch is yours
   const own = p.app || p;
-  $('#pob-settings').innerHTML = setSwitch('data-pob-switch', L('Calculate damage and the largest hits'), own.on, !own.on ? L('Needs the free program Path of Building 2 on this PC, started once.') : !own.found ? L('Path of Building 2 was not found.') :
+  drawAgain($('#pob-settings'), setSwitch('data-pob-switch', L('Calculate damage and the largest hits'), own.on, !own.on ? L('Needs the free program Path of Building 2 on this PC, started once.') : !own.found ? L('Path of Building 2 was not found.') :
     own.checking ? L('One moment …') : own.ok ? L`Version ${esc(own.version)}, with the same values as the game.` : esc(pobSay(own.problems[0] || ''))) + (own.on ? pobUpdate(own.update) : '') +
-    (own.on && !own.ok && !own.checking ? `<div class="button-group"><button class="button small" data-pob-open>${L('Show')}</button></div>` : '');
+    (own.on && !own.ok && !own.checking ? `<div class="button-group"><button class="button small" data-pob-open>${L('Show')}</button></div>` : ''));
   pobSeen.shown = own.on && own.update?.older ? own.update.newest : '';
   pobSeen();
   window.loadWanted?.(!!p.ok);

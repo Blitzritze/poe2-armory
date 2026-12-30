@@ -44,7 +44,7 @@ function drawDeath(d) {
 async function readDeath(b) {
   const picture = await chooseScreenshot(L('It should show the whole window “Death Summary” of the game.'));
   if (!picture) return;
-  b.disabled = true;
+  busy(b);
   $('#death-message').innerHTML = L('<span class="thinking">Reading the picture</span>');
   try {
     const { summary, latest } = await api('/api/death', picture);
@@ -52,7 +52,7 @@ async function readDeath(b) {
     $('#death-message').innerHTML = '';
     window.loadDeath(summary?.time);  // a picture you have chosen can be older than the latest one
   } catch (err) { $('#death-message').innerHTML = `<span class="error">${esc(LS(err.message))}</span>`; }
-  b.disabled = false;
+  busy(b, false);
 }
 $('#death-read').addEventListener('click', e => readDeath(e.currentTarget));
 $('#death-part').addEventListener('toggle', () => window.loadDeath());

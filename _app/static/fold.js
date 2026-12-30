@@ -4,6 +4,7 @@
 //   moreButton(id)               shows and hides the element with this id: what is needed less often
 //   helpButton(id)               the same as a small “?”: an explanation you read once
 //   redraw(box, html)            draws a list again without taking anything away from under the mouse or the keyboard
+//   busy(button, on)             a button that does nothing while its answer is on the way, instead of “disabled”
 const openParts = new Set();
 const stayOpen = key => `data-open="${esc(key)}" ${openParts.has(key) ? 'open' : ''}`;
 const moreButton = (id, cls = 'small') => `<button class="button ${cls} more-button" data-more="${id}" aria-expanded="${openParts.has(id)}">${L('More', 'button')}</button>`;
@@ -33,7 +34,7 @@ function redraw(box, html) {
   box.innerHTML = html;
   for (const [id, text] of answers) { const x = document.getElementById(id); if (x) x.innerHTML = text; }
   for (const d of box.querySelectorAll('details[data-open]')) if (open.has(d.dataset.open)) d.open = open.get(d.dataset.open);
-  const same = focus && atPlace(box, focus);
+  const same = focus && (atPlace(box, focus) || nextFocus(box));
   same?.focus({ preventScroll: true });
   if (same && caret[0] != null && same.type === active.type) same.setSelectionRange(...caret);  // somebody is typing
   const now = anchor && atPlace(box, anchor);
@@ -45,14 +46,23 @@ function drawAgain(box, html) { drawn.delete(box); redraw(box, html); }
 // Where an element is, so that it is found again after drawing: its id, or the how manyth it is in what can be unfolded around it
 function placeIn(box, x) {
   const part = x.closest('[data-open]'), inside = part && part !== box && box.contains(part), from = inside ? part : box;
-  return { id: x.id, place: x.dataset.place, key: inside ? part.dataset.open : null, n: x === part ? -1 : [...from.querySelectorAll(FOCUSABLE)].indexOf(x) };
+  return { id: x.id, place: x.dataset.place, does: whatItDoes(x), key: inside ? part.dataset.open : null, n: x === part ? -1 : [...from.querySelectorAll(FOCUSABLE)].indexOf(x) };
 }
+// “Tick quest abc” is still the same after the list has got another order
+const whatItDoes = x => [...x.attributes || []].filter(a => a.name === 'value' || a.name.startsWith('data-')).map(a => `${a.name}=${a.value}`).join(' ');
 function atPlace(box, p) {
-  if (p.id) return document.getElementById(p.id);
+  const mine = p.id && document.getElementById(p.id);
+  if (mine) return mine;
   const from = p.key === null ? box : [...box.querySelectorAll('[data-open]')].find(x => x.dataset.open === p.key);
-  const same = from && p.place && [...from.querySelectorAll('[data-place]')].find(x => x.dataset.place === p.place), all = from?.querySelectorAll(FOCUSABLE);
-  return same || from && (p.n < 0 ? from : all[p.place ? Math.min(p.n, all.length - 1) : p.n]);  // a row that is gone: the next one
+  const same = from && p.place && [...from.querySelectorAll('[data-place]')].find(x => x.dataset.place === p.place), all = [...from?.querySelectorAll(FOCUSABLE) || []];
+  const alike = p.does && !p.place ? all.filter(x => whatItDoes(x) === p.does) : [];
+  return same || (alike.length === 1 ? alike[0] : from && (p.n < 0 ? from : all[Math.min(p.n, all.length - 1)]));  // a row that is gone: the next one
 }
+// The first one behind this element, if it is gone or has nothing for the keyboard any more
+const nextFocus = x => [...document.querySelectorAll(FOCUSABLE)].find(y => x.compareDocumentPosition(y) & Node.DOCUMENT_POSITION_FOLLOWING && !x.contains(y) && !y.disabled && y.tabIndex >= 0 && y.getClientRects().length);
+// The button of something that is on its way does nothing until it is there. If it was switched off, it would lose the focus
+const busy = (b, on = true) => { if (b) on ? b.setAttribute('aria-disabled', 'true') : b.removeAttribute('aria-disabled'); };
+document.addEventListener('click', e => { if (e.target.closest('[aria-disabled="true"]')) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 function scrolling(x) {
   for (let p = x.parentElement; p; p = p.parentElement) if (p.scrollHeight > p.clientHeight && /auto|scroll/.test(getComputedStyle(p).overflowY)) return p;
   return document.scrollingElement;

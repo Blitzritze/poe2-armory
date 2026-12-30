@@ -9,7 +9,7 @@ const ATTR_SHORT = { str: 'Str', dex: 'Dex', int: 'Int', level: L('Level') };
 
 async function loadSkills() {
   try { await newest(loadSkills, api('/api/skills'), j => { SKILLS = j; renderSkills(); }); }
-  catch (e) { $('#skills-list').innerHTML = notLoaded(e, 'skills'); }
+  catch (e) { redraw($('#skills-list'), notLoaded(e, 'skills')); }
 }
 window.loadSkills = loadSkills;
 
@@ -64,9 +64,9 @@ function skillRow(x, i) {
 
 function renderSkills() {
   if (!SKILLS || !S) return;  // at the start the state of the app can come later: then poll() loads the skills once more
-  $('#skills-mode').innerHTML = SKILLS.gem_mode ? L('<button class="button" data-sk="mode-off">Turn off Gem mode</button>') : L('<button class="button" data-sk="mode-on">Turn on Gem mode</button>');
+  redraw($('#skills-mode'), SKILLS.gem_mode ? L('<button class="button" data-sk="mode-off">Turn off Gem mode</button>') : L('<button class="button" data-sk="mode-on">Turn on Gem mode</button>'));
   renderGuide();
-  $('#skills-list').innerHTML = SKILLS.groups.map(skillRow).join('') + (SKILLS.groups.some(x => !x.weapon) ? '' : L('<div class="quiet">No skill gems yet. Turn on Gem mode and copy your first one in the game.</div>'));  // the skill of the weapon is always there
+  drawAgain($('#skills-list'), SKILLS.groups.map(skillRow).join('') + (SKILLS.groups.some(x => !x.weapon) ? '' : L('<div class="quiet">No skill gems yet. Turn on Gem mode and copy your first one in the game.</div>')));  // the skill of the weapon is always there
   if (window.pobSkills) window.pobSkills();
 }
 
@@ -90,12 +90,12 @@ function renderGuide() {
 }
 async function readGuide(picture, button) {
   $('#guide-message').innerHTML = L('<span class="thinking">The AI is reading the gems from the image</span>');
-  if (button) button.disabled = true;
+  busy(button);
   try {
     const j = await justSaved(loadSkills, api('/api/skills/guide', { act: S.calculated.act, ...picture }, $('#guide-message')), x => { SKILLS = x; renderSkills(); });
     $('#guide-message').innerHTML = L`<span class="good">${j.read_in.amount} skill${j.read_in.amount === 1 ? '' : 's'} for ${guideAct(j.read_in)} read in.</span>`;
   } catch (e) { $('#guide-message').innerHTML = `<span class="error">${esc(e.message)}</span>`; }
-  if (button) button.disabled = false;
+  busy(button, false);
 }
 $('#guide-shot').addEventListener('click', async e => {
   if (!await aiReady()) return;

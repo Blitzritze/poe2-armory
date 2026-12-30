@@ -478,7 +478,7 @@ $('#setup').addEventListener('click', async e => {
         ascendancy: $('#setup-asc').value, level: +$('#setup-level').value || 1, act: +$('#setup-act').value || 1,
         trade: $('input[name="setup-trade"]:checked')?.value !== '0', hardcore: $('#setup-hc').checked };
       if (!d.name) return setupMessage(L('Please enter the name.'));
-      b.disabled = true;
+      busy(b);
       await setField(d);
       const code = SETUP.pob?.code;
       if (SETUP.new) { // the new profile is active now
@@ -516,7 +516,7 @@ $('#setup').addEventListener('click', async e => {
       const d = { action: 'build', guide: $('#setup-guide-text').value, description: $('#setup-description').value, link: $('#setup-link').value,
         from_file: $('#setup-guide-text').value === SETUP.buildFile };
       if (d.guide.trim().length < 200 && d.description.trim().length < 15) return setupMessage(L('Please paste the guide or describe the build briefly.'));
-      SETUP.running = true; b.disabled = true;
+      SETUP.running = true; busy(b);
       setupMessage(L('The AI is reading the guide, usually 30 to 90 seconds'), 'thinking');
       try { await setField(d); } finally { SETUP.running = false; }
       return renderSetup();
@@ -537,7 +537,7 @@ $('#setup').addEventListener('click', async e => {
       if (!await aiReady()) return;
       const picture = await chooseScreenshot(L('It should show the whole character panel of the game.'));
       if (!picture) return;
-      b.disabled = true; $('#setup-shot').innerHTML = L('<span class="thinking">The AI is reading the screenshot</span>');
+      busy(b); $('#setup-shot').innerHTML = L('<span class="thinking">The AI is reading the screenshot</span>');
       try {
         const r = await api('/api/ai/screenshot', picture, $('#setup-shot'));
         const w = r.values, ru = w.resi_uncapped || w.resi || {};
@@ -548,18 +548,18 @@ $('#setup').addEventListener('click', async e => {
         }
         Object.assign(SETUP, { source: r.source, place: w.place, placeAct: w.act });
         $('#setup-shot').innerHTML = L('<span class="good">Read in. Please check briefly, then click “Apply”.</span>');
-      } finally { b.disabled = false; }
+      } finally { busy(b, false); }
       return;
     }
     if (a === 'sync') {
       const d = setupPanel(f => { const v = $(`#setup-content input[data-value="${f}"]`).value; return v === '' ? null : wholeAmount(v) ?? +v; });
       if ([d.str, d.dex, d.int].some(x => x == null)) return setupMessage(L('Strength, dexterity and intelligence are required.'));
-      b.disabled = true;
+      busy(b);
       await api('/api/sync', d);
       await loadSetup();
       return setupGo(SETUP.step + 1);
     }
-  } catch (err) { setupMessage(esc(err.message)); b.disabled = false; if (!$('#setup-message')) showMessage(err.message); }
+  } catch (err) { setupMessage(esc(err.message)); busy(b, false); if (!$('#setup-message')) showMessage(err.message); }
 });
 
 // Gear step: update the slots live while items are copied in the game

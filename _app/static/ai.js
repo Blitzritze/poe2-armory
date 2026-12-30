@@ -187,7 +187,7 @@ const aiClick = async e => {
   const b = e.target.closest('[data-ai]');
   if (!b) return;
   const what = b.dataset.ai;
-  b.disabled = true;
+  busy(b);
   try {
     if (what === 'key') {
       const v = $('#ai-key').value.trim();
@@ -210,6 +210,6 @@ const aiClick = async e => {
       if (await aiDo({ action: what, model: m }, L('The download is running, you can keep playing.'))) AI.wasRunning = true;  // both can fail before the page asks the next time
     } else if (what === 'test') { if (await aiDo({ action: what, provider: AI.d.provider }, '')) AI.wasRunning = true; }
     else if (what === 'use') await aiDo({ action: what }, L('Applies from the next request on, for all profiles.'));
-  } finally { b.disabled = false; }
+  } finally { busy(b, false); }
 };
 for (const box of ['#ai-window', '#setup']) $(box).addEventListener('click', aiClick); // the setup borrows the settings, see setup.js

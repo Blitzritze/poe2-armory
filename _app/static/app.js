@@ -102,9 +102,9 @@ const notLoaded = (e, tab) => `<div class="error">${esc(e.message)} <button clas
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-again]');
   if (!b) return;
-  b.disabled = true;
+  busy(b);
   await { advisor: loadAdvisor, archive: loadArchive, skills: window.loadSkills, campaign: window.loadCampaign, endgame: window.loadEndgame }[b.dataset.again]();
-  b.disabled = false;
+  busy(b, false);
   (b.isConnected ? b : $(`.tab.active [data-again="${b.dataset.again}"]`))?.focus();  // it failed again
 });
 // The answer to a click is newer than everything that was asked before it came. But if another click was answered meanwhile, nobody knows which of the two the app has saved last: then it asks again()
@@ -616,12 +616,12 @@ async function askAi(el, path, data, button, title = '') {
     if (popped === el.id) storeAnswer(title, html);
   };
   show(L('<div class="thinking">The AI is thinking, usually 10–60 seconds</div>'), false);
-  if (button) button.disabled = true;
+  busy(button);
   try {
     const r = await api(path, data, el);
     show((r.not_saved ? `<div class="note small">${esc(LS(r.not_saved))}</div>` : '') + md(aiText(r.answer)) + `<div class="ai-meta">${esc(r.model || L('AI'))}${r.experimental ? L(' (experimental)') : ''} · ${r.duration_ms ? fmt(Math.round(r.duration_ms / 1000)) + ' s' : ''}${(r.shortened || []).length ? L` · left out to save space: ${esc(r.shortened.map(x => LS(x)).join(', '))}` : ''}</div>`);
   } catch (e) { show(L`<div class="error">Error: ${esc(e.message)}</div>`); }
-  if (button) button.disabled = false;
+  busy(button, false);
 }
 $('#loot-list').addEventListener('click', async e => {
   const k = e.target.closest('[data-action]');
@@ -726,10 +726,10 @@ function renderStash() {
   const main = [];
   for (const t of LAYOUT.tabs) { const id = t.group || t.id; if (!main.some(h => h.id === id)) main.push({ id, title: t.group || t.title, first: t.id }); }
   const group = active.group || active.id;
-  $('#stash-tabs').innerHTML = main.map(h => `<button class="stab ${TAB_COLOUR[h.id] || 'grey'} ${!stashAsList && group === h.id ? 'active' : ''}" ` +
-    `data-tab="${h.first}">${esc(LS(h.title))}</button>`).join('');
-  $('#stash-subtabs').innerHTML = !stashAsList && active.group ? LAYOUT.tabs.filter(t => t.group === active.group)
-    .map(t => `<button class="stab sub ${t.id === active.id ? 'active' : ''}" data-tab="${t.id}">${esc(LS(t.title))}</button>`).join('') : '';
+  redraw($('#stash-tabs'), main.map(h => `<button class="stab ${TAB_COLOUR[h.id] || 'grey'} ${!stashAsList && group === h.id ? 'active' : ''}" ` +
+    `data-tab="${h.first}">${esc(LS(h.title))}</button>`).join(''));
+  redraw($('#stash-subtabs'), !stashAsList && active.group ? LAYOUT.tabs.filter(t => t.group === active.group)
+    .map(t => `<button class="stab sub ${t.id === active.id ? 'active' : ''}" data-tab="${t.id}">${esc(LS(t.title))}</button>`).join('') : '');
   if (stashAsList) $('#stash').innerHTML = listHtml(); else drawAgain($('#stash'), stashHtml(active) + looseHtml());
   $('#stash-view').textContent = stashAsList ? L('As stash') : L('As list');
   $('#stash-info').textContent = stashAsList ? L('All items you have. Change the amount directly.')
@@ -799,18 +799,16 @@ $('#question-send').addEventListener('click', async e => {
   loadAdvisor();
 });
 $('#question').addEventListener('keydown', e => { if (e.key === 'Enter' && e.ctrlKey) $('#question-send').click(); });
-function renderGoals(force) {
-  const box = $('#goals');
-  if (!force && box.contains(document.activeElement)) return;
+function renderGoals() {
   const goals = S.goals || [];
-  box.innerHTML = goals.length ? goals.map(z => `<div class="target"><label><input type="checkbox" data-goal="${esc(z.id)}" ${z.done ? 'checked' : ''}>` +
+  drawAgain($('#goals'), goals.length ? goals.map(z => `<div class="target"><label><input type="checkbox" data-goal="${esc(z.id)}" ${z.done ? 'checked' : ''}>` +
     L`<span class="${z.done ? 'done' : ''}">${esc(z.text)}</span></label><button class="goal-delete" data-goal-delete="${esc(z.id)}" title="Delete" aria-label="Delete">×</button></div>`).join('')
-    : L('<div class="quiet">No goals.</div>');
+    : L('<div class="quiet">No goals.</div>'));
 }
 async function goalAction(d) {
   try { S.goals = (await api('/api/goals', d)).goals; }
   catch (e) { showMessage(e.message); if (d.action === 'new') $('#goal-text').value ||= d.text; }
-  renderGoals(true);  // also without the tick that could not be saved
+  renderGoals();  // also without the tick that could not be saved
 }
 $('#goals').addEventListener('change', e => { const cb = e.target.closest('[data-goal]'); if (cb) goalAction({ action: 'done', id: cb.dataset.goal, done: cb.checked }); });
 $('#goals').addEventListener('click', async e => { const b = e.target.closest('[data-goal-delete]'); if (b && await askYesNo(L('Delete goal?'), L('Delete'))) goalAction({ action: 'delete', id: b.dataset.goalDelete }); });
@@ -848,7 +846,7 @@ function renderPatch() {
     : old || note ? old + note
     : sd.checked ? L('<span class="quiet">Up to date, no conflicts with the game</span>') : '';
   if (renderPatch.info !== info) $('#sd-info').innerHTML = renderPatch.info = info;
-  $('#sd-check').disabled = !!sd.running;
+  busy($('#sd-check'), !!sd.running);
   if (renderPatch.wasRunning && !sd.running) { loadGameData(); loadDrops(); }
   else if (sd.warnings > renderPatch.warnings) loadGameData();
   renderPatch.warnings = sd.warnings || 0;
@@ -890,29 +888,29 @@ $('#sd-info').addEventListener('click', e => {
   $('#sd-details').scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
 $('#sd-check').addEventListener('click', async e => {
-  e.target.disabled = true;
-  try { await api('/api/game-data/check', {}); renderPatch.wasRunning = true; await poll(true); } catch (err) { showMessage(err.message); e.target.disabled = false; }
+  busy(e.target);
+  try { await api('/api/game-data/check', {}); renderPatch.wasRunning = true; await poll(true); } catch (err) { showMessage(err.message); busy(e.target, false); }
 });
 $('#patch-check').addEventListener('click', async e => {
-  e.target.disabled = true;
+  busy(e.target);
   try {
     const p = await api('/api/patch/check', {});
     await poll(true);
     if (p.error) showMessage(LS(p.error));  // with a new patch the tab only names that one
   } catch (err) { showMessage(err.message); }
-  e.target.disabled = false;
+  busy(e.target, false);
 });
 $('#patch-evaluate').addEventListener('click', async e => {
   if (!await aiReady()) return;
   const k = e.target;
-  k.disabled = true; $('#patch-message').innerHTML = L('<span class="thinking">The AI is evaluating the patch notes, this can take a few minutes</span>');
+  busy(k); $('#patch-message').innerHTML = L('<span class="thinking">The AI is evaluating the patch notes, this can take a few minutes</span>');
   try {
     const r = await api('/api/ai/patch', {}, $('#patch-message'));
     $('#patch-message').innerHTML = L`<span class="note">Evaluated. New status: ${esc(r.status)}. The summary has been updated.</span>`;
     await loadAdvisor(); await poll(true);
     $('#patch-md').closest('details').open = true;
   } catch (err) { $('#patch-message').innerHTML = L`<span class="error">Error: ${esc(err.message)}</span>`; }
-  k.disabled = false;
+  busy(k, false);
 });
 
 // ---------- Archive: history and files ----------

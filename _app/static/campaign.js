@@ -8,7 +8,7 @@ async function loadCampaign() {
   try {
     await Promise.all([newest(loadCampaign, api('/api/campaign'), j => { CAMPAIGN = j; }), newest(keepSearches, api('/api/searches'), j => { SEARCHES = j.strings; })]);
     renderCampaign();
-  } catch (e) { $('#camp-now').innerHTML = notLoaded(e, 'campaign'); }
+  } catch (e) { redraw($('#camp-now'), notLoaded(e, 'campaign')); }
 }
 window.loadCampaign = loadCampaign;
 const keepSearches = answer => justSaved(keepSearches, answer, j => { SEARCHES = j.strings; }, loadCampaign);  // the list after a click
@@ -23,8 +23,8 @@ function renderCampaign() {
   $('#camp-head').innerHTML = fact(L('You are here'), esc(G(area || '') || (CAMPAIGN.log ? L('still unknown') : L('Game log not found')))) + fact(L('Act'), act >= 7 ? L('Endgame') : act) + fact(esc(gameWord('Level')), esc(S.char.level)) +
     (here.length ? `<div class="camp-here">${fact(L('Still to get here'), here.map(q => `${esc(LS(G(q.name.split(' (')[0])))} <span class="quiet">${esc(S.quest_choices[q.id] && !q.guide ? L('choose one') : rewardText(q.reward))}</span>`).join('<br>'))}</div>` : '') +
     `<div class="camp-deaths small quiet">${deaths?.amount ? L`Deaths: ${deaths.amount}, last in ${esc(G(deaths.last.area || '?'))} (${shortTime(deaths.last.time)}, level ${esc(deaths.last.level)})` : ''}</div>`;
-  $('#camp-now').innerHTML = stepsHtml(CAMPAIGN.steps || [], CAMPAIGN.later || 0, p) +
-    (h ? L`<div class="camp-note quiet small">Last notification (${esc(h.time.slice(11, 16))}): <b>${esc(LS(h.title))}</b> · ${esc(LS(h.text))}</div>` : '');
+  redraw($('#camp-now'), stepsHtml(CAMPAIGN.steps || [], CAMPAIGN.later || 0, p) +
+    (h ? L`<div class="camp-note quiet small">Last notification (${esc(h.time.slice(11, 16))}): <b>${esc(LS(h.title))}</b> · ${esc(LS(h.text))}</div>` : ''));
   renderSearches();
   window.loadDeath?.();
 }
@@ -41,24 +41,26 @@ $('#camp-now').addEventListener('click', async e => {
   const b = e.target.closest('[data-step-tab], [data-step-later], [data-step-all]');
   if (!b) return;
   if (b.dataset.stepTab) return showTab(b.dataset.stepTab);
-  b.disabled = true;
+  busy(b);
   try { await api('/api/steps', b.dataset.stepLater ? { later: b.dataset.stepLater } : { all: true }); } catch (err) { showMessage(err.message); }
-  loadCampaign();
+  await loadCampaign();
+  busy(b, false);  // it is still there if it could not be saved
 });
 $('#camp-now').addEventListener('click', async e => {
   const b = e.target.closest('#camp-point');
   if (!b) return;
-  b.disabled = true;
+  busy(b);
   try { await api('/api/tree/point', { nodes: b.dataset.node }); } catch (err) { showMessage(err.message); }
-  loadCampaign();
+  await loadCampaign();
+  busy(b, false);
 });
 
 // ---------- Quest rewards ----------
 function renderQuestLog() {
   const q = S.char.quest_question, box = $('#quest-log');
-  box.innerHTML = (q ? L`<div class="tree-question"><b>From which quest did you get ${q.points} passive points?</b><span class="button-group">${q.ids.map(id => S.char.quests.find(x => x.id === id)).filter(Boolean)
+  redraw(box, (q ? L`<div class="tree-question"><b>From which quest did you get ${q.points} passive points?</b><span class="button-group">${q.ids.map(id => S.char.quests.find(x => x.id === id)).filter(Boolean)
     .map(x => `<button class="button small" data-quest-answer="${esc(x.id)}">${esc(LS(G(x.name.split(' (')[0])))}</button>`).join('')}<button class="button small" data-quest-answer="">None of them</button></span></div>` : '') +
-    '';
+    '');
 }
 async function answerQuestLog(data) {
   try { await api('/api/quests/log', data); } catch (e) { showMessage(e.message); }
@@ -72,7 +74,6 @@ $('#quest-log').addEventListener('click', e => {
 function renderQuests() {
   renderQuestLog();
   const box = $('#quests');
-  if (box.contains(document.activeElement)) return;
   const currentAct = S.calculated.act, area = S.status.area || S.game?.place;
   const byAct = new Map();
   for (const q of S.char.quests || []) { if (!byAct.has(q.act)) byAct.set(q.act, []); byAct.get(q.act).push(q); }
@@ -101,12 +102,12 @@ function renderQuests() {
         (q.text ? `<div class="quiet small">${esc(q.text)}</div>` : '') + '</span></label>').join('') + '</details>';
   };
   // One line for each act, only yours is open. What you open or close yourself stays that way until the next act
-  box.innerHTML = [...byAct].map(([act, qs]) => {
+  drawAgain(box, [...byAct].map(([act, qs]) => {
     const n = qs.filter(q => q.done).length, mine = act === currentAct, key = `${currentAct}:${act}`, open = renderQuests.open.get(key) ?? mine;
     const count = n === qs.length ? `<span class="good">✓ ${L('all done')}</span>` : act > currentAct && !n ? L`${qs.length} rewards` : `<span class="${act < currentAct ? 'left-behind' : ''}">${L`${n} of ${qs.length} done`}</span>`;
     return `<details class="act-part${mine ? ' now' : ''}" data-act="${key}" ${open ? 'open' : ''}><summary><span class="fold-arrow" aria-hidden="true">▸</span><span>${actName(act)}${mine ? L(' · you are here') : ''}</span><span class="act-count small quiet">${count}</span></summary>` +
       `<div class="quests">${qs.map(row).join('')}${everything(act)}</div></details>`;
-  }).join('');
+  }).join(''));
 }
 renderQuests.open = new Map();
 renderQuests.all = new Set(); // the acts whose whole list is open, also after a restart
@@ -134,7 +135,6 @@ $('#quests').addEventListener('toggle', e => {
 }, true);
 $('#quests').addEventListener('change', async e => {
   const cb = e.target;
-  cb.blur();  // the list is not drawn again while something in it has the focus
   if (cb.dataset.side) {
     const id = cb.dataset.side, done = cb.checked, tick = on => { ALL_QUESTS.done = on ? [...ALL_QUESTS.done, id] : ALL_QUESTS.done.filter(x => x !== id); renderQuests(); };
     tick(done);
@@ -168,14 +168,14 @@ function searchName(s) {
   return ['Vendor: gear for the build (from the guide)', 'Own search'].some(x => LS(x) === shown) ? shown : s.name;
 }
 function renderSearches() {
-  $('#search-list').innerHTML = SEARCHES.map(s => `<details class="search-entry" ${stayOpen(`search-${s.id}`)}><summary><span class="search-what"><b>${esc(searchName(s))}</b>${s.explanation ? `<span class="quiet small">${esc(LS(s.explanation))}</span>` : ''}</span>` +
+  drawAgain($('#search-list'), SEARCHES.map(s => `<details class="search-entry" ${stayOpen(`search-${s.id}`)}><summary><span class="search-what"><b>${esc(searchName(s))}</b>${s.explanation ? `<span class="quiet small">${esc(LS(s.explanation))}</span>` : ''}</span>` +
     `<button class="button gold small" data-search="copy" data-id="${s.id}">${L('Copy')}</button><span class="fold-arrow" aria-hidden="true">▸</span></summary>` +
     `<code class="search-string">${esc(s.string)}</code>${s.explanation ? `<div class="quiet small">${esc(LS(s.explanation))}</div>` : ''}` +
     L`<div class="button-group"><button class="button mini" data-search="change" data-id="${s.id}" title="Go on with it by clicking">Change</button>` +
     L`<button class="button mini" data-search="delete" data-id="${s.id}">Delete</button>` +
     L`<span class="quiet small">${s.string.length} characters</span> <span class="search-source">${esc(LS(s.source))}</span></div></details>` +
     (s.string.length > SEARCH_LIMIT ? L`<div class="note">${s.string.length} of ${SEARCH_LIMIT} characters${L('. That is too long for the search field. Leave something out or split it into two searches.')}</div>` : '') +
-    ((s.game || 'en') === gameLanguage ? '' : L`<div class="note">Your game runs in another language now, there this search finds nothing. <button class="button mini" data-search="change" data-id="${s.id}">Adapt</button> <button class="button mini" data-ai data-search="adapt" data-id="${s.id}">Adapt with AI</button></div>`)).join('') || L('<div class="quiet small">No search strings yet.</div>');
+    ((s.game || 'en') === gameLanguage ? '' : L`<div class="note">Your game runs in another language now, there this search finds nothing. <button class="button mini" data-search="change" data-id="${s.id}">Adapt</button> <button class="button mini" data-ai data-search="adapt" data-id="${s.id}">Adapt with AI</button></div>`)).join('') || L('<div class="quiet small">No search strings yet.</div>'));
 }
 async function copyText(text) {
   try { await navigator.clipboard.writeText(text); return true; } catch { /* fallback below */ }
@@ -198,7 +198,7 @@ $('#search-list').addEventListener('click', async e => {
   if (b.dataset.search === 'change') return readSearch(s.string, { game: 'en', ...s });
   if (b.dataset.search === 'adapt') {
     if (!await aiReady()) return;
-    b.disabled = true; b.textContent = L('The AI is building the search string');
+    busy(b); b.textContent = L('The AI is building the search string');
     try { await keepSearches(api('/api/ai/search', { adapt: s.id }, b)); } catch (err) { if (!err.shown) showMessage(err.message); }
     return renderSearches();
   }
@@ -211,7 +211,7 @@ $('#search-ai').addEventListener('click', async e => {
   const wish = $('#search-wish').value.trim();
   if (!wish) return $('#search-wish').focus();
   if (!await aiReady()) return;
-  e.target.disabled = true;
+  busy(e.target);
   $('#search-message').innerHTML = L('<span class="thinking">The AI is building the search string</span>');
   try {
     const r = await keepSearches(api('/api/ai/search', { extras: wish }, $('#search-message')));
@@ -219,7 +219,7 @@ $('#search-ai').addEventListener('click', async e => {
     $('#search-message').innerHTML = L`<span class="good">New: ${esc(r.new.name)}</span> <span class="quiet">(${r.length} characters). Test it in the game: do the right items light up?</span>`;
     renderSearches();
   } catch (err) { $('#search-message').innerHTML = `<span class="error">${esc(err.message)}</span>`; }
-  e.target.disabled = false;
+  busy(e.target, false);
 });
 $('#search-wish').addEventListener('keydown', e => { if (e.key === 'Enter') $('#search-ai').click(); });
 $('#search-add').addEventListener('click', async () => {

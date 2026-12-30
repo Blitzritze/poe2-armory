@@ -79,7 +79,7 @@ function designChoiceHtml() {
 }
 
 function drawDesignChoice() {
-  document.getElementById('design-choice').innerHTML = designChoiceHtml();
+  redraw(document.getElementById('design-choice'), designChoiceHtml());
 }
 
 document.addEventListener('click', e => {

@@ -135,7 +135,7 @@ $('#char-screenshot').addEventListener('click', async e => {
   if (!await aiReady()) return;
   const k = e.target, picture = await chooseScreenshot(L('It should show the whole character panel of the game.'));
   if (!picture) return;
-  k.disabled = true; k.textContent = L('AI is reading …');
+  busy(k); k.textContent = L('AI is reading …');
   try {
     const r = await api('/api/ai/screenshot', picture, k);
     const w = r.values, ru = w.resi_uncapped || w.resi || {};
@@ -151,7 +151,7 @@ $('#char-screenshot').addEventListener('click', async e => {
       : L('<span class="note">Read in. Changed values glow gold. Please check them and click “Apply”.</span>')) +
       `<div class="quiet small">${esc(LS(r.source))}</div><img src="/api/image?name=${encodeURIComponent(r.image)}&t=${Date.now()}" alt="">`;
   } catch (err) { showMessage(L('Reading failed: ') + err.message); }
-  k.disabled = false; k.textContent = L('Read screenshot');
+  busy(k, false); k.textContent = L('Read screenshot');
 });
 
 // ---------- Folded up: what the gear gives, and all requirements ----------
@@ -190,13 +190,13 @@ function renderGuideGear() {
 async function readGear(picture, button) {
   $('#guide-gear-part').open = true;
   $('#gear-message').innerHTML = L('<span class="thinking">The AI is reading the gear from the image</span>');
-  if (button) button.disabled = true;
+  busy(button);
   try {
     const r = await api('/api/guide/gear', { act: S.calculated.act, ...picture }, $('#gear-message'));
     $('#gear-message').innerHTML = L`<span class="good">${r.read_in.amount} slot${r.read_in.amount === 1 ? '' : 's'} for ${guideAct(r.read_in)} read in.</span>`;
     poll(true);
   } catch (e) { $('#gear-message').innerHTML = `<span class="error">${esc(e.message)}</span>`; }
-  if (button) button.disabled = false;
+  busy(button, false);
 }
 $('#gear-shot').addEventListener('click', async e => {
   if (!await aiReady()) return;

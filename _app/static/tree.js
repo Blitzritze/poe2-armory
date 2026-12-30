@@ -219,7 +219,11 @@ function rememberImport(id, a) {
   const s = a.status, withClicks = b => { const c = { nodes: { ...b.nodes }, attributes: { ...b.attributes } }; put(c, TREE.unsaved.get(id)); return c; };
   rememberUndo(id, withClicks(a.import.before), withClicks(id === 'current' ? s.current : id === 'final' ? s.target : s.targets[id]));
 }
-const showUndo = () => { $('#tree-undo').hidden = !TREE.undo.length; };  // only while there is something to undo
+function showUndo() {  // only while there is something to undo
+  const b = $('#tree-undo'), here = document.activeElement === b;
+  b.hidden = !TREE.undo.length;
+  if (here && b.hidden) nextFocus(b)?.focus();
+}
 function undoLast() {
   const u = TREE.undo.pop();
   if (!u) return;
@@ -714,7 +718,7 @@ function renderTreePage() {
   const ask = treeAsk(info.log);
   $('#tree-ask').hidden = !ask;
   drawAgain($('#tree-ask'), ask);
-  $('#tree-status').innerHTML = ['current', 'target'].map(kind => {
+  drawAgain($('#tree-status'), ['current', 'target'].map(kind => {
     const b = treeOf(kind), log = kind === 'current' && info.log?.there ? info.log : null;
     return `<div class="tree-status-block"><div class="row"><span class="tree-title">${kind === 'current' ? L('Your tree') : L('Target · ') + esc(targetName(info.target_key, info.target_name))}</span>` +
       `<span class="value quiet small">${counterText(info.counts?.[kind])}</span></div>${kind === 'target' ? pointLimit(info.counts?.target) : ''}` +
@@ -729,7 +733,7 @@ function renderTreePage() {
         : L('<button class="button small" data-target-action="final_target" title="This target is used if your act has none of its own (endgame)">Use as final target</button>')) +
         (targetKey().startsWith('e-') ? L('<button class="button small" data-target-action="rename">Rename</button><button class="button small" data-target-action="delete">Delete</button>') : '') : '') +
       `</span>${log ? treeLogLimits() : ''}</div>`;
-  }).join('') + L`<details class="small tree-limits" ${stayOpen('tree-screenshot')}><summary>How a screenshot works</summary><div class="quiet">Open the tree in the game (P), then Win+Shift+S. Or paste an image here with Ctrl+V. The app recognises the paths that glow gold.</div></details>`;
+  }).join('') + L`<details class="small tree-limits" ${stayOpen('tree-screenshot')}><summary>How a screenshot works</summary><div class="quiet">Open the tree in the game (P), then Win+Shift+S. Or paste an image here with Ctrl+V. The app recognises the paths that glow gold.</div></details>`);
   drawAgain($('#tree-diff'), targetEmpty ? L('<div class="quiet small">There is no comparison without a target tree.</div>') :
     L`<h4>Still missing (${(info.missing || []).length})</h4>${byNode(info.missing).map(k => nodeRow(k)).join('') || L('<div class="quiet small">nothing</div>')}` +
     L`<h4>Not in target (${(info.extra || []).length})</h4>${byNode(info.extra).map(k => nodeRow(k)).join('') || L('<div class="quiet small">nothing</div>')}`);
@@ -808,7 +812,7 @@ page.addEventListener('click', e => {
   if (!b) return;
   if (b.dataset.treeTab) return showTreeTab(b.dataset.treeTab);
   if (b.dataset.attribute) { changeTree('current', t => { t.attributes[b.value] = b.dataset.attribute; }); TREE.info.log.open_choice = TREE.info.log.open_choice.filter(k => k !== b.value); renderTreePage(); return; }
-  b.disabled = true;
+  busy(b);
   askTreeLog(b.dataset.log === 'rebuild' ? { rebuild: true } : b.dataset.log === 'right' ? { right: true } : { confirmed: b.dataset.log === 'yes' });
 });
 page.addEventListener('change', e => { if (e.target.id === 'tree-follow') askTreeLog({ on: e.target.checked }); });
@@ -842,7 +846,7 @@ async function readScreenshot(kind, picture, button) {
   const target = targetKey(), id = kind === 'target' ? target : kind;  // you can choose another target while it is reading
   TREE.message = L('<span class="thinking">Reading the passive tree from the image (about 10 seconds)</span>');
   renderTreePage();
-  if (button) button.disabled = true;
+  busy(button);
   try {
     await saveNow();  // your last clicks first
     const a = await api('/api/tree/screenshot', { ...picture, kind, target: kind === 'target' ? target : undefined });

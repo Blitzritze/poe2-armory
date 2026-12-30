@@ -32,6 +32,11 @@ else (async () => { const out = []; for (const c of cases) out.push(await new Fu
 """
 
 
+# For everything that is not about fold.js itself: a button that is busy is switched off, and drawing is only writing
+DRAWING = """globalThis.busy = (b, on = true) => { if (b) b.disabled = on; }; globalThis.redraw = globalThis.drawAgain = (box, html) => { box.innerHTML = html; };
+"""
+
+
 @unittest.skipUnless(shutil.which("node"), "needs Node.js")
 class Page(unittest.TestCase):
     # The function that a script gives to addEventListener for this box
@@ -44,6 +49,7 @@ class Page(unittest.TestCase):
         if asks := [n for n in names if n in ("api", "app.js:api", "saveOnLeaving")]:  # they say for which character they ask
             where = "" if asks == ["api"] else "app.js:"
             names, scenario = [f"{where}sending", *([f"{where}asksAi"] if asks != ["saveOnLeaving"] else []), *names], "globalThis.TOUR ??= null; globalThis.SETUP ??= { profileStart: 'Übung 1' };" + scenario
+        scenario = DRAWING + scenario
         r = subprocess.run(["node", "-e", RUN], input=json.dumps([str(STATIC / file), names, scenario, cases or None]), capture_output=True, text=True, encoding="utf-8", timeout=20)
         self.assertEqual(r.returncode, 0, r.stderr)
         return json.loads(r.stdout)
@@ -627,7 +633,7 @@ class Calculating(Page):
 
     def test_drawn_again_while_somebody_is_typing(self):
         """The next letter came before the first one."""
-        shown = self.run_page("fold.js", ["drawn", "redraw", "placeIn", "atPlace", "placeOf", "oneStop"], """
+        shown = self.run_page("fold.js", ["drawn", "redraw", "placeIn", "whatItDoes", "atPlace", "placeOf", "oneStop"], """
             const at = { getBoundingClientRect: () => ({ top: 0 }) }, out = [], field = { ...at, id: 'key', type: given.type, selectionStart: given.caret, selectionEnd: given.caret, dataset: {}, closest: () => null };
             const same = { ...at, type: given.type, focus: () => out.push('focus'), setSelectionRange: (...x) => out.push(x) }, document = { activeElement: field, getElementById: () => same };
             redraw({ contains: x => x === field, querySelectorAll: () => [field] }, 'new'); return out;""", {"type": "password", "caret": 3}, {"type": "checkbox", "caret": None})
@@ -656,12 +662,29 @@ class Calculating(Page):
 
     def test_the_focus_after_drawing_again(self):
         """It stays on the same slot. If that one is gone, for example a point you have just marked as taken, it goes to the next."""
-        shown = self.run_page("fold.js", ["drawn", "placeIn", "atPlace"], self.PLACES + """
+        shown = self.run_page("fold.js", ["drawn", "placeIn", "whatItDoes", "atPlace"], self.PLACES + """
             box.places = ['1', '2', '3'].map(x => place([x, 0, 0]));
             const was = placeIn(box, box.places[given.at]);
             box.places = given.then.map(x => place([x, 0, 0]));
             return atPlace(box, was).dataset.place;""", {"at": 1, "then": ["new", "1", "2", "3"]}, {"at": 1, "then": ["1", "3"]}, {"at": 2, "then": ["1", "2"]})
         self.assertEqual(shown, ["2", "3", "2"])
+
+    def test_the_focus_in_a_list_with_ticks_and_buttons(self):
+        """Every tick in the campaign and the goals, “Undo” and the choice of the design lost it, so Tab began at the top of the page again."""
+        shown = self.run_page("fold.js", ["drawn", "placeIn", "whatItDoes", "atPlace", "nextFocus"], """
+            const Node = { DOCUMENT_POSITION_FOLLOWING: 4 }, place = (what, n) => ({ what, n, tabIndex: 0, dataset: {}, attributes: [{ name: 'class', value: 'x' + n }, { name: 'data-goal', value: what }], closest: () => null, getClientRects: () => what === 'hidden' ? [] : [1] });
+            const list = names => { const all = names.map(place); return { all, querySelectorAll: () => all, contains: x => all.includes(x), compareDocumentPosition: y => y.n > all.length ? 4 : 2 }; };
+            const before = list(['tick a', 'delete a', 'tick b', 'delete b']), was = placeIn(before, before.all[given.at]), after = list(given.then);
+            const document = { getElementById: () => null, querySelectorAll: () => [...after.all, place('hidden', 98), place('behind the list', 99)] };
+            return (atPlace(after, was) || nextFocus(after)).what;""",
+                              {"at": 0, "then": ["tick b", "delete b", "tick a", "delete a"]}, {"at": 1, "then": ["tick b", "delete b"]}, {"at": 3, "then": ["tick a", "delete a"]}, {"at": 1, "then": []})
+        self.assertEqual(shown, ["tick a", "delete b", "delete a", "behind the list"])
+
+    def test_no_button_is_switched_off_while_it_waits(self):
+        """A button that is “disabled” loses the focus. Only what needs something to be filled in first, or closes after it, may be."""
+        there = {(p.name, m[1]) for p in STATIC.glob("*.js") for m in re.finditer(r"([\w.]+|\$\([^)]*\))\.disabled = true", p.read_text(encoding="utf-8"))}
+        self.assertEqual(there, {("character.js", "$('#char-apply')"), ("theme.js", "out"), ("build-file.js", "go"), ("pob-code.js", "go"), ("pob-code.js", "s")}, "use busy(), only dialogs that close may do it")
+        self.assertIn("e.target.closest('[aria-disabled=\"true\"]')", (STATIC / "fold.js").read_text(encoding="utf-8"))
 
     def test_one_question_per_passive(self):
         """Every move of the mouse draws the tooltip again. Each time another question was asked, and all of them went on."""

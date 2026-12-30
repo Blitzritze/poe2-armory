@@ -132,8 +132,8 @@ document.addEventListener('click', async e => {
   if (what === 'new') showChangelog();
   if (what === 'at-start') api('/api/update', { action: 'at_start', on: b.checked }).catch(err => { b.checked = !b.checked; showMessage(err.message); });
   if (what === 'check') {
-    b.disabled = true;
+    busy(b);
     try { await api('/api/update', { action: 'check' }); sessionStorage.removeItem('update-later'); await showUpdate(); } catch (err) { showMessage(err.message); }
-    b.disabled = false;
+    busy(b, false);
   }
 });
