@@ -563,6 +563,12 @@ def tidy_up(base: Path) -> None:
     if kind(base) == "git" or not (base / WORK).is_dir() or s.get("step") in ("replacing", "restoring") or _not_confirmed(s):
         return
     discard(base)
+    names = {f"_app/{MANIFEST}", f"{PROGRAMS}/current.txt", *(f for f in s.get("added") or [] if allowed(f))}
+    for m in (base / "_app" / MANIFEST, base / WORK / "backup" / "_app" / MANIFEST):
+        with contextlib.suppress(OSError, ValueError, KeyError):
+            names.update(f for f in json.loads(m.read_text(encoding="utf-8"))["files"] if allowed(f))
+    for f in names:
+        (base / (f + ".update")).unlink(missing_ok=True)  # the PC was switched off while it was being written, see _put()
     if now := current_programs(base):
         for p in (base / PROGRAMS).iterdir():
             if p.is_dir() and p.name != now and p.resolve() not in Path(sys.executable).resolve().parents:

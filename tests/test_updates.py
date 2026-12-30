@@ -748,6 +748,34 @@ class Installing(unittest.TestCase):
             self.assertIsNone(updates.wait_for_first(self.base), "too long ago, another program has its number now")
             self.assertLess(time.monotonic() - start, 1)
 
+    def test_unfinished_files_are_removed(self):
+        """The PC was switched off while they were being written."""
+        self.installed()
+        updates._state(self.base, step="done")
+        left = ["_app/server.py.update", "README.md.update", "_app/gone.py.update", "_app/added.py.update", f"_app/{updates.MANIFEST}.update", "_programs/current.txt.update"]
+        others = ["Druid/gear.txt.update", "mine.update", "_app/icons/own.png.update"]
+        for f in (*left, *others):
+            self.write(self.base / f, "x")
+        updates.tidy_up(self.base)
+        self.assertEqual([f for f in (*left, *others) if (self.base / f).exists()], others)
+
+    def test_other_unfinished_files_are_removed(self):
+        folders = {**{n: self.dir / n for n in ("base", "app", "icons", "tree", "copies")}, "data": self.dir / "app" / "game-data"}
+        left = {"base": ["self-test-0123abcd.tmp", "armory-settings.json.tmp"], "app": ["self-test-0123abcd.tmp"], "icons": ["a.png.1234.tmp", "Storm_Wand.webp.99.tmp", "index.json.tmp"],
+                "data": ["mods.json.tmp"], "tree": ["compact.json.tmp", "assets/skills.webp.tmp"], "copies": ["results.json.gz.new"]}
+        others = {"base": ["my.tmp", "Druid/gear.txt.tmp", "Druid/self-test-0123abcd.tmp", "armory-settings.json"], "app": ["x.json.tmp"], "icons": ["a.png", "a.tmp"], "data": ["mods.json", "notes.tmp"]}
+        for k, names in [*left.items(), *others.items()]:
+            for f in names:
+                self.write(folders[k] / f, "x")
+                os.utime(folders[k] / f, (1.5e9, 1.5e9))
+        self.write(folders["data"] / "names.json.tmp", "x")  # just now
+        with mock.patch.multiple(server, BASE=folders["base"], APP_DIR=folders["app"]), mock.patch.object(server.images, "DIR", folders["icons"]), \
+                mock.patch.object(server.tree, "DIR", folders["tree"]), mock.patch.object(server.pob_calc, "COPIES", folders["copies"]):
+            server.remove_leftovers()
+        self.assertEqual([f"{k}/{f}" for k, names in left.items() for f in names if (folders[k] / f).exists()], [])
+        self.assertEqual([f"{k}/{f}" for k, names in others.items() for f in names if not (folders[k] / f).exists()], [])
+        self.assertTrue((folders["data"] / "names.json.tmp").exists())
+
     def test_the_page_can_read_the_state_while_it_is_written(self):
         """Windows refuses both for a moment. Without the old state the update could not be undone."""
         updates._state(self.base, step="replacing", to="1.1.0")

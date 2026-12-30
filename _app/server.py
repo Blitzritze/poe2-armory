@@ -8447,6 +8447,16 @@ def start_options() -> argparse.Namespace:
     return args
 
 
+def remove_leftovers() -> None:
+    """What stays if the PC goes off while a file is being written. Only by the names the app gives them, only where nothing of the player is, and never in the folder of a character."""
+    for folder, name in ((BASE, r"self-test-[0-9a-f]{8}\.tmp|armory-(?:settings|profiles)\.json\.tmp"), (APP_DIR, r"self-test-[0-9a-f]{8}\.tmp"), (images.DIR, r"(?:catalog|index)\.json\.tmp|.+\.(?:png|webp)\.\d+\.tmp"),
+                         (APP_DIR / "game-data", r"[\w-]+\.json\.tmp"), (tree.DIR, r"(?:data|compact)\.json\.tmp"), (tree.DIR / "assets", r"[\w-]+\.(?:json|webp)\.tmp"), (pob_calc.COPIES, r"results\.json\.gz\.new")):
+        for p in folder.iterdir() if folder.is_dir() else ():
+            with contextlib.suppress(OSError):
+                if re.fullmatch(name, p.name) and p.is_file() and time.time() - p.stat().st_mtime > 600:  # the version before an update can still be at one
+                    p.unlink()
+
+
 def ports_from(first: int) -> range:
     """What the app tries, one after the other."""
     return range(first, min(first + PORTS, 65536))
@@ -8523,6 +8533,7 @@ def main():
     if args.releases:
         updates.RELEASES = args.releases
     try:
+        remove_leftovers()
         updates.tidy_up(MAIN_DIR)
         refresh_autostart()
     except (OSError, subprocess.SubprocessError) as e:
