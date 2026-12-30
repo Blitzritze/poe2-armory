@@ -848,6 +848,24 @@ class Calculating(unittest.TestCase):
             self.assertIn("Ring 1: Path of Building 2 does not have “+1 to Life; Something new”.", self.until(lambda: self.c.character(a))["problems"], "one pair of quotation marks: they are different in every language")
             self.c.stop()
 
+    def test_stopped_when_the_answer_is_there(self):
+        """The same question comes again right after it. It got the answer from before, for example the one of the folder that was chosen until then."""
+        a, real, stopped = self.asked(), self.c._calculate, []
+
+        def calculate(*job, **more):
+            result = real(*job, **more)
+            if not stopped:
+                stopped.append(result)
+                self.c.stop()
+                self.process.stats = {**STATS, "Life": 945}
+                self.assertIsNone(self.c.character(a), "everything is forgotten")
+            return result
+        with mock.patch.object(self.c, "_calculate", calculate), mock.patch.object(self.process, "stats", STATS):
+            self.c.character(a)
+            self.until(lambda: stopped or None)
+            self.assertEqual(stopped[0]["problems"], [])
+            self.assertEqual(self.until(lambda: self.c.character(a))["problems"], ["Life: 900 in the game, 945 in Path of Building 2"])
+
     def test_a_charm_without_a_slot(self):
         """Path of Building 2 takes off the charms above the slots it counts, for example while the reward of a quest is not chosen. That changes no number: it only counts charms that are switched on."""
         charm = "Item Class: Charms\nRarity: Normal\nRuby Charm\n--------\nLasts 4 Seconds\n--------\nItem Level: 40\n--------\nUsed when you take Fire damage from a Hit"

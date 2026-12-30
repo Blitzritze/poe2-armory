@@ -99,10 +99,10 @@ class Order(Calculating):
         for a in (before, now):
             self.until(lambda a=a: self.c.character(a))
 
-        def calculate(asked, *x):
+        def calculate(asked, *x, **more):
             order.append(asked.key)
             time.sleep(.01)
-            return real(asked, *x)
+            return real(asked, *x, **more)
         with mock.patch.object(self.c, "_calculate", calculate):
             for slot in ("ring2", "amulet", "belt"):
                 self.c.item(before, slot, RING)

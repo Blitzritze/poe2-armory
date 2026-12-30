@@ -779,7 +779,7 @@ class Calculator:
                 self.process.stop()
                 self.process, self.loaded = None, None
             try:
-                result = self._calculate(*job)
+                result = self._calculate(*job, forgotten=forgotten)
                 if self._replaced(k, forgotten):
                     continue
             except Exception as e:  # noqa: BLE001 - whatever it is, the page must not wait forever
@@ -799,6 +799,8 @@ class Calculator:
                     result = {"problems": ["Path of Building 2 does not start here. Open it once and check whether it works. The app tries again by itself."], "detail": str(e)[:200],
                               "again": time.monotonic() + TRY_AGAIN_S}
             with self.lock:
+                if forgotten != self.forgotten:  # the same for an answer that was there just before stop()
+                    continue
                 self.later.discard(k)
                 self.seen.pop(k, None)
                 if self.jobs.pop(k, None) is not None:  # otherwise it was switched off in the meantime
@@ -868,13 +870,14 @@ class Calculator:
         self.loaded = (xml, answer)
         return answer
 
-    def _calculate(self, asked: Asked, what: tuple | None, new_gear: dict | None, base: str = "") -> dict | None:
+    def _calculate(self, asked: Asked, what: tuple | None, new_gear: dict | None, base: str = "", forgotten: int | None = None) -> dict | None:
         folder, c, gear, enemy = asked.folder, asked.character, asked.gear, asked.enemy
         known = self.characters.get(asked.key)
         if not known:
             known = self._check(folder, c, gear, enemy)
             with self.lock:
-                self.characters[asked.key] = known
+                if forgotten in (None, self.forgotten):
+                    self.characters[asked.key] = known
         if what is None or known["problems"]:
             return known if what is None else {"refused": True}
         if what[0] in MORE:
