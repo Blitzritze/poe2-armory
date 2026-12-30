@@ -615,7 +615,6 @@
     "· left out to save space: {0}": "· omitido por falta de espacio: {0}",
     "Error: {0}": "Error: {0}",
     "Move {0} item{1} to the archive?": "¿Mover {0} objeto{1?s} al archivo?",
-    "No spare slot left for: {0}": "No queda espacio libre para: {0}",
     "Orbs": "Orbs",
     "Shards": "Shards",
     "Runes": "Runas",
@@ -630,7 +629,6 @@
     "Fragments": "Fragmentos",
     "As stash": "Como alijo",
     "All items you have. Change the amount directly.": "Todos los objetos que tienes. Cambia la cantidad directamente.",
-    "Click a slot to change the amount. Items without a fixed slot are in the spare slots of the currency tab.": "Haz clic en un espacio para cambiar la cantidad. Los objetos sin sitio fijo están en los espacios libres de la pestaña Currency.",
     "In stash:": "En el alijo:",
     "recorded {0}": "registrado el {0}",
     "none": "ninguno",
@@ -1606,7 +1604,9 @@
     "With “Everything” the order is an estimate of the app, the numbers come from Path of Building 2.": "Con «Todo», el orden es una estimación de la aplicación; los números vienen de Path of Building 2.",
     "{0} from the gem": "{0} de la gema",
     "+{0} from gear": "+{0} del equipo",
-    "+{0} from passives": "+{0} de pasivas"
+    "+{0} from passives": "+{0} de pasivas",
+    "Without a slot in these tabs": "Sin hueco en estas pestañas",
+    "Click a slot to change the amount. Whatever has no slot in these tabs is listed below them.": "Haz clic en un hueco para cambiar la cantidad. Lo que no tiene hueco en estas pestañas aparece debajo."
   },
   "server": {
     "Texts of your game": "Textos de tu juego",
@@ -2503,7 +2503,6 @@
       "Breach": "Fisura",
       "Delirium": "Delirio",
       "Expedition": "Expedición",
-      "Click a slot to change the amount. Items without a fixed slot are in the spare slots of the currency tab.": "Haz clic en un espacio para cambiar la cantidad. Los objetos sin sitio fijo están en los espacios libres de la pestaña de objetos monetarios.",
       "Minions": "Esbirros",
       "Ailments": "Estados alterados",
       "Damage over time": "Daño degenerativo",

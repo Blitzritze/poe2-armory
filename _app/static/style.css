@@ -241,6 +241,12 @@ main { padding: 26px 22px 50px; }
 .sslot.cell { padding: 2px; }
 .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 3px 18px; padding: 12px; background: #0e0b08; border: 1px solid #3d3122; }
 .list h4 { grid-column: 1 / -1; margin: 10px 0 2px; color: var(--gold); font-variant: small-caps; border-bottom: 1px solid #3a3020; }
+.loose-title { margin: 14px 0 6px; }
+.loose-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 6px; }
+.loose-item { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 4px 8px; font: inherit; color: inherit; text-align: left; overflow-wrap: anywhere; cursor: pointer;
+  background: #0b0a08; border: 1px solid #4a3a25; border-radius: 2px; }
+.loose-item:hover { border-color: var(--gold); }
+.loose-item img { width: 30px; height: 30px; object-fit: contain; }
 .list-row { display: grid; grid-template-columns: 26px minmax(0, 1fr) 70px; overflow-wrap: anywhere; gap: 8px; align-items: center; }
 .list-row img { width: 24px; height: 24px; object-fit: contain; }
 

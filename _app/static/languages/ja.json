@@ -615,7 +615,6 @@
     "· left out to save space: {0}": "・容量の都合で省略：{0}",
     "Error: {0}": "エラー：{0}",
     "Move {0} item{1} to the archive?": "{0}個のアイテムをアーカイブに移しますか？",
-    "No spare slot left for: {0}": "空き枠がありません：{0}",
     "Orbs": "Orb",
     "Shards": "Shard",
     "Runes": "ルーン",
@@ -630,7 +629,6 @@
     "Fragments": "フラグメント",
     "As stash": "スタッシュ表示",
     "All items you have. Change the amount directly.": "持っているアイテムの一覧です。数はここで直接変えられます。",
-    "Click a slot to change the amount. Items without a fixed slot are in the spare slots of the currency tab.": "枠をクリックすると数を変えられます。決まった枠のないアイテムはカレンシータブの予備枠に入ります。",
     "In stash:": "スタッシュ内：",
     "recorded {0}": "{0}に記録",
     "none": "なし",
@@ -1606,7 +1604,9 @@
     "With “Everything” the order is an estimate of the app, the numbers come from Path of Building 2.": "「すべて」の順番はアプリの目安です。数値はPath of Building 2によるものです。",
     "{0} from the gem": "ジェム{0}",
     "+{0} from gear": "装備+{0}",
-    "+{0} from passives": "パッシブ+{0}"
+    "+{0} from passives": "パッシブ+{0}",
+    "Without a slot in these tabs": "これらのタブに枠がないもの",
+    "Click a slot to change the amount. Whatever has no slot in these tabs is listed below them.": "枠をクリックすると数を変更できます。これらのタブに枠がないものは下に並びます。"
   },
   "server": {
     "Texts of your game": "ゲームのテキスト",

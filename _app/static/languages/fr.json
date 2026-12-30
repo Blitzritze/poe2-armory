@@ -616,7 +616,6 @@
     "· left out to save space: {0}": "· laissé de côté faute de place : {0}",
     "Error: {0}": "Erreur : {0}",
     "Move {0} item{1} to the archive?": "Déplacer {0} objet{1?s} dans les archives ?",
-    "No spare slot left for: {0}": "Plus d’emplacement libre pour : {0}",
     "Orbs": "Orbs",
     "Shards": "Shards",
     "Runes": "Runes",
@@ -631,7 +630,6 @@
     "Fragments": "Fragments",
     "As stash": "Vue réserve",
     "All items you have. Change the amount directly.": "Tous les objets que tu as. Change la quantité directement.",
-    "Click a slot to change the amount. Items without a fixed slot are in the spare slots of the currency tab.": "Clique sur un emplacement pour changer la quantité. Les objets sans emplacement fixe vont dans les places libres de l’onglet Objets monétaires.",
     "In stash:": "En réserve :",
     "recorded {0}": "enregistré le {0}",
     "none": "aucun",
@@ -1607,7 +1605,9 @@
     "With “Everything” the order is an estimate of the app, the numbers come from Path of Building 2.": "Avec « Tout », l’ordre est une estimation de l’application, les chiffres viennent de Path of Building 2.",
     "{0} from the gem": "{0} de la gemme",
     "+{0} from gear": "+{0} de l’équipement",
-    "+{0} from passives": "+{0} des passifs"
+    "+{0} from passives": "+{0} des passifs",
+    "Without a slot in these tabs": "Sans emplacement dans ces onglets",
+    "Click a slot to change the amount. Whatever has no slot in these tabs is listed below them.": "Clique sur un emplacement pour changer la quantité. Ce qui n’a pas d’emplacement dans ces onglets se trouve en dessous."
   },
   "server": {
     "Texts of your game": "Textes de ton jeu",

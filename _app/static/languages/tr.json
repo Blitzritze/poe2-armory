@@ -616,7 +616,6 @@
     "· left out to save space: {0}": "· yer kalmadığı için çıkarıldı: {0}",
     "Error: {0}": "Hata: {0}",
     "Move {0} item{1} to the archive?": "{0} eşya arşivlensin mi?",
-    "No spare slot left for: {0}": "Boş yedek yuva kalmadı: {0}",
     "Orbs": "Orb’lar",
     "Shards": "Shard’lar",
     "Runes": "Rünler",
@@ -631,7 +630,6 @@
     "Fragments": "Fragment’lar",
     "As stash": "Depo olarak",
     "All items you have. Change the amount directly.": "Sahip olduğun bütün eşyalar. Miktarı doğrudan değiştirebilirsin.",
-    "Click a slot to change the amount. Items without a fixed slot are in the spare slots of the currency tab.": "Miktarı değiştirmek için bir yuvaya tıkla. Sabit yuvası olmayan eşyalar currency sekmesinin yedek yuvalarındadır.",
     "In stash:": "Depoda:",
     "recorded {0}": "kaydedildi: {0}",
     "none": "yok",
@@ -1607,7 +1605,9 @@
     "With “Everything” the order is an estimate of the app, the numbers come from Path of Building 2.": "“Hepsi” seçiliyken sıralama uygulamanın tahminidir, sayılar Path of Building 2’den gelir.",
     "{0} from the gem": "gem’den {0}",
     "+{0} from gear": "ekipmandan +{0}",
-    "+{0} from passives": "pasiflerden +{0}"
+    "+{0} from passives": "pasiflerden +{0}",
+    "Without a slot in these tabs": "Bu sekmelerde yeri olmayanlar",
+    "Click a slot to change the amount. Whatever has no slot in these tabs is listed below them.": "Miktarı değiştirmek için bir yuvaya tıkla. Bu sekmelerde yeri olmayanlar altta listelenir."
   },
   "server": {
     "Texts of your game": "Oyununun metinleri",

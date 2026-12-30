@@ -615,7 +615,6 @@
     "· left out to save space: {0}": "· ตัดออกเพราะพื้นที่ไม่พอ: {0}",
     "Error: {0}": "ข้อผิดพลาด: {0}",
     "Move {0} item{1} to the archive?": "ย้ายไอเทม {0} ชิ้นไปเก็บถาวรไหม?",
-    "No spare slot left for: {0}": "ไม่มีช่องว่างสำหรับ: {0}",
     "Orbs": "Orb",
     "Shards": "Shard",
     "Runes": "Rune",
@@ -630,7 +629,6 @@
     "Fragments": "Fragment",
     "As stash": "แบบคลัง",
     "All items you have. Change the amount directly.": "ไอเทมทั้งหมดที่มี แก้จำนวนได้ตรงนี้เลย",
-    "Click a slot to change the amount. Items without a fixed slot are in the spare slots of the currency tab.": "คลิกช่องเพื่อแก้จำนวน ไอเทมที่ไม่มีช่องประจำจะอยู่ในช่องสำรองของแท็บเงินตรา",
     "In stash:": "ในคลัง:",
     "recorded {0}": "บันทึกเมื่อ {0}",
     "none": "ไม่มี",
@@ -1606,7 +1604,9 @@
     "With “Everything” the order is an estimate of the app, the numbers come from Path of Building 2.": "เมื่อเลือก “ทั้งหมด” ลำดับเป็นค่าประมาณของแอป ส่วนตัวเลขมาจาก Path of Building 2",
     "{0} from the gem": "จากหิน {0}",
     "+{0} from gear": "จากอุปกรณ์ +{0}",
-    "+{0} from passives": "จากพาสซีฟ +{0}"
+    "+{0} from passives": "จากพาสซีฟ +{0}",
+    "Without a slot in these tabs": "ไม่มีช่องในแท็บเหล่านี้",
+    "Click a slot to change the amount. Whatever has no slot in these tabs is listed below them.": "คลิกช่องเพื่อเปลี่ยนจำนวน สิ่งที่ไม่มีช่องในแท็บเหล่านี้จะแสดงอยู่ด้านล่าง"
   },
   "server": {
     "Texts of your game": "ข้อความของเกม",

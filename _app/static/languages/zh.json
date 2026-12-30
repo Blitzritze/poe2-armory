@@ -615,7 +615,6 @@
     "· left out to save space: {0}": "· 因空間不足而省略：{0}",
     "Error: {0}": "錯誤：{0}",
     "Move {0} item{1} to the archive?": "要封存 {0} 件物品嗎？",
-    "No spare slot left for: {0}": "沒有空的備用格可以放：{0}",
     "Orbs": "Orb",
     "Shards": "Shard",
     "Runes": "符文",
@@ -630,7 +629,6 @@
     "Fragments": "地圖碎片",
     "As stash": "倉庫顯示",
     "All items you have. Change the amount directly.": "你擁有的所有物品。可以直接修改數量。",
-    "Click a slot to change the amount. Items without a fixed slot are in the spare slots of the currency tab.": "點擊格子可以修改數量。沒有固定位置的物品會放在通貨分頁的備用格。",
     "In stash:": "倉庫中：",
     "recorded {0}": "{0} 記錄",
     "none": "無",
@@ -1606,7 +1604,9 @@
     "With “Everything” the order is an estimate of the app, the numbers come from Path of Building 2.": "選擇「全部」時，順序是應用程式的估計，數字則來自 Path of Building 2。",
     "{0} from the gem": "寶石 {0}",
     "+{0} from gear": "裝備 +{0}",
-    "+{0} from passives": "天賦 +{0}"
+    "+{0} from passives": "天賦 +{0}",
+    "Without a slot in these tabs": "這些分頁中沒有欄位的物品",
+    "Click a slot to change the amount. Whatever has no slot in these tabs is listed below them.": "點擊欄位即可更改數量。這些分頁中沒有欄位的物品會列在下方。"
   },
   "server": {
     "Texts of your game": "遊戲文字",

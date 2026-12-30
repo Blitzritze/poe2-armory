@@ -615,7 +615,6 @@
     "· left out to save space: {0}": "· 공간이 부족해 제외됨: {0}",
     "Error: {0}": "오류: {0}",
     "Move {0} item{1} to the archive?": "아이템 {0}개를 아카이브로 옮길까요?",
-    "No spare slot left for: {0}": "빈칸이 없습니다: {0}",
     "Orbs": "Orb",
     "Shards": "Shard",
     "Runes": "룬",
@@ -630,7 +629,6 @@
     "Fragments": "조각",
     "As stash": "보관함으로",
     "All items you have. Change the amount directly.": "가지고 있는 모든 아이템입니다. 수량을 바로 바꿀 수 있습니다.",
-    "Click a slot to change the amount. Items without a fixed slot are in the spare slots of the currency tab.": "칸을 클릭하면 수량을 바꿀 수 있습니다. 정해진 칸이 없는 아이템은 화폐 탭의 여분 칸에 있습니다.",
     "In stash:": "보관함에:",
     "recorded {0}": "{0} 기록",
     "none": "없음",
@@ -1606,7 +1604,9 @@
     "With “Everything” the order is an estimate of the app, the numbers come from Path of Building 2.": "“전체”에서 순서는 앱의 추정이며, 수치는 Path of Building 2에서 가져옵니다.",
     "{0} from the gem": "젬 {0}",
     "+{0} from gear": "장비 +{0}",
-    "+{0} from passives": "패시브 +{0}"
+    "+{0} from passives": "패시브 +{0}",
+    "Without a slot in these tabs": "이 탭에 칸이 없는 것",
+    "Click a slot to change the amount. Whatever has no slot in these tabs is listed below them.": "칸을 클릭하면 수량을 바꿀 수 있습니다. 이 탭에 칸이 없는 것은 아래에 나옵니다."
   },
   "server": {
     "Texts of your game": "게임 텍스트",

@@ -601,14 +601,12 @@ const ICON_ALT = { 'Sanguar Resin': 'Crimson Copper', 'Sanguar Thread': 'Crimson
 const stashIcon = n => iconImg([n, ICON_ALT[n]]);
 const GRID_MAX = 96; // one page of wombgifts: 12 × 8
 function looseItems() {
-  // Every item is in its tab. Only what has no fixed slot anywhere goes to the spare slots of the currency tab
+  // Whatever is not in the layout, also things that are newer than the app. They stand below the tabs, because nobody can say which slot of the game they are in
   const fixed = new Set();
   LAYOUT.tabs.forEach(t => t.slots.forEach(s => s.item && fixed.add(s.item)));
   return Object.keys(S.stash.items || {}).filter(n => !fixed.has(n) && stashAmount(n) > 0).sort();
 }
 function stashHtml(t) {
-  const loose = t.id === 'currency' ? looseItems() : [];
-  const reserve = t.slots.filter(s => s.kind === 'reserve').sort((a, b) => (a.y - b.y) || (a.x - b.x));
   const inGrid = Math.min(stashAmount(wombChoice), GRID_MAX);
   let cell = 0;
   // Empty slots show their item dimmed, existing ones in normal colours. Frames: plain, bronze, gold as in the game.
@@ -622,18 +620,23 @@ function stashHtml(t) {
       return `<div class="sslot choice bronze ${n ? 'full' : 'empty'} ${s.item === wombChoice ? 'active' : ''}" ${position} data-name="${esc(s.item)}" data-choice="1">${stashIcon(s.item)}${n ? `<span class="amount">${n}</span>` : ''}</div>`;
     }
     if (s.kind === 'cell') return cell++ < inGrid ? `<div class="sslot full cell" ${position} data-name="${esc(wombChoice)}">${stashIcon(wombChoice)}</div>` : `<div class="sslot cell" ${position}></div>`;
-    const name = s.kind === 'reserve' ? (loose[reserve.indexOf(s)] || '') : s.item, n = name ? stashAmount(name) : 0;
-    if (!name) return `<div class="sslot reserve" ${position}></div>`;
+    if (s.kind === 'reserve') return `<div class="sslot reserve" ${position}></div>`;
+    const name = s.item, n = stashAmount(name);
     return `<div class="sslot ${n ? 'full' : 'empty'}${FRAMES[s.tier || 0]}" ${position} data-name="${esc(name)}">${stashIcon(name)}${rank(name)}${n ? `<span class="amount">${n}</span>` : ''}</div>` +
       (s.mark ? `<div class="omen-mark" style="left:${s.x}%;top:${s.y}%">${stashIcon(s.mark)}</div>` : '');
   }).join('');
-  return `<div class="stash" style="aspect-ratio:${t.aspect_ratio};background-image:url('/static/frames/stash-${t.id}.webp')">${slots}</div>` +
-    (loose.length > reserve.length ? L`<div class="quiet small">No spare slot left for: ${esc(loose.slice(reserve.length).map(G).join(', '))}</div>` : '');
+  return `<div class="stash" style="aspect-ratio:${t.aspect_ratio};background-image:url('/static/frames/stash-${t.id}.webp')">${slots}</div>`;
+}
+function looseHtml() {
+  const loose = looseItems();
+  return loose.length ? `<h4 class="loose-title">${L('Without a slot in these tabs')}</h4><div class="loose-items">${loose.map(n =>
+    `<button class="loose-item" data-name="${esc(n)}">${stashIcon(n)}<span>${esc(G(n))}</span><b>${stashAmount(n)}</b></button>`).join('')}</div>` : '';
 }
 const inTab = (n, id) => LAYOUT.tabs.find(t => t.id === id).slots.some(s => s.item === n);  // “Thrud's Might” is a rune, and only its place says so
 const LIST_GROUPS = [
   [L('Orbs'), n => /\bOrb\b/.test(n) && !/Shard/.test(n)], [L('Shards'), n => /Shard/.test(n) && !inTab(n, 'ancient-augments')],
   [L('Runes'), n => /\bRune\b|^Legacy of /.test(n) || inTab(n, 'kalguuran-runes')],
+  [LS('Soul Cores'), n => /\bSoul Core\b/.test(n)], [LS('Idols'), n => /\bIdol\b/.test(n)], [LS('Ancient Augments'), n => /'s (Thesis|Gaze)$|^(Emergent|Carved) /.test(n) || inTab(n, 'ancient-augments')],
   [L('Essences'), n => /Essence/.test(n)], [L('Desecration'), n => /(Jawbone|Rib|Collarbone|Cranium|Vertebrae)$/.test(n)],
   [L('Castle materials'), n => /^(Crimson|Sanguar) |^(Sanguine|Sovereign) Iron|^(Scarlet|Incurable|Undying) Hide|^(Vermilion|Auric|Eternal) Gold|Bloodstone|Bloodvial/.test(n)],
   [L('Quality'), n => /(Etcher|Scrap|Whetstone|Bauble|Prism)$/.test(n)],
@@ -666,10 +669,10 @@ function renderStash() {
     `data-tab="${h.first}">${esc(LS(h.title))}</button>`).join('');
   $('#stash-subtabs').innerHTML = !stashAsList && active.group ? LAYOUT.tabs.filter(t => t.group === active.group)
     .map(t => `<button class="stab sub ${t.id === active.id ? 'active' : ''}" data-tab="${t.id}">${esc(LS(t.title))}</button>`).join('') : '';
-  $('#stash').innerHTML = stashAsList ? listHtml() : stashHtml(active);
+  $('#stash').innerHTML = stashAsList ? listHtml() : stashHtml(active) + looseHtml();
   $('#stash-view').textContent = stashAsList ? L('As stash') : L('As list');
   $('#stash-info').textContent = stashAsList ? L('All items you have. Change the amount directly.')
-    : L('Click a slot to change the amount. Items without a fixed slot are in the spare slots of the currency tab.');
+    : L('Click a slot to change the amount. Whatever has no slot in these tabs is listed below them.');
   $$('[data-stash]').forEach(inp => inp.addEventListener('change', async () => {
     const typed = inp.value;
     await setStash(inp.dataset.stash, +typed);
@@ -685,7 +688,7 @@ $('#stash-tabs').addEventListener('click', switchStash);
 $('#stash-subtabs').addEventListener('click', switchStash);
 $('#stash-view').addEventListener('click', () => { stashAsList = !stashAsList; renderStash(); });
 tooltipArea($('#stash'), t => {
-  const el = t.closest('.sslot');
+  const el = t.closest('.sslot, .loose-item');
   if (!el || !el.dataset.name) return '';
   const n = el.dataset.name, v = S.stash.items?.[n], choose = el.dataset.choice && n !== wombChoice;
   return nameTip(n, (v?.amount ? L`<div>In stash: <span class="tt-white">${v.amount}</span></div>` +
@@ -693,7 +696,7 @@ tooltipArea($('#stash'), t => {
     : L('<div class="tt-grey">none</div>')) + `<div class="tt-grey small">${choose ? L('Click to show') : L('Click to change')}</div>`);
 });
 $('#stash').addEventListener('click', async e => {
-  const el = e.target.closest('.sslot');
+  const el = e.target.closest('.sslot, .loose-item');
   if (!el || !el.dataset.name) return;
   const n = el.dataset.name;
   if (el.dataset.choice && n !== wombChoice) { wombChoice = n; renderStash(); return; }

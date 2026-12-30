@@ -2055,13 +2055,24 @@ class Stash(Page):
         groups = {"Orbs": ["Chaos Orb", "Orb of Chance"], "Shards": ["Regal Shard"], "Runes": ["Lesser Iron Rune", "Rune of the Prism", "Farrul's Rune of Grace", "Thrud's Might", "Legacy of Quill Rain"],
                   "Castle materials": ["Crimson Iron", "Sovereign Iron", "Scarlet Hide", "Undying Hide", "Auric Gold", "Sanguar Resin", "Raw Bloodstone", "Bloodvial of Eldra"],
                   "Quality": ["Gemcutter's Prism", "Arcanist's Etcher"], "Delirium": ["Diluted Liquid Guilt"], "Expedition": ["Liquid Verisium", "Prismatic Alloy", "Thaumaturgic Flux (Level 7)"],
-                  "Other": ["Raven-Touched Shard", "Scroll of Wisdom"]}
+                  "Soul Cores": ["Soul Core of Jiquani", "Atziri's Soul Core of Vitality", "Soul Core of Someone New"], "Idols": ["Idol of Oak", "Owl Idol", "Mole Idol"],
+                  "Ancient Augments": ["Raven-Touched Shard", "Ulaman's Gaze", "Jiquani's Thesis", "Emergent Vigour", "Carved Cunning"], "Other": ["Scroll of Wisdom", "Something New"]}
         names = [n for x in groups.values() for n in x]
         found = self.run_page("app.js", [], r"""
             const L = x => x, LAYOUT = JSON.parse(read(path.join(path.dirname(file), 'layout', 'stash.json')));
-            const groups = new Function('L', 'LAYOUT', code.match(/^(?:const inTab.*\n)?const LIST_GROUPS = \[[^]*?^\];/m)[0] + ' return LIST_GROUPS;')(L, LAYOUT);
+            const groups = new Function('L', 'LS', 'LAYOUT', code.match(/^(?:const inTab.*\n)?const LIST_GROUPS = \[[^]*?^\];/m)[0] + ' return LIST_GROUPS;')(L, L, LAYOUT);
             return groups.find(([, f]) => f(given))[0];""", *names)
         self.assertEqual(dict(zip(names, found)), {n: g for g, x in groups.items() for n in x})
+
+    def test_what_has_no_slot_stands_below_the_tabs(self):
+        """165 things that stack are in no tab of the app. The first 14 were in the spare slots of the currency tab, of the others there was only the name, and nobody could change their amount."""
+        html = self.run_page("app.js", ["iconImg", "stashAmount", "ICON_ALT", "stashIcon", "looseItems", "looseHtml"], r"""
+            const items = { 'Chaos Orb': { amount: 5 }, 'Gone': { amount: 0 } }, S = { stash: { items } }, LAYOUT = { tabs: [{ id: 'currency', slots: [{ kind: 'item', item: 'Chaos Orb' }, { kind: 'reserve' }] }] };
+            const L = x => x, esc = x => x, G = x => 'the ' + x, iconUrl = n => n[0];
+            for (let i = 0; i < given; i++) items['New ' + i] = { amount: i + 1 };
+            return looseHtml();""", 40, 0)
+        self.assertEqual((html[0].count("<button"), html[0].count('data-name="New 7"'), "<span>the New 39</span><b>40</b>" in html[0], "Chaos Orb" in html[0] or "Gone" in html[0]), (40, 1, True, False))
+        self.assertEqual(html[1], "")
 
     # Two fields of the list. What is typed into the second one (“given.typed”), then “change” as after Enter
     LIST = r"""

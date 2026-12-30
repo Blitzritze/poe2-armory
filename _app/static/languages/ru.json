@@ -616,7 +616,6 @@
     "· left out to save space: {0}": "· не вошло из-за нехватки места: {0}",
     "Error: {0}": "Ошибка: {0}",
     "Move {0} item{1} to the archive?": "Отправить в архив предметы ({0})?",
-    "No spare slot left for: {0}": "Нет свободной ячейки для: {0}",
     "Orbs": "Orbs",
     "Shards": "Shards",
     "Runes": "Руны",
@@ -631,7 +630,6 @@
     "Fragments": "Фрагменты",
     "As stash": "Как в тайнике",
     "All items you have. Change the amount directly.": "Все твои предметы. Количество можно менять прямо здесь.",
-    "Click a slot to change the amount. Items without a fixed slot are in the spare slots of the currency tab.": "Кликни по ячейке, чтобы изменить количество. Предметы без постоянной ячейки лежат в запасных ячейках вкладки валюты.",
     "In stash:": "В тайнике:",
     "recorded {0}": "записано {0}",
     "none": "нет",
@@ -1607,7 +1605,9 @@
     "With “Everything” the order is an estimate of the app, the numbers come from Path of Building 2.": "Для «Всё» порядок — это оценка приложения, а числа берутся из Path of Building 2.",
     "{0} from the gem": "{0} от камня",
     "+{0} from gear": "+{0} от экипировки",
-    "+{0} from passives": "+{0} от пассивных умений"
+    "+{0} from passives": "+{0} от пассивных умений",
+    "Without a slot in these tabs": "Нет ячейки в этих вкладках",
+    "Click a slot to change the amount. Whatever has no slot in these tabs is listed below them.": "Нажми на ячейку, чтобы изменить количество. Всё, для чего нет ячейки в этих вкладках, указано ниже."
   },
   "server": {
     "Texts of your game": "Тексты твоей игры",
