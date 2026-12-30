@@ -555,6 +555,7 @@
     "Edit character": "Editar personaje",
     "no rating": "sin valoración",
     "Copy this currency in Stash mode, then the app knows how much you have.": "Copia esta moneda en el Modo Alijo y la app sabrá cuánta tienes.",
+    "The app does not know which currency “{0}” is, so it cannot compare it with your stash.": "La app no sabe qué moneda es «{0}», así que no puede compararla con tu alijo.",
     "The app does not know your ascendancy yet.": "La app todavía no conoce tu ascendencia.",
     "Enter it": "Indicarla",
     "you have {0} · {1}%": "tienes {0} · {1} %",

@@ -555,6 +555,7 @@
     "Edit character": "แก้ไขตัวละคร",
     "no rating": "ไม่มีผลประเมิน",
     "Copy this currency in Stash mode, then the app knows how much you have.": "คัดลอกเงินตรานี้ในโหมดคลัง แล้วแอปจะรู้ว่าคุณมีเท่าไร",
+    "The app does not know which currency “{0}” is, so it cannot compare it with your stash.": "แอปไม่รู้ว่า “{0}” คือเงินตราชนิดใด จึงเทียบกับคลังของคุณไม่ได้",
     "The app does not know your ascendancy yet.": "แอปยังไม่รู้ Ascendancy ของคุณ",
     "Enter it": "ระบุ",
     "you have {0} · {1}%": "มี {0} · {1}%",

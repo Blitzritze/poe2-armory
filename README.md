@@ -302,7 +302,7 @@ It writes only into its own folder, with two exceptions: the window data of the 
 | `api.github.com`, `github.com` | At the start and once a day. You can switch this off under **Settings**. | Is there a new version? It is only downloaded after you click **Update now**. |
 | `poe2db.tw`, `cdn.poe2db.tw` | First start, every six hours for new patches, missing images, export codes with charms, gems you record or name in a question, and new kinds of items if your game is not in English | Modifiers, quests, patch notes, images, what a charm does, the supports and weapons of a gem, texts in your language |
 | `www.poe2wiki.net` | Missing images | Images of items, gems and classes |
-| `raw.githubusercontent.com`, `api.github.com` | First start, new patches | Passive tree from GGG's official export. If your game is not in English, also the item words from Exiled Exchange 2 |
+| `raw.githubusercontent.com`, `api.github.com` | First start, once a week, new patches | Passive tree from GGG's official export, once a week the short names of currencies in market offers from Exiled Exchange 2. If your game is not in English, also its item words |
 | `raw.githubusercontent.com` | At the start and every six hours, only if you calculate with Path of Building 2 | The number of its newest version |
 | `repoe-fork.github.io` | First start, once a week, new patches, build files, export codes of Path of Building 2 | Names of areas and gems, values of the item bases and of monsters |
 | `pobb.in`, `pastebin.com` | Only when you paste a link from there as an export code and click **Continue** | The export code behind this link. pobb.in asks programs for a contact, so it is told the address of this project |
@@ -390,7 +390,7 @@ The app itself speaks English, German, French, Spanish, Portuguese (Brazil), Rus
 - Modifier data, item images and patch notes: [poe2db.tw](https://poe2db.tw) (CC BY-NC-SA 3.0). The chances of the modifiers there are estimates of the community.
 - Gems, portraits and quests: [Path of Exile 2 Wiki](https://www.poe2wiki.net)
 - Names of the gems in build files and of the areas, values of the item bases and of monsters: [RePoE](https://repoe-fork.github.io/poe2/)
-- Item texts in the other languages of the game: [Exiled Exchange 2](https://github.com/Kvan7/Exiled-Exchange-2) (MIT)
+- Item texts in the other languages of the game, short names of currencies: [Exiled Exchange 2](https://github.com/Kvan7/Exiled-Exchange-2) (MIT)
 - Export codes: [Path of Building 2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) (MIT). The app reads its format with its own code and contains nothing of it. The damage numbers are calculated by the copy you have installed
 - Passive tree: [official export](https://github.com/grindinggear/poe2-skilltree-export) by Grinding Gear Games
 

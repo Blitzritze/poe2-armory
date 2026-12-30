@@ -556,6 +556,7 @@
     "Edit character": "Charakter bearbeiten",
     "no rating": "keine Bewertung",
     "Copy this currency in Stash mode, then the app knows how much you have.": "Kopiere diese Währung im Lager-Modus, dann weiß die App, wie viel du hast.",
+    "The app does not know which currency “{0}” is, so it cannot compare it with your stash.": "Die App weiß nicht, welche Währung „{0}“ ist, deshalb kann sie sie nicht mit deinem Lager vergleichen.",
     "The app does not know your ascendancy yet.": "Die App kennt deine Aszendenz noch nicht.",
     "Enter it": "Eintragen",
     "you have {0} · {1}%": "du hast {0} · {1} %",

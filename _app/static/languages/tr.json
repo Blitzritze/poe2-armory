@@ -556,6 +556,7 @@
     "Edit character": "Karakteri düzenle",
     "no rating": "değerlendirme yok",
     "Copy this currency in Stash mode, then the app knows how much you have.": "Bu para birimini Depo modu açıkken kopyala, uygulama ne kadar olduğunu öğrensin.",
+    "The app does not know which currency “{0}” is, so it cannot compare it with your stash.": "Uygulama “{0}” hangi para birimi bilmiyor, bu yüzden onu deponla karşılaştıramıyor.",
     "The app does not know your ascendancy yet.": "Uygulama Ascendancy sınıfını henüz bilmiyor.",
     "Enter it": "Gir",
     "you have {0} · {1}%": "sende {0} · %{1}",

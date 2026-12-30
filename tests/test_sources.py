@@ -103,6 +103,18 @@ class Lists(Folder):
                 self.assertEqual(gamedata.names([], lambda: answer), (gems, {"Ruby Ring"}))
                 self.assertEqual(gamedata.areas(True, lambda url: answer), areas)
 
+    def test_the_currency_of_a_market_offer(self):
+        """Only ten had a name, all others showed their short form."""
+        line = '{{"name": "{0}", "refName": "{0}", "namespace": "ITEM", "tradeTag": "{1}"}}'
+        full = "\n".join([line.format("Greater Chaos Orb", "greater-chaos-orb"), line.format("Orb of Chance", "chance"), '{"name": "Ruby Ring", "refName": "Ruby Ring"}']).encode()
+        name = lambda short: poeitem.read_price(f"~b/o 3 {short}")["name"]  # noqa: E731
+        self.assertEqual((name("chance"), name("exalted")), (None, "Exalted Orb"), "nothing is loaded yet")
+        for answer in (*STRANGE, full, *STRANGE):
+            gamedata.currencies(True, lambda url: answer)
+            if (self.dir / "currencies.json").exists():
+                gamedata._write("currencies.json", {**gamedata._read("currencies.json", {}), "time": OLD})  # so that the next answer counts
+        self.assertEqual([name(x) for x in ("chance", "Greater-Chaos-Orb", "exalted", "mark")], ["Orb of Chance", "Greater Chaos Orb", "Exalted Orb", None])
+
     def test_without_stored_gem_names_there_is_a_message(self):
         for answer in STRANGE:
             with self.subTest(answer), self.assertRaises(RuntimeError):

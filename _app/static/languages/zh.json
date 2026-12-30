@@ -555,6 +555,7 @@
     "Edit character": "編輯角色",
     "no rating": "沒有評價",
     "Copy this currency in Stash mode, then the app knows how much you have.": "在倉庫模式中複製這種通貨，程式就知道你有多少。",
+    "The app does not know which currency “{0}” is, so it cannot compare it with your stash.": "應用程式不知道「{0}」是哪種通貨，所以無法與你的倉庫比較。",
     "The app does not know your ascendancy yet.": "程式還不知道你的昇華。",
     "Enter it": "填寫",
     "you have {0} · {1}%": "你有 {0} · {1}%",

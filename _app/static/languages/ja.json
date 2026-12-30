@@ -555,6 +555,7 @@
     "Edit character": "キャラクターを編集",
     "no rating": "評価なし",
     "Copy this currency in Stash mode, then the app knows how much you have.": "スタッシュモードでこのカレンシーをコピーすると、所持数がアプリに伝わります。",
+    "The app does not know which currency “{0}” is, so it cannot compare it with your stash.": "「{0}」がどのカレンシーなのかアプリには分からないため、スタッシュと比べられません。",
     "The app does not know your ascendancy yet.": "アプリはまだアセンダンシーを知りません。",
     "Enter it": "入力する",
     "you have {0} · {1}%": "所持{0}・{1}%",

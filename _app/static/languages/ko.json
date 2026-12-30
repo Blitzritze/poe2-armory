@@ -555,6 +555,7 @@
     "Edit character": "캐릭터 편집",
     "no rating": "평가 없음",
     "Copy this currency in Stash mode, then the app knows how much you have.": "보관함 모드에서 이 화폐를 복사하면 앱이 보유량을 알 수 있어요.",
+    "The app does not know which currency “{0}” is, so it cannot compare it with your stash.": "“{0}”이(가) 어떤 화폐인지 앱이 알 수 없어서 보관함과 비교할 수 없습니다.",
     "The app does not know your ascendancy yet.": "앱이 아직 내 전직을 몰라요.",
     "Enter it": "입력하기",
     "you have {0} · {1}%": "보유 {0} · {1}%",

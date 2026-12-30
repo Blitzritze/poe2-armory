@@ -556,6 +556,7 @@
     "Edit character": "Изменить персонажа",
     "no rating": "нет оценки",
     "Copy this currency in Stash mode, then the app knows how much you have.": "Скопируй эту валюту в режиме «Тайник», и приложение узнает, сколько её у тебя.",
+    "The app does not know which currency “{0}” is, so it cannot compare it with your stash.": "Приложение не знает, что за валюта «{0}», поэтому не может сравнить её с твоим тайником.",
     "The app does not know your ascendancy yet.": "Приложение ещё не знает твоё восхождение.",
     "Enter it": "Указать",
     "you have {0} · {1}%": "у тебя {0} · {1}%",

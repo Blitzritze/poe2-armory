@@ -455,8 +455,9 @@ function waystoneCard(d) {
 // Market offer: the price and whether the stash covers it (calculated by the app, the AI gets the same numbers)
 function marketChip(m) {
   const status = m.has == null ? L('stock unknown') : m.affordable ? L`you have ${fmt(m.has)} · ${m.share}%` : L`you have ${fmt(m.has)}: not enough`;
+  const why = m.name ? L('Copy this currency in Stash mode, then the app knows how much you have.') : L`The app does not know which currency “${m.short}” is, so it cannot compare it with your stash.`;
   return L`<span class="source-market ${m.affordable === false ? 'too-dear' : ''}" title="Price note: ${esc(m.raw)}">Market · ${esc(m.name ? m.display.replace(m.name, G(m.name)) : m.display)}</span>` +
-    ` <span class="quiet small"${m.has == null && m.name ? ` title="${esc(L('Copy this currency in Stash mode, then the app knows how much you have.'))}"` : ''}>(${esc(status)})</span>`;
+    ` <span class="quiet small"${m.has == null ? ` title="${esc(why)}"` : ''}>(${esc(status)})</span>`;
 }
 // A remark about the weapon starts with its class: “Bows: not a weapon for your build …”
 const remark = (t, cl) => namesOfGame(LS(t.startsWith(`${cl}:`) ? G(cl) + t.slice(cl.length) : t));

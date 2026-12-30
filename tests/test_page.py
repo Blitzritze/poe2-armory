@@ -2252,6 +2252,8 @@ class WordsOfTheGame(Page):
         price = {"quantity": 5, "name": "Exalted Orb", "short": "exalted", "display": "5 Exalted Orb", "raw": "~b/o 5 exalted", "has": 2, "affordable": False}
         shown = self.run_page("app.js", ["marketChip"], self.NEEDED + "return text(marketChip(given));", price, {**price, "name": None, "short": "mark", "display": "5 mark", "has": None, "affordable": None})
         self.assertEqual(shown, ["Market · 5 Erhabene Sphäre (you have 2: not enough)", "Market · 5 mark (stock unknown)"])
+        hint = self.run_page("app.js", ["marketChip"], self.NEEDED + "return marketChip(given);", {**price, "name": None, "short": "mark", "display": "5 mark", "has": None, "affordable": None})[0]
+        self.assertIn('title="The app does not know which currency “mark” is, so it cannot compare it with your stash."', hint)
 
     def test_the_check_of_a_waystone(self):
         """The item next to it and the card on top of the game had the German lines, this box the English ones."""

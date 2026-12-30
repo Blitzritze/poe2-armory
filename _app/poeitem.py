@@ -109,6 +109,7 @@ MARKET_CURRENCY = {
     "exalted": "Exalted Orb", "chaos": "Chaos Orb", "vaal": "Vaal Orb", "annul": "Orb of Annulment",
     "divine": "Divine Orb", "mirror": "Mirror of Kalandra",
 }
+short_forms = dict  # set by gamedata.py: all others, as soon as they are loaded
 
 
 def read_price(note: str) -> dict | None:
@@ -118,7 +119,7 @@ def read_price(note: str) -> dict | None:
         return None
     amount = _decimal(m.group(2)) / (int(m.group(3)) if m.group(3) else 1)
     short = m.group(4).lower()
-    return {"kind": m.group(1).lower(), "quantity": round(amount, 3), "short": short, "name": MARKET_CURRENCY.get(short), "raw": note.strip()}
+    return {"kind": m.group(1).lower(), "quantity": round(amount, 3), "short": short, "name": MARKET_CURRENCY.get(short) or short_forms().get(short), "raw": note.strip()}
 
 
 to_english = lambda text: None  # noqa: E731 - set by server.py: English form of an item from a game in another language

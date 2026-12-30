@@ -49,6 +49,7 @@ NAMES_FORMAT = 3  # raise this when the structure of names.json changes
 GEM_NAMES_URL = "https://repoe-fork.github.io/poe2/base_items.min.json"
 AREAS_URL = "https://repoe-fork.github.io/poe2/world_areas.min.json"
 MONSTERS_URL = "https://repoe-fork.github.io/poe2/default_monster_stats.min.json"
+CURRENCIES_URL = "https://raw.githubusercontent.com/Kvan7/Exiled-Exchange-2/master/renderer/public/data/en/items.ndjson"
 GEM_ID = re.compile(r"/(?:SkillGem|Support)\w+$")  # two supports have no “Gem” in it: SupportEnervation and SupportOlrothsConviction
 # Desecration (poe2db and wiki): kind of bone per item type, Gnawed only up to this item level, Ancient only from this mod level on
 GNAWED_UP_TO, ANCIENT_FROM = 64, 40
@@ -824,6 +825,32 @@ def areas(load: bool = False, source=None) -> dict[str, str]:
         d = {"time": datetime.now().strftime(TIME_FORMAT), "areas": found}
         _write("areas.json", d)
     return d.get("areas") or {}
+
+
+def currencies(load: bool = False, source=None) -> dict[str, str]:
+    """{short form in the price note of a market offer: English name}, for example {"greater-chaos-orb": "Greater Chaos Orb"}. Only loaded if asked to."""
+    try:
+        saved = translation.stat(DIR / "currencies.json").st_mtime_ns
+    except OSError:
+        saved = None
+    if _SHORT_FORMS["of"] != (DIR, saved):
+        _SHORT_FORMS.update(of=(DIR, saved), now=_read("currencies.json", {}))
+    d = _SHORT_FORMS["now"]
+    age = (datetime.now() - datetime.strptime(d["time"], TIME_FORMAT)).days if d.get("time") else None
+    if load and (age is None or age >= GEM_NAMES_DAYS):
+        try:
+            items = [json.loads(z) for z in (source or _base_items)(CURRENCIES_URL).splitlines() if b'"tradeTag"' in z]
+            found = {x["tradeTag"].lower(): x["refName"] for x in items}
+            _enough(found, d.get("names") or {})
+        except UNREADABLE:
+            return d.get("names") or {}
+        d = {"time": datetime.now().strftime(TIME_FORMAT), "names": found}
+        _write("currencies.json", d)
+    return d.get("names") or {}
+
+
+_SHORT_FORMS: dict = {"of": None, "now": {}}
+poeitem.short_forms = currencies
 
 
 def monsters(load: bool = False, source=None) -> dict[str, list[float]]:
