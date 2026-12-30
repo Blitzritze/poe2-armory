@@ -1,8 +1,10 @@
 """What can be made of an item with the stash. Run: python -m unittest discover tests"""
 import json
+import random
 import re
 import sys
 import unittest
+from collections import Counter
 from pathlib import Path
 from unittest import mock
 
@@ -11,6 +13,7 @@ sys.path[:0] = [str(ROOT / "_app"), str(ROOT / "tests")]
 import crafts  # noqa: E402
 import gamedata  # noqa: E402
 import poeitem  # noqa: E402
+import search_builder  # noqa: E402
 import server  # noqa: E402
 from test_pob_calc import WithApp  # noqa: E402
 
@@ -539,6 +542,70 @@ class Rules(unittest.TestCase):
         self.assertEqual(crafts.with_effect(crafts.without(wand, 0), wand), crafts.without(wand, 0))
 
 
+HUNT = [["Kolr's", 1, 20, ["Shot"], "(11-20)% increased Projectile Damage"], ["Kolr's", 1, 30, ["Shot"], "(21-30)% increased Projectile Damage"], ["of the Hunt", 2, 20, ["Light"], "(20-30)% increased Light Radius"],
+        ["of the Hunt", 2, 20, ["Mark"], "(50-74)% increased Fire Effect"], ["of the Hunt", 2, 20, ["Mark2"], "(50-74)% increased Cold Effect"], ["Kolr's", 1, 45, ["Later"], "(5-9)% increased Projectile Speed"]]
+OTHER = [["Burdensome", 1, 1, ["Taken"], "(8-12)% of Damage is taken from Mana before Life"]]
+KOLR = "Can roll Marksman modifiers"
+
+
+class MoreLists(unittest.TestCase):
+    """What only comes with a rune, an Altered Collarbone or on a base with a list of its own."""
+
+    def setUp(self):
+        data = {**DATA, "marksman": HUNT, "otherworldly": OTHER}
+        self.pages = {"Gloves_str": data, "Rings": data, "Crossbows": DATA, "Body_Armours_str_dex_int": DATA}
+        for p in (mock.patch.object(gamedata, "data", lambda: {"pages": self.pages}), mock.patch.dict(gamedata._CACHE, {"data": {"pages": self.pages}, "index": {}})):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def test_a_rune_opens_a_list(self):
+        s = {r: crafts.steps(poeitem.parse(text("Rare", "life", sockets="S", rune=r)), stash("Exalted Orb", "Regal Orb"))[0] for r in ("", KOLR, "Can roll Decay modifiers")}
+        names = {r: {(m["name"], m["text"]) for m in x["mods"]} for r, x in s.items()}
+        self.assertEqual(names[KOLR] - names[""], {(e[0], e[4]) for e in HUNT[1:5]}, "the best tier for the item level, and nothing from level 45 on")
+        self.assertEqual(names["Can roll Decay modifiers"], names[""], "this page has no such list")
+        light = [m for m in s[KOLR]["mods"] if m["groups"] == ["Light"]]
+        self.assertEqual([[t["tier"] for t in m["tiers"]] for m in light], [[1], [1]], "the same words, but tiers of their own")
+
+    def test_the_chances_with_a_list_that_nobody_has_estimated(self):
+        """Whatever the unknown weights are, the real chance is within the range. Drawn here, not calculated the same way again."""
+        rng = random.Random(27)
+        mods = {(t["name"], t["text"]): t["chance"] for m in crafts.steps(poeitem.parse(text("Rare", "life", rune=KOLR)), stash("Exalted Orb"))[0]["mods"] for t in m["tiers"]}
+        before = {(t["name"], t["text"]): t["chance"] for m in crafts.steps(poeitem.parse(text("Rare", "life")), stash("Exalted Orb"))[0]["mods"] for t in m["tiers"]}
+        self.assertTrue(all(mods[k][0] < before[k][0] for k in before if k[0] != "of Light"), "they get less likely")
+        estimated = {(e[0], e[4]): w for e, w in zip(NORMAL, DATA["weights"])}
+        for _ in range(20):
+            weights = [w if (w := estimated.get(k, 1)) > 1 else rng.choice((0, rng.uniform(0, 1000), 1000)) for k in mods]
+            drawn = Counter(rng.choices(list(mods), weights, k=20000))
+            for k, (low, high) in mods.items():
+                self.assertTrue(low - .015 <= drawn[k] / 20000 <= high + .015, (k, low, drawn[k] / 20000, high))
+
+    def test_what_a_rune_opens_has_a_tier(self):
+        item = text("Rare", "life", rune=KOLR).replace(MODS["life"], MODS["life"] + '\n{ Prefix Modifier "Kolr\'s" (Tier: 3) }\n15(11-20)% increased Projectile Damage'
+                                                       + "".join(f'\n{{ Suffix Modifier "of the Hunt" (Tier: 1) }}\n60(50-74)% increased {x} Effect' for x in ("Cold", "Fire")))
+        mods = gamedata.enrich(poeitem.parse(item))["mods"]
+        self.assertEqual([(m["info"]["tier"], m["info"]["of"], m["groups"]) for m in mods[1:]], [(2, 2, ["Shot"]), (1, 1, ["Mark2"]), (1, 1, ["Mark"])], "all of them have the same two names")
+        self.assertEqual([c["mod"] for c in gamedata.conflicts(poeitem.parse(item))], ["Kolr's"], "only the tier that the test has made up")
+        plain = re.sub(r' "[^"]*" \(Tier: \d+\)', "", re.sub(r"\([\d-]+\)", "", item))
+        self.assertIn('{ Prefix Modifier "Kolr\'s" (Tier: 2) }\n15(11-20)% increased', gamedata.with_tiers(plain))
+        self.assertNotIn("Kolr", gamedata.with_tiers(plain.replace(f"{KOLR} (rune)", "+60 to maximum Life (rune)")), "the rune has been replaced since, nobody knows the tier for sure")
+
+    def test_an_altered_collarbone(self):
+        found = [s for s in crafts.steps(poeitem.parse(text("Rare", "life", kind="Rings")), stash("Preserved Collarbone", "Altered Collarbone")) if s["do"] == "desecrate"]
+        self.assertEqual([([o["name"] for o in s["orbs"]], [m["name"] for m in s["mods"] if m.get("special")]) for s in found],
+                         [(["Preserved Collarbone"], ["of Kurgal"]), (["Altered Collarbone"], ["of Kurgal", "Burdensome"])])
+        ring = poeitem.parse(text("Rare", "life", kind="Rings").replace(MODS["life"], '{ Desecrated Prefix Modifier "Burdensome" (Tier: 1) }\n9(8-12)% of Damage is taken from Mana before Life'))
+        self.assertEqual(gamedata.enrich(ring)["mods"][0]["groups"], ["Taken"])
+
+    def test_bases_with_a_list_of_their_own(self):
+        page = lambda kind, name, base="": gamedata.page_for({"class": kind, "name": name, "base": base, "requirements": {"str": 1, "dex": 1, "int": 1}})  # noqa: E731
+        self.assertEqual(page("Crossbows", "Doom Core", "Trarthan Cannon"), "Crossbows", "until the data is loaded again")
+        self.pages.update(Trarthan_Cannon=DATA, Grasping_Mail=DATA)
+        self.assertEqual([page("Crossbows", "Doom Core", "Trarthan Cannon"), page("Crossbows", "Heavy Trarthan Cannon of Joy"), page("Crossbows", "Doom Core", "Siege Crossbow"),
+                          page("Body Armours", "Doom Shell", "Grasping Mail"), page("Body Armours", "Doom Shell", "Runefather's Grasping Mail")],
+                         ["Trarthan_Cannon", "Trarthan_Cannon", "Crossbows", "Grasping_Mail", "Grasping_Mail"])
+        self.assertEqual([search_builder.class_of(p) for p in ("Trarthan_Cannon", "Grasping_Mail", "Boots_str_int")], ["Crossbows", "Body Armours", "Boots"])
+
+
 class App(WithApp):
     def test_every_sentence_of_the_page_exists(self):
         page, rules = ((ROOT / "_app" / f).read_text(encoding="utf-8") for f in ("static/craft.js", "crafts.py"))
@@ -672,6 +739,15 @@ class Weights(unittest.TestCase):
         mods = [mod("Hale", "1000"), mod("Hale", "1000"), mod("Healthy", 250), mod("Stout One", None), mod("Odd", "a few")]
         r = gamedata.read_page(f"<script>new ModsView({json.dumps({'normal': mods, 'essence': [mod('Essence', '5')]})});</script>")
         self.assertEqual([(e[0], w) for e, w in zip(r["normal"], r["weights"], strict=True)], [("Hale", 1000), ("Healthy", 250), ("Stout One", 0), ("Odd", 0)])
+
+    def test_the_lists_that_only_some_items_have(self):
+        """The page of the Grasping Mail also has what the Genesis Tree gives to rings, but no currency brings that."""
+        mod = lambda name, *tags: {"Name": name, "ModGenerationTypeID": "1", "Level": "1", "ModFamilyList": ["Life"], "str": f"+{len(name)} to maximum Life", "spawn_no": [*tags, "default"]}  # noqa: E731
+        lists = {"normal": [mod("Hale", "ring"), mod("Healthy", "ring", "genesis_tree_caster"), mod("Dooming", "belt", "genesis_tree_caster")], "soul": [mod("Medved's", "soul")], "breach_otherworldly": [mod("Dedicated")]}
+        for base, names in (("Grasping Mail", ["Hale", "Healthy"]), ("Amethyst Ring", ["Hale", "Healthy", "Dooming"])):
+            r = gamedata.read_page(f"new ModsView({json.dumps({**lists, 'baseitem': {'Code': base}})});")
+            self.assertEqual([[e[0] for e in r[k]] for k in ("normal", "soul", "otherworldly", "decay")], [names, ["Medved's"], ["Dedicated"], []])
+            self.assertEqual(len(r["weights"]), len(names))
 
     def test_the_marks_of_staves_and_wands(self):
         fire = {"Name": "Scorching", "ModGenerationTypeID": "1", "Level": "2", "ModFamilyList": ["Levels"], "str": "+1 to Level of all Fire Spell Skills", "spawn_no": ["no_fire_spell_mods", "wand", "default"], "adds_no": ["no_cold_spell_mods", "no_chaos_spell_mods"]}

@@ -19,7 +19,7 @@ import gamedata
 
 LIMIT = 250
 RARITIES = ("Normal", "Magic", "Rare", "Unique")
-KINDS = ("normal", "essence", "perfect", "desecrated", "corrupted", "upgraded", "bloodmark")  # every kind there is in the data
+KINDS = ("normal", "essence", "perfect", "desecrated", "corrupted", "upgraded", "bloodmark", "otherworldly", *gamedata.OPENED)  # every kind there is in the data
 PROPERTIES = ("Requires: Level #, # Str, # Dex, # Int", "Sockets: S S S", "Quality: #%", "Armour: #", "Evasion Rating: #", "Energy Shield: #", "Block chance: #%", "Spirit: #",
               "Physical Damage: #-#", "Fire Damage: #-#", "Cold Damage: #-#", "Lightning Damage: #-#", "Chaos Damage: #-#", "Critical Hit Chance: #%",
               "Attacks per Second: #", "Reload Time: #", "Corrupted", "Mirrored", "Unidentified", "Grants Skill: Level #", "Stack Size: #/#", "Runic Ward: #",
@@ -42,6 +42,7 @@ _SPECIAL = re.compile(r"[.()\[\]{}*?^$|\\]")
 def class_of(page: str) -> str:
     """Boots_dex_int → Boots, Ruby → Jewels."""
     name = re.sub(r"(?:_(?:str|dex|int))+$", "", page).replace("_", " ")
+    name = gamedata.OWN_LISTS.get(name, name)
     return "Jewels" if re.search(r"Ruby|Emerald|Sapphire|Diamond", name) else name
 
 

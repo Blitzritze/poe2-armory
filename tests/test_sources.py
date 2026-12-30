@@ -121,7 +121,7 @@ class Lists(Folder):
             if text == "Page_7":
                 raise ValueError("no table")
             return {"normal": []}
-        with mock.patch.multiple(gamedata, page_list=lambda text: pages, read_bases=lambda text, s: {}, read_page=read_page, BASE_PAGES=()):
+        with mock.patch.multiple(gamedata, page_list=lambda text: pages, read_bases=lambda text, s: {}, read_page=read_page, BASE_PAGES=(), OWN_LISTS={}):
             gamedata.update("1.0", [], source=lambda s: s, pause=0)
         app = Path(gamedata.__file__).parent / "static" / "app.js"
         r = subprocess.run(["node", "-e", REPORT, str(app), json.dumps(gamedata.status())], capture_output=True, text=True, encoding="utf-8")
@@ -132,7 +132,7 @@ class Lists(Folder):
     def load(self, runes: dict, pages: int = 50) -> dict:
         """Loads all pages. runes: {name of the list on the page: [names of the runes]}"""
         text = "new ModsView(" + json.dumps({"normal": [self.MOD], **{k: [{"Name": f"<a>{n}</a>", "str": f"+10% {n}"} for n in v] for k, v in runes.items()}}) + ");"
-        with mock.patch.multiple(gamedata, page_list=lambda text: [f"Page_{i}" for i in range(pages)], read_bases=lambda text, s: {}, BASE_PAGES=()):
+        with mock.patch.multiple(gamedata, page_list=lambda text: [f"Page_{i}" for i in range(pages)], read_bases=lambda text, s: {}, OWN_LISTS={}, BASE_PAGES=()):
             return gamedata.update("1.0", [], source=lambda s: text, pause=0)
 
     RUNES = [f"Rune {i}" for i in range(8)]
@@ -173,7 +173,7 @@ class Lists(Folder):
             for day, runes, there in ((0, right, 12), (2, right, 12), (3, {"Rune": self.RUNES[:6]}, 12), (4, right, 12), (6, right, 12), (7, right, 7)):
                 clock.now.return_value = datetime(2026, 12, 24, 12) + timedelta(days=day)
                 one = lambda s: s  # noqa: E731
-                with mock.patch.multiple(gamedata, page_list=lambda text: [f"Page_{i}" for i in range(50)], read_bases=lambda text, s: {}, BASE_PAGES=(),
+                with mock.patch.multiple(gamedata, page_list=lambda text: [f"Page_{i}" for i in range(50)], read_bases=lambda text, s: {}, OWN_LISTS={}, BASE_PAGES=(),
                                          read_page=lambda s: {"sockets": (runes if s == "Page_1" else wrong)["Rune"]}, compare_data=lambda a, b: []):
                     gamedata.update("1.0", [], source=one, pause=0)
                 self.assertEqual((day, amount()), (day, there))

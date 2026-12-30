@@ -79,7 +79,8 @@ RULES = f"""What the currency does (rules of the app from the texts of the game)
 - Chaos Orb: removes a random modifier and adds a random one. Orb of Annulment: removes a random one. Divine Orb: rolls the values again within their ranges. Fracturing Orb: locks a random modifier for good, needs at least {LEAST_TO_FRACTURE}. A fractured modifier never goes.
 - Greater and Perfect orbs only bring modifiers from level {LEVELS["Exalted Orb"][1]} and {LEVELS["Exalted Orb"][2]} on (Transmutation and Augmentation: {LEVELS["Orb of Transmutation"][1]} and {LEVELS["Orb of Transmutation"][2]}). They do not work on an item with a lower item level.
 - Essences: only on Magic, make it Rare and add their modifier. Perfect essences: only on Rare, remove a random modifier and add theirs. Neither works if the item has a modifier of the same group.
-- Desecration with a bone: only on Rare, once per item, you choose 1 of 3 modifiers at the Well of Souls. Without room a random modifier goes. If an omen asks for a prefix and only suffixes have room, a prefix goes, and the other way round. Gnawed bones work up to item level {gamedata.GNAWED_UP_TO}, Ancient ones bring modifiers from level {gamedata.ANCIENT_FROM} on and do not work on an item with a lower item level.
+- Desecration with a bone: only on Rare, once per item, you choose 1 of 3 modifiers at the Well of Souls. Without room a random modifier goes. If an omen asks for a prefix and only suffixes have room, a prefix goes, and the other way round. Gnawed bones work up to item level {gamedata.GNAWED_UP_TO}, Ancient ones bring modifiers from level {gamedata.ANCIENT_FROM} on and do not work on an item with a lower item level. Only an Altered Collarbone can also bring an otherworldly modifier.
+- A few runes say “Can roll … modifiers”: as long as such a rune is in the item, random modifiers can also be these.
 - Castle materials at the Reforging Bench (quest “{BENCH}” in Act 1): {", ".join(x[0] for x in UPGRADES.values())} raise a modifier of your choice by one tier, up to item level {UPGRADE_UP_TO}. Forgemarks replace a modifier of your choice with a random normal one, a prefix with a prefix and a suffix with a suffix. Each material marks one modifier. The item can be reforged once, so all of them have to be marked before that, then these modifiers are fractured.
 - Bloodvials work like Forgemarks, but only for one suffix of an item. They bring modifiers that nothing else brings, from item level 65 on.
 - Artificer's Orb: adds a socket. Two-handed weapons and body armours can have 2 that way, other armour and one-handed weapons 1. Runes can be replaced, but not taken out.
@@ -222,10 +223,13 @@ def pool(item: dict, kinds: list[str], taken: set[str], least: int = 0) -> list[
 
     least: a Minimum Modifier Level takes the weaker tiers away, but never the best one, so no modifier is excluded by it."""
     page, level, found = gamedata.data()["pages"][gamedata.page_for(item)], item.get("ilvl") or 0, {}
-    for e, w, marks in itertools.zip_longest(page["normal"], page.get("weights") or [], page.get("marks") or []):
+    entries = [(*x, "normal") for x in itertools.zip_longest(page["normal"], page.get("weights") or [], page.get("marks") or [])]
+    for part in gamedata.opened(item):  # nobody has estimated what a rune opens, so the others only get a chance from … to …
+        entries += [(e, NOT_ESTIMATED, [], part) for e in page.get(part) or []]
+    for e, w, marks, part in entries:
         m = {**_entry(e), "marks": marks or []}
         if m["level"] <= level and m["kind"] in kinds and not taken & _needs(m):
-            found.setdefault((m["kind"], tuple(m["groups"]), gamedata._template(m["text"])), []).append({**m, "weight": w})
+            found.setdefault((m["kind"], tuple(m["groups"]), gamedata._template(m["text"]), part), []).append({**m, "weight": w, **({"opened": part} if part != "normal" else {})})
     return [t for tiers in found.values() for t in tiers if t["level"] >= min(least, max(x["level"] for x in tiers))]
 
 
@@ -304,7 +308,7 @@ def by_modifier(item: dict, tiers: list[dict], chance: list | None = None) -> li
     """The tiers of a pool below their modifiers, the best tier first: [{the best tier, "span", "chance", "tiers": [{…, "tier", "chance", "estimated"}]}]"""
     order, out = gamedata._index(gamedata.page_for(item))["order"], {}
     for t, c in zip(tiers, chance or [None] * len(tiers)):
-        key = (1 if t["kind"] == "prefix" else 2, tuple(t["groups"]), gamedata._template(t["text"]))
+        key = (1 if t["kind"] == "prefix" else 2, tuple(t["groups"]), gamedata._template(t["text"]), t.get("opened", "normal"))
         levels = sorted({e[2] for e in order.get(key, [])}, reverse=True)
         out.setdefault((*key, t.get("n")), []).append({**{k: v for k, v in t.items() if k not in ("weight", "marks")}, "chance": c, "estimated": (t["weight"] or 0) > NOT_ESTIMATED,
                                                        "tier": levels.index(t["level"]) + 1 if t["level"] in levels else None})
@@ -352,7 +356,7 @@ def _tiers(item: dict, m: dict) -> list[list]:
     info = m.get("info")
     if not info or not info["fits"]:
         return []
-    key = (1 if m["kind"] == "prefix" else 2, tuple(info["groups"]), gamedata._template(gamedata._mod_text(m)))
+    key = (1 if m["kind"] == "prefix" else 2, tuple(info["groups"]), gamedata._template(gamedata._mod_text(m)), info.get("opened", "normal"))
     same = gamedata._index(gamedata.page_for(item))["order"].get(key, [])  # nothing if a patch has reworded it since, or if a line below it is in no list
     return [next(e for e in same if e[2] == level) for level in sorted({e[2] for e in same}, reverse=True)]
 
@@ -525,9 +529,10 @@ def steps(item: dict | None, stash: dict, what_comes: bool = True) -> list[dict]
         kinds = free("Rare")
         if kinds:
             come("exalt", "open", "Exalted Orb", kinds)
-        all_bones = [{**b, "least": gamedata.ANCIENT_FROM if b["name"].startswith("Ancient") else 0} for b in gamedata.bones_for(item, has)] if kinds or everything else []  # with six fractured modifiers nothing can come or go
-        for least in sorted({b["least"] for b in all_bones}):  # an Ancient bone does not bring the weak tiers, so it is a step of its own
-            bones, special = [b for b in all_bones if b["least"] == least], [{**_entry(e), "special": True, "lord": _lord(e[0]), "weight": None} for e in data["desecrated"] if e[2] <= level]
+        all_bones = [{**b, "least": gamedata.ANCIENT_FROM if b["name"].startswith("Ancient") else 0, "other": b["name"].startswith("Altered")} for b in gamedata.bones_for(item, has)] if kinds or everything else []  # with six fractured modifiers nothing can come or go
+        for least, other in sorted({(b["least"], b["other"]) for b in all_bones}):  # an Ancient bone does not bring the weak tiers and only an Altered one the otherworldly modifiers, so each is a step of its own
+            bones = [{k: v for k, v in b.items() if k != "other"} for b in all_bones if (b["least"], b["other"]) == (least, other)]
+            special = [{**_entry(e), "special": True, "lord": _lord(e[0]), "weight": None} for e in [*data["desecrated"], *(other and data.get("otherworldly") or [])] if e[2] <= level]
             if kinds:
                 tiers = [m for m in special if m["kind"] in kinds and not groups & set(m["groups"])] + draw(kinds, base.union(*map(_takes, own)), least)
             else:

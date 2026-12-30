@@ -31,9 +31,12 @@ UA = {"User-Agent": "PoE2-Armory-local/1.0 (private tool)", "Accept-Encoding": "
 PAUSE_S = 0.5          # between two pages
 INDEX_PAGE = "Modifiers"  # this page lists all pages with mods
 FORMAT = 2             # raise this when the structure of the stored data changes
-READER = 5             # raise this when more or something else is read from the pages: everything is loaded again once, and the old data stays until then
+READER = 6             # raise this when more or something else is read from the pages: everything is loaded again once, and the old data stays until then
 SHORTER_DAYS = 3       # a page with far fewer modifiers than before counts if it still says the same after so many days
 SOCKETABLE = ("socketable", "Rune", "SoulCore", "UniqueRune", "Idol", "AbyssalEye")  # until 22 December 2026 poe2db had all of them in the first list
+OPENED = ("soul", "chronomancy", "destruction", "marksman", "decay", "berserking")  # modifiers that only come as long as the item has a rune with “Can roll Soul modifiers”
+_OPENS = re.compile(rf"^Can roll ({'|'.join(OPENED)}) modifiers$", re.I)
+OWN_LISTS = {"Grasping Mail": "Body Armours", "Trarthan Cannon": "Crossbows"}  # bases with other modifiers than the rest of their type, so each has a page of its own
 _MARK = re.compile(r"no_\w+_spell_mods|\w+_implicit_skill")  # staves and wands have such marks, and modifiers bring them: some others cannot come then
 BLOOD = {"karui": "Komaki", "ezomyte": "Eldra", "maraketh": "Rithva", "vampire": "Sevira"}  # {tag on poe2db: the name in “Bloodvial of …”}
 ARMOUR = {"Gloves", "Boots", "Helmets", "Body Armours"}
@@ -100,6 +103,8 @@ def read_page(text: str) -> dict:
     for x in j.get("bloodmark") or []:  # all of them have the same name. Whose Bloodvial brings it is in the tags, and a few come from two
         x["Name"] = ", ".join(who for tag, who in BLOOD.items() if f"conquerors_{tag}_mod" in (x.get("fossil_no") or []))
 
+    if (j.get("baseitem") or {}).get("Code") == "Grasping Mail":  # the page also has what the Genesis Tree gives to rings, and no currency brings that
+        j["normal"] = [x for x in j.get("normal") or [] if "ring" in (tags := x.get("spawn_no") or []) or not any(t.startswith("genesis_tree") for t in tags)]
     weights: list[int] = []
     marks: list[list] = []
 
@@ -117,7 +122,8 @@ def read_page(text: str) -> dict:
         return out
 
     d = {"normal": entries("normal"), "essence": entries("essence"), "perfect": entries("perfect_essence"),
-         "desecrated": entries("desecrated"), "corrupted": entries("corrupted"), "upgraded": entries("corruption_upgrade"), "bloodmark": entries("bloodmark")}
+         "desecrated": entries("desecrated"), "corrupted": entries("corrupted"), "upgraded": entries("corruption_upgrade"), "bloodmark": entries("bloodmark"),
+         "otherworldly": entries("breach_otherworldly"), **{k: entries(k) for k in OPENED}}
     d.update(weights=weights, marks=marks)
     d["sockets"] = [[plain(x["Name"]), plain(x["str"])] for k in SOCKETABLE for x in j.get(k) or []]
     if not d["normal"]:
@@ -251,13 +257,15 @@ def data() -> dict:
 
 def page_for(item: dict) -> str | None:
     """Which page applies to this item, None if it is not in the loaded data."""
-    page = page_name(item)
-    return page if page in (data().get("pages") or {}) else None
+    pages = data().get("pages") or {}
+    return next((p for p in (page_name(item), page_name(item, False)) if p in pages), None)
 
 
-def page_name(item: dict) -> str | None:
-    """Name of the page with the modifiers of this item. The mods of armour depend on Str/Dex/Int of the base."""
+def page_name(item: dict, own: bool = True) -> str | None:
+    """Name of the page with the modifiers of this item. The mods of armour depend on Str/Dex/Int of the base. own: a few bases have a page of their own."""
     cl = item.get("class", "")
+    if own and (base := next((b for b, c in OWN_LISTS.items() if c == cl and b in f"{item.get('name', '')} {item.get('base', '')}"), None)):
+        return base.replace(" ", "_")
     if cl == "Jewels":
         header = f"{item.get('name', '')} {item.get('base', '')}"
         j = next((x for x in ("Ruby", "Emerald", "Sapphire", "Diamond") if x in header), None)
@@ -302,22 +310,28 @@ def _index(page: str) -> dict:
     ix = _CACHE["index"].get(page)
     if ix is None:
         ix, d = {"name": {}, "order": {}, "marks": {}}, _CACHE["data"]["pages"][page]
-        for e, marks in itertools.zip_longest(d["normal"], d.get("marks") or []):
-            key = (e[1], tuple(e[3]), _template(e[4]))
-            ix["name"].setdefault((e[1], e[0]), []).append(e)
-            ix["order"].setdefault(key, []).append(e)
-            if marks:
-                ix["marks"][key] = marks
+        for part in ("normal", *OPENED):  # what a rune opens has tiers of its own, even if a normal modifier says the same
+            for e, marks in itertools.zip_longest(d.get(part) or [], part == "normal" and d.get("marks") or []):
+                key = (e[1], tuple(e[3]), _template(e[4]), part)
+                ix["name"].setdefault((e[1], e[0]), []).append((e, part))
+                ix["order"].setdefault(key, []).append(e)
+                if marks:
+                    ix["marks"][key] = marks
         for r in ix["order"].values():
             r.sort(key=lambda e: -e[2])
         _CACHE["index"][page] = ix
     return ix
 
 
-def _by_text(ix: dict, g: int, mod: dict) -> list:
-    """Entries with the same text and the same range of values, whatever the modifier is called."""
+def opened(item: dict) -> tuple[str, ...]:
+    """Which lists the runes of an item open: “Can roll Marksman modifiers” → ("marksman",)"""
+    return tuple(dict.fromkeys(m[1].lower() for z in item.get("runes") or [] if (m := _OPENS.match(poeitem.clean(z)))))
+
+
+def _by_text(ix: dict, g: int, mod: dict) -> list[tuple[list, str]]:
+    """(entry, its list) with the same text and the same range of values, whatever the modifier is called."""
     text = _mod_text(mod)
-    return [e for (g2, _, t), entries in ix["order"].items() if g2 == g and t == _template(text) for e in entries if _numbers(e[4]) == _numbers(text)]
+    return [(e, part) for (g2, _, t, part), entries in ix["order"].items() if g2 == g and t == _template(text) for e in entries if _numbers(e[4]) == _numbers(text)]
 
 
 def affix_names() -> tuple[set[str], set[str]]:
@@ -330,7 +344,7 @@ def affix_names() -> tuple[set[str], set[str]]:
 
 def affix_name(item: dict, mod: dict, page: str) -> str | None:
     """English name of a modifier from a game in another language. None if the text does not settle it."""
-    found = {e[0] for e in _by_text(_index(page), 1 if mod["kind"] == "prefix" else 2, mod)}
+    found = {e[0] for e, _ in _by_text(_index(page), 1 if mod["kind"] == "prefix" else 2, mod)}
     return found.pop() if len(found) == 1 else None
 
 
@@ -343,12 +357,13 @@ def mod_info(item: dict, mod: dict, page: str) -> dict | None:
     if not candidates:
         return None
     text = _mod_text(mod)
-    hit = [e for e in candidates if _numbers(e[4]) == _numbers(text)]
-    e = (hit or candidates)[0]
-    order = ix["order"][(g, tuple(e[3]), _template(e[4]))]
+    candidates = [x for x in candidates if _template(x[0][4]) == _template(text)] or candidates  # all that Thrud's Might opens has the same two names
+    hit = [x for x in candidates if _numbers(x[0][4]) == _numbers(text)]
+    e, part = (hit or candidates)[0]
+    order = ix["order"][(g, tuple(e[3]), _template(e[4]), part)]
     tiers = sorted({x[2] for x in order}, reverse=True)  # the same tier can appear several times
     tier = tiers.index(e[2]) + 1
-    info = {"tier": tier, "of": len(tiers), "groups": e[3], "fits": bool(hit) and mod.get("tier") in (None, tier)}
+    info = {"tier": tier, "of": len(tiers), "groups": e[3], "fits": bool(hit) and mod.get("tier") in (None, tier), **({"opened": part} if part in OPENED else {})}
     if not info["fits"]:
         info["data"], info["game"] = e[4], text
     il = item.get("ilvl")
@@ -368,7 +383,7 @@ def groups_of(mod: dict, page: str) -> list[str] | None:
     if mod["kind"] not in ("prefix", "suffix") or mod.get("info"):
         return (mod.get("info") or {}).get("groups")
     kind, text, d = 1 if mod["kind"] == "prefix" else 2, _template(_mod_text(mod)), data()["pages"][page]
-    return next((e[3] for part in ("desecrated", "essence", "perfect", "bloodmark") for e in d.get(part) or [] if e[1] == kind and _template(e[4]) == text), None)
+    return next((e[3] for part in ("desecrated", "otherworldly", "essence", "perfect", "bloodmark") for e in d.get(part) or [] if e[1] == kind and _template(e[4]) == text), None)
 
 
 # --- Tiers of an item that only has values -----------------------------------------------------------
@@ -388,7 +403,7 @@ def _in_range(part: str, line: str) -> bool:
 
 
 def recognise(page: str, lines: list[tuple[str, str]], ilvl: int | None, limit: dict[str, int], fractured: set[int] = frozenset(),
-              names: dict[int, str] | None = None, special: set[int] = frozenset()) -> dict[int, tuple]:
+              names: dict[int, str] | None = None, special: set[int] = frozenset(), opened: tuple[str, ...] = ()) -> dict[int, tuple]:
     """Which modifiers the lines of an item come from: {number of the line: (numbers of all lines of this modifier in its order, entry)}.
 
     lines: [("prefix" or "suffix", text without ranges)]. A modifier can have two lines, and two modifiers can have the same line. So all ways to explain
@@ -398,12 +413,13 @@ def recognise(page: str, lines: list[tuple[str, str]], ilvl: int | None, limit: 
     Modifiers that only come from essences, alloys, desecration and Bloodvials are possible explanations as well, but they have no tier.
 
     limit: how many prefixes and suffixes the item can have. fractured: lines that can be better than the item level allows, as the special ones. names: what the modifier of a line is called, where it is known (magic items).
-    special: lines that are marked as crafted or desecrated."""
+    special: lines that are marked as crafted or desecrated. opened: lists that a rune of the item opens, see opened(). Without the rune they are still possible, it can have been replaced since."""
     ways: list[list] = [[] for _ in lines]
     d = data()["pages"][page]
-    normal, free = {(e[1], e[4]) for e in d["normal"]}, {*fractured, *special}
-    others = [e for part in ("essence", "perfect", "desecrated", "bloodmark") for e in d.get(part) or [] if part != "essence" or (e[1], e[4]) not in normal]  # most essences give a normal modifier
-    for e, is_normal in itertools.chain(((e, True) for e in d["normal"]), ((e, False) for e in others)):
+    usual = [e for part in ("normal", *opened) for e in d.get(part) or []]
+    normal, free = {(e[1], e[4]) for e in usual}, {*fractured, *special}
+    others = [e for part in ("essence", "perfect", "desecrated", "otherworldly", "bloodmark", *(x for x in OPENED if x not in opened)) for e in d.get(part) or [] if part != "essence" or (e[1], e[4]) not in normal]  # most essences give a normal modifier
+    for e, is_normal in itertools.chain(((e, True) for e in usual), ((e, False) for e in others)):
         same_text = not is_normal and (e[1], e[4]) in normal
         if same_text and not special:
             continue
@@ -462,15 +478,16 @@ def with_tiers(text: str) -> str:
             at.append((n, head[1]))
             if head[2]:
                 names[len(lines) - 1] = head[2]
-    usual = 1 if item["rarity"] == "Magic" else 3
+    usual, d, parts = 1 if item["rarity"] == "Magic" else 3, data()["pages"][page], ("normal", *opened(item))
     limit = {k: max(usual, n) for k, n in most_affixes(item, item["rarity"]).items()}  # “-1 Suffix Modifier allowed” rules nothing out: what is there is there
     known = recognise(page, lines, item.get("ilvl"), limit, {i for i, (_, flags) in enumerate(at) if "Fractured" in flags}, names,
-                      {i for i, (_, flags) in enumerate(at) if "Crafted" in flags or "Desecrated" in flags})
+                      {i for i, (_, flags) in enumerate(at) if "Crafted" in flags or "Desecrated" in flags}, parts[1:])
     out, gone = {}, set()
     for i, (chosen, e) in known.items():
         if i != min(chosen) or len({at[c][1] for c in chosen}) > 1:  # “Fractured” belongs to the whole modifier
             continue
-        tiers = sorted({x[2] for x in _index(page)["order"][(e[1], tuple(e[3]), _template(e[4]))]}, reverse=True)
+        its = next(p for p in parts if e in (d.get(p) or []))
+        tiers = sorted({x[2] for x in _index(page)["order"][(e[1], tuple(e[3]), _template(e[4]), its)]}, reverse=True)
         block = [f'{{ {at[i][1]}{lines[i][0].title()} Modifier "{e[0]}" (Tier: {tiers.index(e[2]) + 1}) }}']
         for part, c in zip(e[4].split(" / "), chosen):
             spans = iter(_SPAN.findall(part))
@@ -537,7 +554,7 @@ def enrich(item: dict | None) -> dict | None:
         for m in item["mods"]:
             m["info"] = mod_info(item, m, page)
             m["groups"] = groups_of(m, page)
-            if m["info"] and (marks := _index(page)["marks"].get((1 if m["kind"] == "prefix" else 2, tuple(m["groups"]), _template(_mod_text(m))))):
+            if m["info"] and (marks := _index(page)["marks"].get((1 if m["kind"] == "prefix" else 2, tuple(m["groups"]), _template(_mod_text(m)), m["info"].get("opened", "normal")))):
                 m["marks"] = marks
     return item
 
@@ -1006,6 +1023,7 @@ def update(patch: str, items: list[dict], progress=lambda i, n: None, source=fet
         pages = page_list(source(INDEX_PAGE))
         if len(pages) < max(40, len(old) * 0.8):
             raise RuntimeError(f"Index incomplete ({len(pages)} pages), old data stays.")
+        pages += [p for b in OWN_LISTS if (p := b.replace(" ", "_")) not in pages]  # the index only has the types
         new, errors, bases = {}, {}, dict(data().get("bases") or {})
         same_reader, before_that, shorter = status().get("reader", 1) == READER, status().get("shorter") or {}, {}
         for i, s in enumerate(pages + list(BASE_PAGES), 1):
