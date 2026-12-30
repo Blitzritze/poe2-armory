@@ -96,6 +96,15 @@ class Guide(Page):
             return loadSkills().then(() => $('#skills-list').innerHTML ?? null);""", None, {"calculated": {"act": 3}})
         self.assertEqual(shown, [None, "Spark"])
 
+    def test_the_hint_for_a_new_player(self):
+        """The skill of the weapon is always in the list. So the hint how to record gems never came."""
+        shown = self.run_page("skills.js", ["renderSkills"], """
+            const boxes = {}, $ = n => boxes[n] ??= {}, L = String, window = {}, renderGuide = () => {}, skillRow = x => x.name, S = {}, SKILLS = { groups: given };
+            renderSkills();
+            return [boxes['#skills-list'].innerHTML.startsWith('Mace Strike'), boxes['#skills-list'].innerHTML.includes('No skill gems yet')];""",
+                              [], [{"name": "Mace Strike", "weapon": True}], [{"name": "Mace Strike", "weapon": True}, {"name": "Spark"}])
+        self.assertEqual(shown, [[False, True], [True, True], [True, False]])
+
 
 class Patches(Page):
     def test_a_patch_that_is_not_there_yet(self):

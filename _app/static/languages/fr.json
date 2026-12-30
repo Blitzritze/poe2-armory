@@ -912,7 +912,6 @@
     "{0} free sockets": "{0} châsses libres",
     "Remove a support:": "Retirer un support :",
     "Remove skill": "Retirer le skill",
-    "No skills yet. Turn on Gem mode and copy your first skill gem in the game.": "Pas encore de skills. Active le mode Gemmes et copie ta première Skill Gem dans le jeu.",
     "1 difference from the guide": "1 différence avec le guide",
     "{0} differences from the guide": "{0} différences avec le guide",
     "Support Gem Capacity: {0}": "Support Gem Capacity : {0}",
@@ -1610,7 +1609,8 @@
     "In line: {0}": "En attente : {0}",
     "Three questions are being answered already, this one is number {0} in line": "Trois questions sont déjà en cours, celle-ci est numéro {0} dans la file",
     "<b>The comparison of items still needs this:</b> {0}. Everything else works without it. You can add it at any time: the Settings tab opens the setup again.": "<b>Pour comparer les objets, il manque encore :</b> {0}. Tout le reste fonctionne sans. Tu peux l’ajouter à tout moment : l’onglet Réglages rouvre la configuration.",
-    "Setup of this character": "Configuration de ce personnage"
+    "Setup of this character": "Configuration de ce personnage",
+    "No skill gems yet. Turn on Gem mode and copy your first one in the game.": "Pas encore de Skill Gems. Active le mode Gemmes et copie la première dans le jeu."
   },
   "server": {
     "Texts of your game": "Textes de ton jeu",
@@ -2569,7 +2569,6 @@
       "Calculated by Path of Building 2 {0}: damage as in the skill window of the game, largest hits against {1}. A good estimate, not a fact.": "Calculé par Path of Building 2 {0} : dégâts comme dans la fenêtre des aptitudes du jeu, plus gros coups pour l’ennemi « {1} ». Une bonne estimation, pas un fait.",
       "Which item makes you stronger? If you have <a>Path of Building 2</a> on this PC, the app lets it calculate how every item you copy changes the damage of your skills and the largest hits you survive. It only reads the program files. Your builds in it are not touched.": "Quel objet te rend plus fort ? Si tu as <a>Path of Building 2</a> sur ce PC, l’app lui fait calculer comment chaque objet copié change les dégâts de tes aptitudes et les plus gros coups auxquels tu survis. Elle ne lit que les fichiers du programme. Tes builds restent intacts.",
       "As in the skill window of the game, with full Life and Mana. In brackets it is what is left after armour and resistances. Do not compare skills with each other: some hit several times per use.": "Comme dans la fenêtre des aptitudes du jeu, avec Vie et Mana au maximum. Entre parenthèses, ce qui reste après l’armure et les résistances. Ne compare pas les aptitudes entre elles : certaines touchent plusieurs fois par utilisation.",
-      "No skills yet. Turn on Gem mode and copy your first skill gem in the game.": "Pas encore d’aptitudes. Active le mode Gemmes et copie ta première gemme d’aptitude dans le jeu.",
       "You can skip this step: without a build the AI goes by your skills, your weapon and your passive tree. With one it knows exactly what matters to you. Paste the text of your guide, for example from mobalytics or maxroll: on the page press <kbd>Ctrl</kbd>+<kbd>A</kbd>, then <kbd>Ctrl</kbd>+<kbd>C</kbd>. Without a guide, the build file or a few sentences about what you play are enough. The AI summarises which mods matter, which weapons fit and what is useless.": "Tu peux passer cette étape : sans build, l’IA se base sur tes aptitudes, ton arme et ton arbre des talents. Avec un build, elle sait exactement ce qui compte pour toi. Colle le texte de ton guide, par exemple depuis mobalytics ou maxroll : sur la page, appuie sur <kbd>Ctrl</kbd>+<kbd>A</kbd>, puis <kbd>Ctrl</kbd>+<kbd>C</kbd>. Sans guide, le fichier de build ou quelques phrases sur ce que tu joues suffisent. L’IA résume quels mods comptent, quelles armes conviennent et ce qui ne sert à rien.",
       "This charm slot is not unlocked yet.": "Cet emplacement de Charme n’est pas encore débloqué.",
       "A new charm is only compared with this many. The app counts belt, quest, passive tree, runes and idols by itself.": "Un nouveau Charme n’est comparé qu’à ce nombre. L’app compte elle-même la ceinture, la quête, l’arbre des talents, les runes et les idoles.",
@@ -2579,7 +2578,8 @@
       "Nothing that makes the skill cost more": "Rien qui rende l’aptitude plus chère",
       "Remove skill": "Retirer l’aptitude",
       "You are wearing {0} charms. Please choose the right number.": "Tu portes {0} Charmes. Choisis le bon nombre.",
-      "Skill gems": "Gemmes d’aptitude"
+      "Skill gems": "Gemmes d’aptitude",
+      "No skill gems yet. Turn on Gem mode and copy your first one in the game.": "Pas encore de gemmes d’aptitude. Active le mode Gemmes et copie la première dans le jeu."
     },
     "server": {
       "Body Armour": "Armure de torse",

@@ -442,7 +442,7 @@ input[type=checkbox] { accent-color: #b8914e; }
 .skills-stage { display: grid; gap: 16px; max-width: 1400px; margin: 0 auto; }
 .skills-top { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; justify-content: space-between; } .skills-top > #skills-guide { flex: 1 1 380px; display: grid; gap: 2px; } .skills-top > .button-group { align-items: center; justify-content: flex-end; }
 .skills-top > #skills-help:not([hidden]), .skills-top > #guide-message { flex: 1 1 100%; } #guide-message:empty { display: none; } .skills-answer { font-size: 17px; font-weight: 650; } .skills-now { margin-bottom: 6px; }
-#tab-skills .skills-list { padding: 0; } #ai-skills:empty { display: none; }
+#tab-skills .skills-list { padding: 0; } .skills-list > .quiet { padding: 14px 20px; } #ai-skills:empty { display: none; }
 .sk-row + .sk-row { border-top: 1px solid var(--line); } .sk-row.recording { box-shadow: inset 3px 0 0 var(--gold); background: #d9b36a14; }
 .sk-row > summary { display: grid; grid-template-columns: 56px minmax(130px, 180px) minmax(0, 1fr) minmax(190px, 260px) 16px; gap: 16px; align-items: center; padding: 10px 18px; list-style: none; cursor: pointer; }
 .sk-row > summary::-webkit-details-marker { display: none; } .sk-row > summary:hover { background: #ffffff08; } .sk-row[open] .fold-arrow { transform: rotate(90deg); }

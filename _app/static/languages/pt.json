@@ -912,7 +912,6 @@
     "{0} free sockets": "{0} encaixes livres",
     "Remove a support:": "Remover um support:",
     "Remove skill": "Remover skill",
-    "No skills yet. Turn on Gem mode and copy your first skill gem in the game.": "Ainda não há skills. Ligue o modo Gemas e copie sua primeira Skill Gem no jogo.",
     "1 difference from the guide": "1 diferença em relação ao guia",
     "{0} differences from the guide": "{0} diferenças em relação ao guia",
     "Support Gem Capacity: {0}": "Support Gem Capacity: {0}",
@@ -1610,7 +1609,8 @@
     "In line: {0}": "Na fila: {0}",
     "Three questions are being answered already, this one is number {0} in line": "Três perguntas já estão sendo respondidas, esta é a número {0} da fila",
     "<b>The comparison of items still needs this:</b> {0}. Everything else works without it. You can add it at any time: the Settings tab opens the setup again.": "<b>Para comparar itens ainda falta:</b> {0}. Todo o resto funciona sem isso. Você pode adicionar a qualquer momento: a aba Configurações abre a configuração inicial de novo.",
-    "Setup of this character": "Configuração inicial deste personagem"
+    "Setup of this character": "Configuração inicial deste personagem",
+    "No skill gems yet. Turn on Gem mode and copy your first one in the game.": "Ainda não há Skill Gems. Ligue o modo Gemas e copie a primeira no jogo."
   },
   "server": {
     "Texts of your game": "Textos do seu jogo",
@@ -2571,7 +2571,6 @@
       "The damage of your skills stays the same.": "O dano das suas habilidades continua igual.",
       "Calculated by Path of Building 2 {0}: damage as in the skill window of the game, largest hits against {1}. A good estimate, not a fact.": "Calculado pelo Path of Building 2 {0}: dano como na janela de habilidades do jogo, maiores golpes para o inimigo “{1}”. Uma boa estimativa, não um fato.",
       "Which item makes you stronger? If you have <a>Path of Building 2</a> on this PC, the app lets it calculate how every item you copy changes the damage of your skills and the largest hits you survive. It only reads the program files. Your builds in it are not touched.": "Qual item deixa você mais forte? Se você tem o <a>Path of Building 2</a> neste PC, o app faz ele calcular como cada item copiado muda o dano das suas habilidades e os maiores golpes a que você sobrevive. Ele só lê os arquivos do programa. Suas builds não são tocadas.",
-      "No skills yet. Turn on Gem mode and copy your first skill gem in the game.": "Ainda não há habilidades. Ligue o modo Gemas e copie sua primeira gema de habilidade no jogo.",
       "You can skip this step: without a build the AI goes by your skills, your weapon and your passive tree. With one it knows exactly what matters to you. Paste the text of your guide, for example from mobalytics or maxroll: on the page press <kbd>Ctrl</kbd>+<kbd>A</kbd>, then <kbd>Ctrl</kbd>+<kbd>C</kbd>. Without a guide, the build file or a few sentences about what you play are enough. The AI summarises which mods matter, which weapons fit and what is useless.": "Você pode pular esta etapa: sem build, a IA se guia pelas suas habilidades, sua arma e sua árvore de passivas. Com uma, ela sabe exatamente o que importa para você. Cole o texto do seu guia, por exemplo do mobalytics ou do maxroll: na página, aperte <kbd>Ctrl</kbd>+<kbd>A</kbd> e depois <kbd>Ctrl</kbd>+<kbd>C</kbd>. Sem guia, bastam o arquivo de build ou algumas frases sobre o que você joga. A IA resume quais mods importam, quais armas servem e o que é inútil.",
       "This charm slot is not unlocked yet.": "Este espaço de patuá ainda não foi liberado.",
       "A new charm is only compared with this many. The app counts belt, quest, passive tree, runes and idols by itself.": "Um patuá novo só é comparado com essa quantidade. O app conta sozinho o cinto, a missão, a árvore de passivas, as runas e os ídolos.",
@@ -2582,7 +2581,8 @@
       "Nothing that makes the skill cost more": "Nada que deixe a habilidade mais cara",
       "Remove skill": "Remover habilidade",
       "You are wearing {0} charms. Please choose the right number.": "Você está usando {0} patuás. Escolha o número certo.",
-      "Skill gems": "Gemas de habilidade"
+      "Skill gems": "Gemas de habilidade",
+      "No skill gems yet. Turn on Gem mode and copy your first one in the game.": "Ainda não há gemas de habilidade. Ligue o modo Gemas e copie a primeira no jogo."
     },
     "server": {
       "Life Flask": "Frasco de Vida",

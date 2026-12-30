@@ -912,7 +912,6 @@
     "{0} free sockets": "Свободных гнёзд: {0}",
     "Remove a support:": "Убрать саппорт:",
     "Remove skill": "Убрать скилл",
-    "No skills yet. Turn on Gem mode and copy your first skill gem in the game.": "Скиллов пока нет. Включи режим «Камни» и скопируй в игре первый Skill Gem.",
     "1 difference from the guide": "1 отличие от гайда",
     "{0} differences from the guide": "Отличий от гайда: {0}",
     "Support Gem Capacity: {0}": "Support Gem Capacity: {0}",
@@ -1610,7 +1609,8 @@
     "In line: {0}": "В очереди: {0}",
     "Three questions are being answered already, this one is number {0} in line": "Уже обрабатываются три вопроса, этот — номер {0} в очереди",
     "<b>The comparison of items still needs this:</b> {0}. Everything else works without it. You can add it at any time: the Settings tab opens the setup again.": "<b>Для сравнения предметов ещё не хватает:</b> {0}. Всё остальное работает и без этого. Добавить можно в любой момент: настройка снова открывается на вкладке «Настройки».",
-    "Setup of this character": "Настройка этого персонажа"
+    "Setup of this character": "Настройка этого персонажа",
+    "No skill gems yet. Turn on Gem mode and copy your first one in the game.": "Skill Gems пока нет. Включи режим «Камни» и скопируй в игре первый."
   },
   "server": {
     "Texts of your game": "Тексты твоей игры",
@@ -2570,14 +2570,14 @@
       "Nothing that makes the skill cost more": "Ничего, что делает умение дороже",
       "Remove a support:": "Убрать камень поддержки:",
       "Remove skill": "Убрать умение",
-      "No skills yet. Turn on Gem mode and copy your first skill gem in the game.": "Умений пока нет. Включи режим «Камни» и скопируй в игре первый камень умения.",
       "You can skip this step: without a build the AI goes by your skills, your weapon and your passive tree. With one it knows exactly what matters to you. Paste the text of your guide, for example from mobalytics or maxroll: on the page press <kbd>Ctrl</kbd>+<kbd>A</kbd>, then <kbd>Ctrl</kbd>+<kbd>C</kbd>. Without a guide, the build file or a few sentences about what you play are enough. The AI summarises which mods matter, which weapons fit and what is useless.": "Этот шаг можно пропустить: без билда ИИ ориентируется на твои умения, оружие и дерево пассивок. С билдом он точно знает, что для тебя важно. Вставь текст гайда, например с mobalytics или maxroll: на странице нажми <kbd>Ctrl</kbd>+<kbd>A</kbd>, затем <kbd>Ctrl</kbd>+<kbd>C</kbd>. Если гайда нет, хватит файла билда или пары фраз о том, на чём ты играешь. ИИ подытожит, какие моды важны, какое оружие подходит и что бесполезно.",
       "You are wearing {0} charms. Please choose the right number.": "На тебе оберегов: {0}. Выбери верное число.",
       "This charm slot is not unlocked yet.": "Эта ячейка для оберега ещё не открыта.",
       "A new charm is only compared with this many. The app counts belt, quest, passive tree, runes and idols by itself.": "Новый оберег сравнивается только с таким числом. Пояс, задание, дерево пассивок, руны и идолов приложение считает само.",
       "Reads your values, your gear, the skills and the passive tree from an export code of Path of Building 2, without an AI": "Считывает твои показатели, экипировку, умения и дерево пассивок из кода экспорта Path of Building 2, без ИИ",
       "The quickest way and the one with the fewest mistakes: one export code fills in your class and level, the gear with all weapon sets, the character panel, the quest rewards, the skills and the passive tree. No AI is needed, and you see everything before it is taken over.": "Самый быстрый путь с наименьшим числом ошибок: один код экспорта заполняет класс и уровень, экипировку со всеми наборами оружия, окно персонажа, награды за задания, умения и дерево пассивок. ИИ не нужен, и ты видишь всё до того, как оно будет перенесено.",
-      "Skill gems": "Камни умений"
+      "Skill gems": "Камни умений",
+      "No skill gems yet. Turn on Gem mode and copy your first one in the game.": "Камней умений пока нет. Включи режим «Камни» и скопируй в игре первый."
     },
     "server": {
       "Life Flask": "Флакон жизни",

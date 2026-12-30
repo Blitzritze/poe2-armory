@@ -911,7 +911,6 @@
     "{0} free sockets": "空きソケット{0}個",
     "Remove a support:": "サポートを外す：",
     "Remove skill": "スキルを削除",
-    "No skills yet. Turn on Gem mode and copy your first skill gem in the game.": "スキルはまだありません。ジェムモードをオンにして、ゲームで最初のSkill Gemをコピーしてください。",
     "1 difference from the guide": "ガイドとの違い1件",
     "{0} differences from the guide": "ガイドとの違い{0}件",
     "Support Gem Capacity: {0}": "Support Gem Capacity：{0}",
@@ -1609,7 +1608,8 @@
     "In line: {0}": "順番待ち：{0}",
     "Three questions are being answered already, this one is number {0} in line": "すでに3つの質問に回答中です。この質問は{0}番目に待っています",
     "<b>The comparison of items still needs this:</b> {0}. Everything else works without it. You can add it at any time: the Settings tab opens the setup again.": "<b>アイテムの比較にはまだ次が必要です：</b>{0}。それ以外はなくても使えます。いつでも追加できます。「設定」タブからセットアップをもう一度開けます。",
-    "Setup of this character": "このキャラクターのセットアップ"
+    "Setup of this character": "このキャラクターのセットアップ",
+    "No skill gems yet. Turn on Gem mode and copy your first one in the game.": "Skill Gemはまだありません。ジェムモードをオンにして、ゲームで最初の1つをコピーしてください。"
   },
   "server": {
     "Texts of your game": "ゲームのテキスト",
@@ -2539,7 +2539,6 @@
       "You also see what every point brings, and strong notables nearby.": "各ポイントの効果と、近くにある強いノータブルもわかります。",
       "removes only the desecrated modifier": "冒涜モッドだけを消す",
       "Strong notables nearby": "近くの強力なノータブル",
-      "No skills yet. Turn on Gem mode and copy your first skill gem in the game.": "スキルはまだありません。ジェムモードをオンにして、ゲームで最初のスキルジェムをコピーしてください。",
       "You are wearing {0} charms. Please choose the right number.": "チャームを{0}個装備しています。正しい数を選んでください。",
       "This charm slot is not unlocked yet.": "このチャームスロットはまだ解放されていません。",
       "A new charm is only compared with this many. The app counts belt, quest, passive tree, runes and idols by itself.": "新しいチャームはこの数だけと比較します。ベルト、クエスト、パッシブツリー、ルーン、偶像はアプリが自動で数えます。",
@@ -2548,7 +2547,8 @@
       "Record supports": "サポートジェムを記録",
       "Remove a support:": "サポートジェムを外す：",
       "your skills and their supports": "スキルとそのサポートジェム",
-      "Skill gems": "スキルジェム"
+      "Skill gems": "スキルジェム",
+      "No skill gems yet. Turn on Gem mode and copy your first one in the game.": "スキルジェムはまだありません。ジェムモードをオンにして、ゲームで最初の1つをコピーしてください。"
     },
     "server": {
       "Life Flask": "ライフフラスコ",

@@ -911,7 +911,6 @@
     "{0} free sockets": "{0} 個空插槽",
     "Remove a support:": "移除輔助寶石：",
     "Remove skill": "移除技能",
-    "No skills yet. Turn on Gem mode and copy your first skill gem in the game.": "還沒有技能。請開啟寶石模式，並在遊戲中複製第一顆 Skill Gem。",
     "1 difference from the guide": "與攻略有 1 處不同",
     "{0} differences from the guide": "與攻略有 {0} 處不同",
     "Support Gem Capacity: {0}": "Support Gem Capacity：{0}",
@@ -1609,7 +1608,8 @@
     "In line: {0}": "排隊中：{0}",
     "Three questions are being answered already, this one is number {0} in line": "已有三個問題正在回答，這個問題排在第 {0} 位",
     "<b>The comparison of items still needs this:</b> {0}. Everything else works without it. You can add it at any time: the Settings tab opens the setup again.": "<b>比較物品還需要：</b>{0}。其他功能沒有它也能使用。你隨時可以補上：從「設定」分頁可以再次開啟初始設定。",
-    "Setup of this character": "這個角色的初始設定"
+    "Setup of this character": "這個角色的初始設定",
+    "No skill gems yet. Turn on Gem mode and copy your first one in the game.": "還沒有 Skill Gem。請開啟寶石模式，並在遊戲中複製第一顆。"
   },
   "server": {
     "Texts of your game": "遊戲文字",
@@ -2532,11 +2532,11 @@
       "You also see what every point brings, and strong notables nearby.": "你還會看到每一點帶來什麼，以及附近強力的核心天賦。",
       "removes only the desecrated modifier": "只移除褻瀆詞綴",
       "Strong notables nearby": "附近的強力核心天賦",
-      "No skills yet. Turn on Gem mode and copy your first skill gem in the game.": "還沒有技能。請開啟寶石模式，並在遊戲中複製第一顆技能寶石。",
       "You are wearing {0} charms. Please choose the right number.": "你配戴了 {0} 個護符。請選擇正確的數量。",
       "This charm slot is not unlocked yet.": "這個護符欄位還沒有解鎖。",
       "A new charm is only compared with this many. The app counts belt, quest, passive tree, runes and idols by itself.": "新的護符只會和這個數量比較。腰帶、任務、天賦樹、符文和神像由程式自動計算。",
-      "Skill gems": "技能寶石"
+      "Skill gems": "技能寶石",
+      "No skill gems yet. Turn on Gem mode and copy your first one in the game.": "還沒有技能寶石。請開啟寶石模式，並在遊戲中複製第一顆。"
     },
     "server": {
       "Life Flask": "生命藥劑",

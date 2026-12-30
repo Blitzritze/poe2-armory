@@ -911,7 +911,6 @@
     "{0} free sockets": "빈 홈 {0}개",
     "Remove a support:": "서포트 젬 빼기:",
     "Remove skill": "스킬 제거",
-    "No skills yet. Turn on Gem mode and copy your first skill gem in the game.": "아직 스킬이 없습니다. 젬 모드를 켜고 게임에서 첫 Skill Gem을 복사하세요.",
     "1 difference from the guide": "가이드와 다른 점 1개",
     "{0} differences from the guide": "가이드와 다른 점 {0}개",
     "Support Gem Capacity: {0}": "Support Gem Capacity: {0}",
@@ -1609,7 +1608,8 @@
     "In line: {0}": "대기 순서: {0}",
     "Three questions are being answered already, this one is number {0} in line": "이미 질문 세 개에 답하는 중이에요. 이 질문은 대기 {0}번째예요",
     "<b>The comparison of items still needs this:</b> {0}. Everything else works without it. You can add it at any time: the Settings tab opens the setup again.": "<b>아이템 비교에 아직 필요한 것:</b> {0}. 나머지는 없어도 모두 작동합니다. 언제든지 추가할 수 있습니다. 설정 탭에서 초기 설정을 다시 열 수 있습니다.",
-    "Setup of this character": "이 캐릭터의 초기 설정"
+    "Setup of this character": "이 캐릭터의 초기 설정",
+    "No skill gems yet. Turn on Gem mode and copy your first one in the game.": "아직 Skill Gem이 없습니다. 젬 모드를 켜고 게임에서 첫 번째 Skill Gem을 복사하세요."
   },
   "server": {
     "Texts of your game": "게임 텍스트",
@@ -2546,11 +2546,11 @@
       "Strong notables nearby": "가까운 강력한 주요 패시브",
       "You also see what every point brings, and strong notables nearby.": "포인트마다 무엇을 주는지, 가까이에 있는 강한 주요 패시브도 볼 수 있습니다.",
       "removes only the desecrated modifier": "훼손된 속성만 제거",
-      "No skills yet. Turn on Gem mode and copy your first skill gem in the game.": "아직 스킬이 없습니다. 젬 모드를 켜고 게임에서 첫 스킬 젬을 복사하세요.",
       "You are wearing {0} charms. Please choose the right number.": "호신부를 {0}개 착용 중입니다. 올바른 개수를 고르세요.",
       "This charm slot is not unlocked yet.": "아직 열리지 않은 호신부 슬롯입니다.",
       "A new charm is only compared with this many. The app counts belt, quest, passive tree, runes and idols by itself.": "새 호신부는 이 개수만큼만 비교합니다. 허리띠, 퀘스트, 패시브 트리, 룬, 우상은 앱이 직접 셉니다.",
-      "Skill gems": "스킬 젬"
+      "Skill gems": "스킬 젬",
+      "No skill gems yet. Turn on Gem mode and copy your first one in the game.": "아직 스킬 젬이 없습니다. 젬 모드를 켜고 게임에서 첫 번째 스킬 젬을 복사하세요."
     },
     "server": {
       "Life Flask": "생명력 플라스크",

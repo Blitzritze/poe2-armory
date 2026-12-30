@@ -66,7 +66,7 @@ function renderSkills() {
   if (!SKILLS || !S) return;  // at the start the state of the app can come later: then poll() loads the skills once more
   $('#skills-mode').innerHTML = SKILLS.gem_mode ? L('<button class="button" data-sk="mode-off">Turn off Gem mode</button>') : L('<button class="button" data-sk="mode-on">Turn on Gem mode</button>');
   renderGuide();
-  $('#skills-list').innerHTML = SKILLS.groups.map(skillRow).join('') || L('<div class="quiet">No skills yet. Turn on Gem mode and copy your first skill gem in the game.</div>');
+  $('#skills-list').innerHTML = SKILLS.groups.map(skillRow).join('') + (SKILLS.groups.some(x => !x.weapon) ? '' : L('<div class="quiet">No skill gems yet. Turn on Gem mode and copy your first one in the game.</div>'));  // the skill of the weapon is always there
   if (window.pobSkills) window.pobSkills();
 }
 

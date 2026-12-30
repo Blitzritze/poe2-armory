@@ -912,7 +912,6 @@
     "{0} free sockets": "{0} boş soket",
     "Remove a support:": "Bir support kaldır:",
     "Remove skill": "Yeteneği kaldır",
-    "No skills yet. Turn on Gem mode and copy your first skill gem in the game.": "Henüz yetenek yok. Gem modunu aç ve oyunda ilk Skill Gem’ini kopyala.",
     "1 difference from the guide": "Rehberden 1 fark",
     "{0} differences from the guide": "Rehberden {0} fark",
     "Support Gem Capacity: {0}": "Support Gem Capacity: {0}",
@@ -1610,7 +1609,8 @@
     "In line: {0}": "Sırada: {0}",
     "Three questions are being answered already, this one is number {0} in line": "Üç soru zaten yanıtlanıyor, bu soru {0}. sırada bekliyor",
     "<b>The comparison of items still needs this:</b> {0}. Everything else works without it. You can add it at any time: the Settings tab opens the setup again.": "<b>Eşya karşılaştırması için hâlâ gereken:</b> {0}. Geri kalan her şey bunsuz da çalışır. İstediğin zaman ekleyebilirsin: Ayarlar sekmesi kurulumu yeniden açar.",
-    "Setup of this character": "Bu karakterin kurulumu"
+    "Setup of this character": "Bu karakterin kurulumu",
+    "No skill gems yet. Turn on Gem mode and copy your first one in the game.": "Henüz Skill Gem yok. Gem modunu aç ve oyunda ilkini kopyala."
   },
   "server": {
     "Texts of your game": "Oyununun metinleri",

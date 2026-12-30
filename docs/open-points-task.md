@@ -222,7 +222,7 @@ Keep this table up to date and push it with every group. State: open, done, gone
 | **E** | | | Tests, numbers, push: |
 | 12. Setup with the keyboard, narrow windows | done | | Tried with the keyboard at 380, 480, 640, 900 and 1600 px. Below 640 px the steps are symbols in one row above the content, the name is the title below. Esc does not close it, because typed texts would be lost |
 | 18. “Setup 8/9” | done | | Skip leaves out one step, Let’s go at the end leaves out all that are still open, Continue later leaves the button. The required step cannot be left out. In the setup a left-out step is still shown as open |
-| 39. Hint without skills | open | | |
+| 39. Hint without skills | done | | |
 | 44. Tree without a network | open | | |
 | 49. Hint in the search field | open | | |
 | 51. Amounts from 100 on | open | | |
