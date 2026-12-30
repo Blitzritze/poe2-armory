@@ -264,16 +264,16 @@ Keep this table up to date and push it with every group. State: open, done, gone
 | 61. The Advisor and the Archive tab | done | `0fdd1fc` | The button to try again is in Skills, Campaign and Endgame as well. A closed app is named instead of “Failed to fetch”. |
 | 62. Times of another year | done | `3dbe8b9` | Also the date of a picture that was read, from now on. Without any date “30 Nov” stood there, now nothing. |
 | **F** | | | |
-| 63. “More” in the Loot tab | open | | |
-| 64. The focus is lost | open | | |
-| 65. Names for screen readers | open | | |
-| 66. Below 420 pixels | open | | |
-| 67. Names of keys | open | | |
-| 68. Uneven translations | open | | |
-| 69. The palette button of the overlay | open | | |
-| 70. “Check game data” | open | | |
-| 71. The settings file of the game is not found | open | | |
-| 72. The example character | open | | |
+| 63. “More” in the Loot tab | done | `f561941` | The buttons under “More” have a row of their own at every width |
+| 64. The focus is lost | done | `032a642` | 16 of 24 controls lost the focus, now none. Also stash tabs, search strings and every button that waits for an answer |
+| 65. Names for screen readers | done | `af0a319` | Also which tab, view or weapon set is chosen, and what an “×” deletes |
+| 66. Below 420 pixels | done | `846febd` | From 480 pixels down. Tables in answers and the table of the maps still scroll in their own frame. Left: the entry “New character” in German is 6 px wider than the closed list, one AI provider in Japanese 4 px |
+| 67. Names of keys | done | `aa7661e` | Also the menu next to the clock, the tour and the messages. To try on Windows: the menu next to the clock |
+| 68. Uneven translations | done | `b644019` | 26 Japanese texts instead of 14. A test keeps one word for the app |
+| 69. The palette button of the overlay | done | `8c70a88` | The palette button is already hidden in the overlay in 1.19.0. Other ways into the settings had the same gap. To try on Windows: in the real overlay |
+| 70. “Check game data” | done | `4b7071f,`, `e4bb7e7` | Was not gone. The names of the modifiers come from two pages of poe2db.tw per type of item, loaded once. A name that is not known is left out in the list of changes |
+| 71. The settings file of the game is not found | done | `0e11421` | For all words that differ, not only the slots. Whoever has loot already has told the app the language |
+| 72. The example character | done | `e96e4b2` | Item level 24 instead of 20 (poe2db.tw). All 106 modifiers of both examples checked, the numbers stay the same. Found on the way: `e75aa14`, an answer of Path of Building 2 from before it was switched off could be kept |
 | **G** | | | |
 | 73. “Start with Windows” | open | | |
 | 74. A character folder copied into the folder of the app | open | | |
