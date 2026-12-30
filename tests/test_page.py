@@ -106,6 +106,15 @@ class Guide(Page):
         self.assertEqual(shown, [[False, True], [True, True], [True, False]])
 
 
+class Amounts(Page):
+    def test_a_long_amount_has_a_short_form(self):
+        """From 100 on they covered the next slot in narrow windows. The short form never says more than there is."""
+        shown = self.run_page("app.js", ["amountHtml"], """
+            return [...String(amountHtml(given)).matchAll(/<span class="(\\w+)">(\\w+)<\\/span>/g)].map(m => [m[1], m[2]]);""", 7, 999, 1999, 12999, 99999, 999999, 1999999)
+        self.assertEqual(shown, [[], [], [["four", "1999"], ["short", "1k"]], [["five", "12999"], ["short", "12k"]], [["five", "99999"], ["short", "99k"]],
+                                 [["six", "999999"], ["short", "999k"]], [["six", "1999999"], ["short", "1M"]]])
+
+
 class Patches(Page):
     def test_a_patch_that_is_not_there_yet(self):
         """It is no reason for the sign on the tab, and there is nothing to evaluate."""

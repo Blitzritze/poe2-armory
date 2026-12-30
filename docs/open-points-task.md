@@ -225,7 +225,7 @@ Keep this table up to date and push it with every group. State: open, done, gone
 | 39. Hint without skills | done | | |
 | 44. Tree without a network | done | | Tried offline with a Witch whose picture was missing, and without any data of the tree. The class of a finished character is then taken from its own file |
 | 49. Hint in the search field | done | | Measured in all eleven languages and both designs from 380 to 1600 px. In very narrow windows “Undo” is only its symbol |
-| 51. Amounts from 100 on | open | | |
+| 51. Amounts from 100 on | done | | Measured with amounts up to 99,999 in every tab of the stash from 380 to 1600 px. The number gets smaller with the slot, and in small slots 12,345 is “12k” |
 | 68. Only with the mouse | open | | |
 | 69. Keys for the overlay | open | | |
 | 70. Browser that stores nothing | open | | |

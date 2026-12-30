@@ -213,7 +213,7 @@ main { padding: 26px 22px 50px; }
 .stash-area { position: relative; }
 .stash { position: relative; width: 100%; background-size: 100% 100%; border: 1px solid #000; box-shadow: 0 0 0 1px #4a3a25, inset 0 0 30px #000a; }
 /* Slot: dark recess with a metal frame (gradient in the border), corners as small rivets */
-.sslot { --r1: #8b7f6c; --r2: #3a332a; --r3: #6a5f4f; --floor: #0b0a08; position: absolute; cursor: pointer; box-sizing: border-box; border: 2px solid transparent; border-radius: 2px;
+.sslot { container-type: inline-size; --r1: #8b7f6c; --r2: #3a332a; --r3: #6a5f4f; --floor: #0b0a08; position: absolute; cursor: pointer; box-sizing: border-box; border: 2px solid transparent; border-radius: 2px;
   background: radial-gradient(ellipse at 50% 40%, color-mix(in srgb, var(--floor) 82%, #fff 4%), var(--floor) 75%) padding-box, linear-gradient(165deg, var(--r1), var(--r2) 42%, var(--r2) 62%, var(--r3)) border-box;
   box-shadow: 0 0 0 1px #000c, 0 2px 5px #000a, inset 0 2px 7px #000e, inset 0 0 0 1px #0009; }
 .sslot::before { content: ""; position: absolute; inset: -4px; pointer-events: none; --n: radial-gradient(circle, var(--r1) 0 1.5px, var(--r2) 1.6px 2.6px, transparent 2.9px);
@@ -228,16 +228,20 @@ main { padding: 26px 22px 50px; }
 .sslot.recess:hover, .sslot.reserve:not([data-name]):hover, .sslot.cell:not([data-name]):hover { box-shadow: 0 0 0 1px #000c, 0 2px 5px #000a, inset 0 2px 7px #000e; }
 .sslot.reserve::after { content: ""; position: absolute; inset: 24%; opacity: .5; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none' stroke='%23635747' stroke-width='2'%3E%3Ccircle cx='20' cy='11' r='8'/%3E%3Ccircle cx='20' cy='29' r='8'/%3E%3Ccircle cx='11' cy='20' r='8'/%3E%3Ccircle cx='29' cy='20' r='8'/%3E%3C/svg%3E") center / contain no-repeat; }
 .sslot.cell { border-width: 1px; --r1: #4d4a3c; --r2: #26241c; --r3: #3a382d; box-shadow: inset 0 0 8px #000c; } .sslot.cell::before { content: none; }
-.sslot .rank { position: absolute; right: 5%; bottom: 2%; font: 700 clamp(9px, 1.5cqw, 14px)/1 Georgia, serif; letter-spacing: 1px; color: #cfc5b2; text-shadow: 0 1px 2px #000, 0 0 2px #000; opacity: .95; pointer-events: none; }
+.sslot .rank { position: absolute; right: 5%; bottom: 2%; font: 700 clamp(9px, 22cqw, 14px)/1 Georgia, serif; letter-spacing: 1px; color: #cfc5b2; text-shadow: 0 1px 2px #000, 0 0 2px #000; opacity: .95; pointer-events: none; }
 .sslot.empty .rank { color: #8d8576; }
 .omen-mark { position: absolute; width: 3.6%; aspect-ratio: 1; transform: translate(-45%, -55%); pointer-events: none; filter: drop-shadow(0 1px 2px #000); z-index: 2; } .omen-mark img { width: 100%; height: 100%; object-fit: contain; }
 .sslot img { width: 100%; height: 100%; object-fit: contain; padding: 5%; }
-.amount { position: absolute; top: 2px; left: 5px; font: 700 14px/1 "Segoe UI", sans-serif; color: #fff;
+.amount { position: absolute; top: min(2px, 4cqw); left: min(5px, 8cqw); font: 700 min(14px, 50cqw)/1 "Segoe UI", sans-serif; color: #fff;
   text-shadow: 0 0 3px #000, 1px 1px 1px #000, -1px -1px 1px #000; pointer-events: none; }
 /* Wombgifts: buttons for the kinds (the image stays visible) and grid */
 .sslot.choice::after { content: ""; position: absolute; inset: 3px; border-radius: 3px; pointer-events: none; }
 .sslot.choice.active::after { background: linear-gradient(to top, #ff7a1ee0 0%, #ff7a1e55 32%, #ff7a1e00 62%); mix-blend-mode: screen; }
-.sslot.choice .amount { top: -14%; left: -6%; padding: 2px 4px 1px; background: #0c0b0ae6; font-size: 13px; }
+.sslot.choice .amount { top: -14%; left: -6%; padding: 2px min(4px, 6cqw) 1px; background: #0c0b0ae6; font-size: min(13px, 46cqw); }
+.amount .short { display: none; }  /* three digits fit into every slot, a longer number only into a wide one */
+@container (max-width: 37px) { .amount .four { display: none; } .amount .four + .short { display: inline; } }
+@container (max-width: 46px) { .amount .five { display: none; } .amount .five + .short { display: inline; } }
+@container (max-width: 58px) { .amount .six { display: none; } .amount .six + .short { display: inline; } }
 .sslot.cell { padding: 2px; }
 .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 3px 18px; padding: 12px; background: #0e0b08; border: 1px solid #3d3122; }
 .list h4 { grid-column: 1 / -1; margin: 10px 0 2px; color: var(--gold); font-variant: small-caps; border-bottom: 1px solid #3a3020; }

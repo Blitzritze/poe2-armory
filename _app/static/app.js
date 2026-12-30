@@ -629,6 +629,8 @@ $('#all-archive').addEventListener('click', async () => {
 let stashTab = 'currency', stashAsList = false, wombChoice = 'Lavish Wombgift';
 const TAB_COLOUR = { currency: 'green', essence: 'blue', Augments: 'orange', fragments: 'yellow', delirium: 'grey', ritual: 'red', Breach: 'violet', expedition: 'turquoise', abyss: 'olive' };
 const stashAmount = n => S.stash.items?.[n]?.amount || 0;
+// In a small slot a long number would cover the next one: “12345” → “12k”, never more than you have. The tooltip has the exact one
+const amountHtml = n => (n < 1000 ? n : `<span class="${n < 1e4 ? 'four' : n < 1e5 ? 'five' : 'six'}">${n}</span><span class="short">${n < 1e6 ? Math.floor(n / 1000) + 'k' : Math.floor(n / 1e6) + 'M'}</span>`);
 const ICON_ALT = { 'Sanguar Resin': 'Crimson Copper', 'Sanguar Thread': 'Crimson Leather', 'Sanguar Oil': 'Crimson Silver' };
 const stashIcon = n => iconImg([n, ICON_ALT[n]]);
 const GRID_MAX = 96; // one page of wombgifts: 12 × 8
@@ -649,12 +651,12 @@ function stashHtml(t) {
     if (s.kind === 'recess') return `<div class="sslot recess" ${position}></div>`;
     if (s.kind === 'choice') {
       const n = stashAmount(s.item);
-      return `<div class="sslot choice bronze ${n ? 'full' : 'empty'} ${s.item === wombChoice ? 'active' : ''}" ${position} data-name="${esc(s.item)}" data-choice="1">${stashIcon(s.item)}${n ? `<span class="amount">${n}</span>` : ''}</div>`;
+      return `<div class="sslot choice bronze ${n ? 'full' : 'empty'} ${s.item === wombChoice ? 'active' : ''}" ${position} data-name="${esc(s.item)}" data-choice="1">${stashIcon(s.item)}${n ? `<span class="amount">${amountHtml(n)}</span>` : ''}</div>`;
     }
     if (s.kind === 'cell') return cell++ < inGrid ? `<div class="sslot full cell" ${position} data-name="${esc(wombChoice)}">${stashIcon(wombChoice)}</div>` : `<div class="sslot cell" ${position}></div>`;
     if (s.kind === 'reserve') return `<div class="sslot reserve" ${position}></div>`;
     const name = s.item, n = stashAmount(name);
-    return `<div class="sslot ${n ? 'full' : 'empty'}${FRAMES[s.tier || 0]}" ${position} data-name="${esc(name)}">${stashIcon(name)}${rank(name)}${n ? `<span class="amount">${n}</span>` : ''}</div>` +
+    return `<div class="sslot ${n ? 'full' : 'empty'}${FRAMES[s.tier || 0]}" ${position} data-name="${esc(name)}">${stashIcon(name)}${rank(name)}${n ? `<span class="amount">${amountHtml(n)}</span>` : ''}</div>` +
       (s.mark ? `<div class="omen-mark" style="left:${s.x}%;top:${s.y}%">${stashIcon(s.mark)}</div>` : '');
   }).join('');
   return `<div class="stash" style="aspect-ratio:${t.aspect_ratio};background-image:url('/static/frames/stash-${t.id}.webp')">${slots}</div>`;
