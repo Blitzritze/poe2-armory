@@ -37,7 +37,7 @@ async function api(path, data, box = null, retry = true) {
     method: 'POST', headers: { ...sending(), ...(asksAi(path, data) ? { 'X-In-Line': '1' } : {}) }, body: JSON.stringify(data),
   };
   if (data !== undefined) running++;
-  const r = await fetch(path, opt).then(x => x.status === 202 ? inLine(x, box) : x).finally(() => { if (data !== undefined) { running--; poll.newest = poll.asked; } });  // what poll() has asked before is out of date
+  const r = await fetch(path, opt).catch(() => { throw new Error(L('No connection to the app. Is “PoE 2 Armory” still running?')); }).then(x => x.status === 202 ? inLine(x, box) : x).finally(() => { if (data !== undefined) { running--; poll.newest = poll.asked; } });  // what poll() has asked before is out of date
   if (r.status === 403 && data !== undefined && retry) {
     // The app was restarted and has a new token: get it from our own page and repeat the request once
     const html = await fetch('/', { cache: 'no-store' }).then(x => x.text()).catch(() => '');
@@ -90,11 +90,23 @@ function showPlace(w, n) {
 // Answers can overtake each other, and one that was on its way while something was saved knows nothing of it: what you have just archived, ticked or deleted would be back.
 // use(answer) is only called if `load` has no newer one yet
 async function newest(load, answer, use) {
-  const n = load.asked = (load.asked || 0) + 1, j = await answer;
+  const n = load.asked = (load.asked || 0) + 1;
+  let j;
+  try { j = await answer; } catch (e) { if (n < load.has) return; throw e; }
   if (n < load.has) return;
   load.has = n;
   use(j);
 }
+// A tab that cannot be loaded says why and has a button to try again
+const notLoaded = (e, tab) => `<div class="error">${esc(e.message)} <button class="button small" data-again="${tab}">${L('Try again')}</button></div>`;
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-again]');
+  if (!b) return;
+  b.disabled = true;
+  await { advisor: loadAdvisor, archive: loadArchive, skills: window.loadSkills, campaign: window.loadCampaign, endgame: window.loadEndgame }[b.dataset.again]();
+  b.disabled = false;
+  (b.isConnected ? b : $(`.tab.active [data-again="${b.dataset.again}"]`))?.focus();  // it failed again
+});
 // The answer to a click is newer than everything that was asked before it came. But if another click was answered meanwhile, nobody knows which of the two the app has saved last: then it asks again()
 async function justSaved(load, answer, use, again = load) {
   const before = load.clicks || 0, j = await answer, alone = before === (load.clicks || 0);
@@ -758,7 +770,12 @@ $('#stash').addEventListener('click', async e => {
 // The app needs the names of all items in the title of a check, here the first four are enough
 const shortTitle = t => t.replace(/ · Check kept items: .*$/, '').replace(/^(Check(?: kept items)?: (?:[^,·]+, ){3}[^,·]+?), ([^·]+?)(?= ·|$)/, (_, first, rest) => `${first} (+${rest.split(', ').length})`);
 async function loadAdvisor() {
-  await newest(loadAdvisor, api('/api/notes'), showAdvisor);
+  let failed = '';
+  try { await newest(loadAdvisor, api('/api/notes'), showAdvisor); } catch (e) { failed = notLoaded(e, 'advisor'); }
+  redraw($('#advisor-message'), failed);
+  if (!failed) return;
+  $('#conversation').removeAttribute('data-ai');  // earlier answers could be there also without an AI
+  for (const box of [$('#knowledge'), $('#patch-md')]) if (!box.firstChild || box.querySelector('[data-again]')) box.innerHTML = failed;  // what is there stays
 }
 function showAdvisor(j) {
   $('#knowledge').innerHTML = md(namesOfGame(j.knowledge));
@@ -908,7 +925,8 @@ function archiveName(file) {
   return d.toLocaleDateString(Language.tag(window.LANGUAGE.code), { weekday: 'long', day: 'numeric', month: 'long', ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) });
 }
 async function loadArchive() {
-  const j = await api('/api/archive');
+  let j;
+  try { j = await api('/api/archive'); } catch (e) { return showEntries($('#archive-content'), '', notLoaded(e, 'archive')); }
   if (archiveChoice !== 'history' && !j.files.includes(archiveChoice)) archiveChoice = 'history';  // another character does not have this file
   const button = n => `<button id="file-${esc(n)}" data-file="${esc(n)}" class="${archiveChoice === n ? 'active' : ''}">${esc(archiveName(n))}</button>`;
   const fresh = j.files.filter(n => !n.includes('/')), old = j.files.filter(n => n.includes('/'));
@@ -932,8 +950,10 @@ async function showArchive(name) {
   archiveChoice = name;
   $$('#archive-list button').forEach(b => b.classList.toggle('active', b.dataset.file === name));
   $('#archive-title').textContent = name === 'history' ? L('History') : archiveName(name);
-  const j = await api(name === 'history' ? '/api/notes?history=1' : '/api/archive/file?name=' + encodeURIComponent(name));
+  let j, failed;
+  try { j = await api(name === 'history' ? '/api/notes?history=1' : '/api/archive/file?name=' + encodeURIComponent(name)); } catch (e) { failed = e; }
   if (archiveChoice !== name) return;  // another one was clicked meanwhile
+  if (failed) return showEntries($('#archive-content'), '', notLoaded(failed, 'archive'));
   if (name === 'history') {
     showEntries($('#archive-content'), name, (j.history || '').split('\n').filter(z => z.startsWith('- ')).map(z => {
       const m = z.match(/^- (\d{4}-\d{2}-\d{2} \d{2}:\d{2})(?: \(App\))? (.*)$/);
@@ -984,7 +1004,7 @@ async function askState(force) {
     if (j.skills_status !== poll.tree && $('#tab-tree').classList.contains('active') && TREE.ready) { poll.tree = j.skills_status; window.pobTree(); }  // the same for the numbers in the tree, but not with every result of Path of Building 2: they would begin again each time
     const sk = `${gameTexts}|${j.skills_status}|${j.status.gem_mode}|${j.status.gem_target?.id || ''}`;
     if (sk !== poll.skills && $('#tab-skills').classList.contains('active') && window.loadSkills) { poll.skills = sk; window.loadSkills(); }
-    if (j.archive_status !== poll.archive && $('#tab-archive').classList.contains('active')) { poll.archive = j.archive_status; loadArchive().catch(() => {}); }
+    if (j.archive_status !== poll.archive && $('#tab-archive').classList.contains('active')) { poll.archive = j.archive_status; loadArchive(); }
     if (poll.lost) { poll.lost = false; renderHeader(); }  // the app answers again: the message below has to go, also if nothing else has changed
   } catch (e) {
     poll.lost = !drawing;

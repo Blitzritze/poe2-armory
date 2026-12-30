@@ -96,6 +96,27 @@ class Guide(Page):
             return loadSkills().then(() => $('#skills-list').innerHTML ?? null);""", None, {"calculated": {"act": 3}})
         self.assertEqual(shown, [None, "Spark"])
 
+    def test_a_tab_that_cannot_be_loaded(self):
+        """The Advisor and the archive stayed empty and said nothing."""
+        shown = self.run_page("app.js", ["loadAdvisor", "loadArchive", "showArchive", "newest", "notLoaded"], """
+            const boxes = {}, box = () => ({ innerHTML: '', classList: { toggle() {} }, removeAttribute() {}, get firstChild() { return this.innerHTML || null; }, querySelector(x) { return this.innerHTML.includes('data-again'); } });
+            const $ = n => boxes[n] ??= box(), $$ = () => [], L = (t, ...v) => t.raw ? t.map((x, i) => x + (v[i] ?? '')).join('') : t, esc = x => x, stayOpen = () => '', archiveName = x => x, LS = x => x, inline = x => x, shortTime = x => x;
+            const redraw = (b, html) => { b.innerHTML = html; }, showEntries = (b, name, html) => { b.innerHTML = html; }, showAdvisor = j => { $('#knowledge').innerHTML = j.knowledge; $('#patch-md').innerHTML = ''; };
+            let archiveChoice = 'history', works = given;
+            const api = async path => { if (!works) throw new Error('locked'); return path === '/api/archive' ? { files: [] } : { knowledge: 'rules', history: '- 2026-12-01 10:00 new' }; };
+            const seen = () => ['#advisor-message', '#knowledge', '#patch-md', '#archive-content'].map(n => ($(n).innerHTML.match(/locked|Try again|data-again="[a-z]+"|rules|new/g) || []).join(' '));
+            return (async () => { await loadAdvisor(); await loadArchive(); const first = seen(); works = !works; await loadAdvisor(); await loadArchive(); return [first, seen()]; })();""", True, False)
+        advisor, archive = 'locked data-again="advisor" Try again', 'locked data-again="archive" Try again'
+        self.assertEqual(shown, [[["", "rules", "", "new"], [advisor, "rules", advisor, archive]],
+                                 [[advisor, advisor, advisor, archive], ["", "rules", "", "new"]]], "what was there stays, and the message goes with the next answer")
+
+    def test_a_mistake_that_is_out_of_date(self):
+        """A newer answer has come already, then the older request that fails is of no interest."""
+        shown = self.run_page("app.js", ["newest"], """
+            const load = () => {}, got = [], after = (ms, x) => new Promise((done, fail) => setTimeout(() => x instanceof Error ? fail(x) : done(x), ms));
+            return Promise.all([newest(load, after(given, new Error('locked')), x => got.push(x)).catch(e => got.push(e.message)), newest(load, after(20, 'new'), x => got.push(x))]).then(() => got);""", 40, 1)
+        self.assertEqual(shown, [["new"], ["locked", "new"]])
+
     def test_the_hint_for_a_new_player(self):
         """The skill of the weapon is always in the list. So the hint how to record gems never came."""
         shown = self.run_page("skills.js", ["renderSkills"], """

@@ -159,6 +159,7 @@
     "Not loaded: {0}": "読み込めませんでした: {0}",
     "Everything is loaded": "すべて読み込みました",
     "The app tries again by itself.": "アプリが自動でもう一度試します。",
+    "Try again": "再試行",
     "Tabs": "タブ",
     "What killed me?": "死因は？",
     "Read Death Summary": "Death Summaryを読み込む",

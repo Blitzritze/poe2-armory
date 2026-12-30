@@ -8,7 +8,7 @@ async function loadCampaign() {
   try {
     await Promise.all([newest(loadCampaign, api('/api/campaign'), j => { CAMPAIGN = j; }), newest(keepSearches, api('/api/searches'), j => { SEARCHES = j.strings; })]);
     renderCampaign();
-  } catch (e) { $('#camp-now').innerHTML = `<div class="error">${esc(e.message)}</div>`; }
+  } catch (e) { $('#camp-now').innerHTML = notLoaded(e, 'campaign'); }
 }
 window.loadCampaign = loadCampaign;
 const keepSearches = answer => justSaved(keepSearches, answer, j => { SEARCHES = j.strings; }, loadCampaign);  // the list after a click

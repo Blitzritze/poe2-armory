@@ -9,7 +9,7 @@ const ATTR_SHORT = { str: 'Str', dex: 'Dex', int: 'Int', level: L('Level') };
 
 async function loadSkills() {
   try { await newest(loadSkills, api('/api/skills'), j => { SKILLS = j; renderSkills(); }); }
-  catch (e) { $('#skills-list').innerHTML = `<div class="error">${esc(e.message)}</div>`; }
+  catch (e) { $('#skills-list').innerHTML = notLoaded(e, 'skills'); }
 }
 window.loadSkills = loadSkills;
 

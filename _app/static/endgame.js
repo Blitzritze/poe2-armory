@@ -9,7 +9,7 @@ async function loadEndgame(saved) {
   const show = d => { ENDGAME = d; renderEndgame(); };
   if (saved) return justSaved(loadEndgame, saved, show);
   try { await newest(loadEndgame, api('/api/endgame'), show); }
-  catch (e) { redraw($('#eg-checks'), `<div class="error">${esc(e.message)}</div>`); }
+  catch (e) { redraw($('#eg-checks'), notLoaded(e, 'endgame')); }
 }
 window.loadEndgame = loadEndgame;
 
