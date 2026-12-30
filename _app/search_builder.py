@@ -81,7 +81,22 @@ def _everything(stamp: str) -> dict[str, dict]:
         ends = [_ends(v) for v in main]
         out[text] = {"classes": sorted({c for c, _ in entries}), "from": min((a for a, _ in ends), default=None), "to": max((b for _, b in ends), default=None),
                      "whole": all(float(x).is_integer() for e in ends for x in e)}
+    for t, m in list(out.items()):  # “(30--50)% reduced”: an item says “30% reduced” or “50% increased”, so these are two lines to look for
+        word = next((x for x in OPPOSITE if f"#% {x} " in t), None)
+        if word and m["from"] < 0 < m["to"]:
+            other = out.setdefault(t.replace(f"#% {word} ", f"#% {OPPOSITE[word]} "), {**m, "classes": [], "to": 0})
+            other.update(classes=sorted({*other["classes"], *m["classes"]}), **{"from": 1, "to": max(other["to"], -m["from"])})
+            m["from"] = 1
     return out
+
+
+OPPOSITE = {"reduced": "increased", "increased": "reduced", "less": "more", "more": "less"}
+
+
+def _searched(text: str) -> str:
+    """Some texts have two lines in other languages, and the search of the game looks at each one alone. The one with the value says more."""
+    lines = text.split("\n")
+    return next((z for z in lines if "#" in z), lines[0])
 
 
 def _whole() -> list[str]:
@@ -139,7 +154,11 @@ class Words:
     def wordings(self, t: str) -> list[str]:
         """Every line the game can write for a modifier, in small letters. Usually one, but in German “Armour, Evasion and Energy Shield” is “…, Ausweichen und …” and
         “…, Ausweichwert und …”."""
-        return list(dict.fromkeys(x.lower() for x in (self.modifier(t), *(self.d.to_local.options(t) if self.d else ()), *(z for _, z in self.skill(t) if "#" in t and "#" in z))))
+        return list(dict.fromkeys(map(_searched, self.texts(t))))
+
+    def texts(self, t: str) -> list[str]:
+        """The same with every line of a text that has more than one."""
+        return [x.lower() for x in (self.modifier(t), *(self.d.to_local.options(t) if self.d else ()), *(z for _, z in self.skill(t) if "#" in t and "#" in z))]
 
     @functools.lru_cache(maxsize=4000)  # noqa: B019
     def highest(self, t: str, wanted: tuple[str, ...] = ()) -> float:
@@ -153,7 +172,7 @@ class Words:
         """{modifier: (a line for each value it can have, a line for each number of digits)} in small letters, first as “+12% to”, then with the range, “+12(0-0)% to”."""
         out = {}
         for t in filter(self.known, everything()):
-            line = self.modifier(t).lower()
+            line = _searched(self.modifier(t)).lower()
             top, two, every, few = max(1, int(everything()[t]["to"] or 1)), "# to #" in t and line.count("#") == 2, [], []
             for first, behind in (("1", ""), ("1(1-1)", "(0-0)")) if "#" in line else ():
                 front, _, back = (line.replace("#", first, 1) if two else line).partition("#")
@@ -237,7 +256,7 @@ class Words:
         own.append(f'{{ {" ".join(states + kinds)} "" ({self.d.words.get("TIER") if self.d else "Tier:"} #) — {", ".join(f"{x}, {y}" for x in tags for y in tags if x != y)} }}')
         if self.d:  # some texts are only known as a whole, and every language breaks them somewhere else
             own += [z for t in _whole() for x in self.d.to_local.options(t) for z in x.split("\n")]
-        mine = [x for t in modifiers(wanted) for x in self.wordings(t)]
+        mine = [z for t in modifiers(wanted) for x in self.texts(t) for z in x.split("\n")]
         return list(dict.fromkeys(x.lower() for x in own + mine + self.bases + skills + self.properties + ([] if self.d else [*HELP, *affixes])))
 
     @functools.cached_property
@@ -347,7 +366,7 @@ def modifier(words: Words, t: str, least: float | None = None, same: frozenset[s
     """The shortest expression for a modifier with at least this value. same: lines that may be found as well (the others of the same group).
     None if every expression would also find another line."""
     first, *more = words.wordings(t)
-    same = same.union([first, *more])
+    same = same.union([first, *more], *(x.split("\n") for x in words.texts(t)))
     if (not least or "#" not in t) and (skills := words.skill(t)):
         return _skill(words, [(n.lower(), z.lower()) for n, z in skills], words.lines(wanted), same)
     if (out := _line(words, t, first, least, same, wanted)) and more:
@@ -694,7 +713,7 @@ def read(string: str, words: Words) -> dict:
             choice["classes"] = in_classes
         elif levels and levels == list(range(levels[0], 100)) and not no and not mods and not choice["level"] and only(level):
             choice["level"] = levels[0]
-        elif 0 < len(mods) <= MOST and not other and not (in_classes or in_rarities or levels) and only([words.modifier(m["text"]).lower() for m in mods]):  # “rarity” is on every item, and !rare means no rare items at all
+        elif 0 < len(mods) <= MOST and not other and not (in_classes or in_rarities or levels) and only([_searched(words.modifier(m["text"])).lower() for m in mods]):  # “rarity” is on every item, and !rare means no rare items at all
             choice["rows"].append({"mods": mods, "not": no})
         else:
             choice["rest"].append(whole)

@@ -96,6 +96,18 @@ class Builder(unittest.TestCase):
             s = self.build([("#% increased Damage", 45)])
             self.assertEqual([finds(s, "Rarity: Rare", z) for z in ("47(10-50)% increased Damage", "44(10-50)% increased Damage", "120(120-180)% increased Damage")], [True, False, True], s)
 
+    def test_a_modifier_with_both_signs(self):
+        """“(30--50)% reduced” of a Bloodvial: the item says “30% reduced” or “50% increased”, so a search has to say which of them"""
+        less, more = (f"Curse Skills have #% {x} Skill Effect Duration" for x in ("reduced", "increased"))
+        helmets = {"normal": mod("(5-20)% increased Skill Effect Duration"), "bloodmark": mod(less.replace("#", "(30--50)"))}
+        with mock.patch.dict(DATA, pages={"Helmets_int": helmets}, loaded="signs"):
+            self.assertEqual({t: (m["from"], m["to"], m["classes"]) for t, m in sb.everything().items() if t.startswith("Curse")}, {less: (1, 30, ["Helmets"]), more: (1, 50, ["Helmets"])})
+            for t, other in ((less, more), (more, less)):
+                for least in (None, 25):
+                    s = self.build([(t, least)])
+                    self.assertEqual([finds(s, "Rarity: Rare", z.replace("#", n)) for z, n in ((t, "28(30--50)"), (t, "12"), (other, "28(30--50)"))], [True, not least, False], s)
+                    self.assertEqual([[(m["text"], m["min"]) for m in r["mods"]] for r in sb.read(s, self.words)["rows"]], [[(t, least)]], s)
+
     def test_items_rarity_and_level(self):
         s = self.build(classes=["Rings", "Boots"], rarities=["Magic", "Rare"], level=65)
         ring = ("Item Class: Rings", "Rarity: Rare", "Doom Hold", "Item Level: 70")
@@ -436,6 +448,19 @@ class Builder(unittest.TestCase):
         with mock.patch.dict(DATA, bases={"Daggers": [["Ritual Dagger", 78, [], {}, [both]]]}, loaded="lines"):
             self.not_in(bleeding, "Treffer mit dieser Waffe verursachen Blutung", *lines, words=words)
             self.not_in("Corrupted Blood cannot be inflicted on you", "Verderbtes Blut kann nicht verursacht werden", *lines, words=words)
+
+    def test_a_modifier_with_a_line_break_in_another_language(self):
+        """The game looks at every line of an item alone. An expression over both lines finds nothing, so only the line with the value counts."""
+        t, local = "Ambushing Hits inflict Corrupted Blood equal to #% of Damage", ["매복 명중이 명중 시 준 피해의", "#%와 동일한 타락한 피 유발"]
+        bleeding, words = "Ambushing Hits inflict Bleeding", sb.Words(Other(known={t: "\n".join(local), "Ambushing Hits inflict Bleeding": "매복 명중이 명중 시 출혈 유발"}))
+        with mock.patch.dict(DATA, pages={"Helmets_int": {"normal": mod(bleeding), "bloodmark": mod(t.replace("#", "(30-50)"))}}, loaded="break"):
+            for least in (None, 40):
+                s = sb.build({"rows": [{"mods": [{"text": t, "min": least}]}]}, words)["string"]
+                self.assertEqual([finds(s, local[0], local[1].replace("#", n)) for n in ("42(30-50)", "31(30-50)")], [True, not least], s)
+                self.assertFalse(finds(s, "매복 명중이 명중 시 출혈 유발"), s)
+                self.assertEqual([[(m["text"], m["min"]) for m in r["mods"]] for r in sb.read(s, words)["rows"]], [[(t, least)]], s)
+            s = sb.build({"rows": [{"mods": [{"text": bleeding, "min": None}]}]}, words)["string"]
+            self.assertFalse(finds(s, local[0], local[1].replace("#", "42(30-50)")), s)  # its other line is still one that must not be found
 
     def test_a_text_that_only_exists_with_its_number(self):
         t = "Gain # Tailwind after expending a total of 10 Combo"
