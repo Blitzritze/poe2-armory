@@ -224,7 +224,7 @@ Keep this table up to date and push it with every group. State: open, done, gone
 | 18. “Setup 8/9” | done | | Skip leaves out one step, Let’s go at the end leaves out all that are still open, Continue later leaves the button. The required step cannot be left out. In the setup a left-out step is still shown as open |
 | 39. Hint without skills | done | | |
 | 44. Tree without a network | done | | Tried offline with a Witch whose picture was missing, and without any data of the tree. The class of a finished character is then taken from its own file |
-| 49. Hint in the search field | open | | |
+| 49. Hint in the search field | done | | Measured in all eleven languages and both designs from 380 to 1600 px. In very narrow windows “Undo” is only its symbol |
 | 51. Amounts from 100 on | open | | |
 | 68. Only with the mouse | open | | |
 | 69. Keys for the overlay | open | | |

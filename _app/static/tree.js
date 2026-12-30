@@ -595,6 +595,14 @@ function searchTree() {
   $('#tree-hits').textContent = TREE.search.length >= 2 ? TREE.hits.size : '';
   $('#tree-hits').title = L`${TREE.hits.size} hits`;
 }
+// The hint in the search field. How much room it has depends on the window, the language and “Undo” next to it: where the whole one does not fit, it is shorter
+function searchHint() {
+  const x = $('#tree-search'), c = getComputedStyle(x), text = document.createElement('canvas').getContext('2d');
+  text.font = c.font;
+  x.placeholder = text.measureText(L('Search nodes …')).width <= x.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight) ? L('Search nodes …') : L('Search …');
+}
+new ResizeObserver(searchHint).observe($('#tree-search'));
+document.fonts.ready.then(searchHint);
 $('#tree-search').addEventListener('input', e => { TREE.search = e.target.value.trim().toLowerCase(); searchTree(); draw(); });
 $('#tree-fit').addEventListener('click', () => { fitView(); draw(); });
 function renderTargetChoice() {

@@ -651,6 +651,15 @@ class Tree(Page):
         general = [["Raw Power", "Raw Power", 1, "notable"], ["Mana", "Mana", 1, "notable"]]
         self.assertEqual(r, [general, general, [["Raw Destruction", "x", 1, "notable"], general[1]], [["Raw Destruction", "x", 1, "notable"], ["Minion Duration", "y", 0, "notable"]]])
 
+    def test_the_hint_in_the_search_field(self):
+        """Next to “Undo” it was cut off. Where the whole one does not fit there is a shorter one."""
+        shown = self.run_page("tree.js", ["searchHint"], """
+            const L = String, field = { clientWidth: given }, $ = () => field, getComputedStyle = () => ({ font: '', paddingLeft: '10px', paddingRight: '10px' });
+            const document = { createElement: () => ({ getContext: () => ({ measureText: t => ({ width: t.length * 6 }) }) }) };
+            searchHint();
+            return field.placeholder;""", 200, 104, 103)
+        self.assertEqual(shown, ["Search nodes …", "Search nodes …", "Search …"])
+
     def test_another_class_while_the_page_is_open(self):
         """With another class or a new ascendancy in Settings → Character the tab kept the old tree until the page was loaded again, and a click took the way from the old start."""
         r = self.run_page("tree.js", ["ownTree", "treePath", "isDeleted", "loaded", "loadTree", "prepare", "pollTree"], """
