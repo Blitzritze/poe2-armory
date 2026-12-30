@@ -244,7 +244,7 @@ class Clicks(unittest.TestCase):
             self.assertEqual((self.nodes(), self.question(), f.log["unsure"]), ("a b", None, look.split()), clicks)
 
     def test_several_decisions_without_closing_the_tree(self):
-        """Of 2,500 made-up games 1,905 ended wrong, and only 988 of them said so. check/tree_games.py plays more of them."""
+        """Of 2,500 made-up games 1,905 ended wrong, and only 988 of them said so. tests/tree_games.py plays more of them."""
         f = self.click("+c +x +c")  # c was cancelled, x was confirmed or not
         self.assertEqual((self.nodes(), f.log["unsure"], self.question(), self.last()), ("a b", ["c", "x"], None, None))
         f = self.click("+y", "2")  # only next to x, so x is certain now. c is not
@@ -289,8 +289,8 @@ class Clicks(unittest.TestCase):
         self.assertEqual((self.nodes(), self.question(), f.doubtful), ("a x y", None, ["y"]))
 
     def test_made_up_games(self):
-        """A few of check/tree_games.py, which plays 2,500 of each kind."""
-        sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "check"))
+        """A few of tests/tree_games.py, which plays 2,500 of each kind."""
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
         import tree_games
         for several in (False, True):
             for number in range(150):

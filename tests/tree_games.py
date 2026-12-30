@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Made-up games for the part that follows the passive tree in the game log (_app/tree_log.py). Run: python check/tree_games.py [games] [first number]
+"""Made-up games for the part that follows the passive tree in the game log (_app/tree_log.py). Run: python tests/tree_games.py [games] [first number]
 
 The log names every click and never says whether you confirmed or cancelled. Here the truth is known: a player plans points, confirms or cancels,
 does that several times with the tree open, closes it and comes back. Two kinds of games:

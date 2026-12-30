@@ -10,7 +10,7 @@ plan, it counts when you confirm it, and the log says nothing about confirming o
 - What does not fit is never hidden: a point without a connection or more points than your level allows lead to a hint.
 - You can confirm and cancel several times before you close the tree. Next to the possibilities for the questions the app therefore follows every tree
   that is possible at all (“trees”). If a click shows that there was such a decision and not which one, these points stay as they were before, and the
-  app says that the tree needs a look (“unsure”). Every other point the log does not prove is named (“doubtful”). check/tree_games.py plays all of this.
+  app says that the tree needs a look (“unsure”). Every other point the log does not prove is named (“doubtful”). tests/tree_games.py plays all of this.
 
 The log does not contain the weapon set and the attribute you choose. Chat is thrown away while reading.
 """
