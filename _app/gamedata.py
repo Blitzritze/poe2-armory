@@ -714,8 +714,13 @@ def _place_of(name: str, text: str) -> int:
 
 def skills_named(text: str, shown=lambda n: n) -> list[str]:
     """Skill gems whose name is in this text. shown: the name in the language of the game."""
+    return named(text, [n for i, n in (_read("names.json", {}).get("gems") or {}).items() if i.startswith("SkillGem")], shown)
+
+
+def named(text: str, all_: list[str], shown=lambda n: n) -> list[str]:
+    """Which of these English names are in the text, in the order they stand there."""
     low, found = f" {text.lower()} ", {}
-    names = {(x.lower(), n) for i, n in (_read("names.json", {}).get("gems") or {}).items() if i.startswith("SkillGem") for x in (n, shown(n))}
+    names = {(x.lower(), n) for n in all_ for x in (n, shown(n)) if x}
     for x, n in sorted(names, key=lambda y: (-len(y[0]), y)):
         while (at := _place_of(x, low)) >= 0:  # everywhere: “Ice Shot” is not in “Ice Shot of the Tempest” as well
             found[n] = min(at, found.get(n, at))

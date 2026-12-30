@@ -3729,11 +3729,40 @@ def skills_in_question(question: str, z: dict) -> str:
     return "\n\n# Skills in the question that the player has not recorded (from the game data)\n" + "\n".join(lines) if lines else ""
 
 
+def passives_in_question(question: str, z: dict) -> str:
+    """The notables and keystones the player asks about, with their English names, what they do and whether they are allocated."""
+    if not (tree.DIR / "compact.json").exists():
+        return ""
+    if d := dictionary() or game_language.stored(language()):  # reads the names of the passives, if they are on this PC
+        ours = tree.compact()
+        game_language.tree_texts(d, ours, ours.get("version", tree.VERSION))
+    class_, asc = tree.find_class(z["char"].get("class", ""))
+    K, local = tree.passives(class_, asc), d.passives if d else {}
+    nodes: dict[str, list[str]] = {}
+    for k, n in K.items():
+        if n["t"] in ("notable", "keystone") and n["n"] and (not n.get("a") or asc and n["a"] == asc["id"]):
+            nodes.setdefault(n["n"], []).append(k)
+    # One word can be a normal one, “momentum”. As a name it starts with a capital letter
+    names = [n for n in gamedata.named(question, list(nodes), lambda n: local.get(n) or n) if " " in n or n in question or local.get(n, n) in question][:8]
+    if not names:
+        return ""
+    status = tree.read(C.tree)
+    target = tree.get_target(status, tree.active_target_key(status, z["calculated"]["act"]))
+    later = tree.at_level(target, int(z["char"].get("level") or 1))[1]
+
+    def line(n: str) -> str:
+        where = "allocated" if any(k in status["current"]["nodes"] for k in nodes[n]) else next(
+            (f"in the target{f' from level {later[k]}' if k in later else ''}, not allocated yet" for k in nodes[n] if k in target["nodes"]), "neither allocated nor in the target")
+        here = f" (“{local[n]}”)" if local.get(n, n) != n else ""
+        return f"- {n}{here}: {'; '.join(K[nodes[n][0]]['s'])} [{where}]"
+    return "\n\n# Passives in the question (from the game data)\n" + "\n".join(map(line, names))
+
+
 @ai_at_work()
 def ai_question(question: str) -> dict:
     z = state()
     more = pob_more_text()  # first, otherwise it would wait behind the numbers for crafting
-    r = ask_ai(context(z, crafting=True) + skills_in_question(question, z) + more + "\n\n# Question of the player\n" + question.strip())
+    r = ask_ai(context(z, crafting=True) + skills_in_question(question, z) + passives_in_question(question, z) + more + "\n\n# Question of the player\n" + question.strip())
     return with_history(r, "Question: " + " ".join(question.split())[:80], named_too(r["answer"], z))  # the title is one line, the answer begins below it
 
 
@@ -4972,7 +5001,7 @@ def pob_wait(items: list[tuple[dict | None, str, dict]], equip: dict, until: flo
 
 def side_words(s: dict) -> list[str]:
     """For the AI: what changes about a skill apart from its damage."""
-    return [f"{label} {s[k]:+g}{unit}" for k, (label, unit, _) in pob_calc.FACTS_SKILL.items() if s.get(k)]
+    return [f"{label} {s[k]:+g}{unit}" for k, (label, unit, _) in sorted(pob_calc.FACTS_SKILL.items(), key=lambda x: "cost" not in x[0]) if s.get(k)]
 
 
 def pob_text(comparison: dict) -> str:
@@ -5839,7 +5868,8 @@ def tree_text(z: dict) -> str:
         return "Not recorded yet."
     try:
         status = tree.read(C.tree)
-        return tree.summary(status, z["char"].get("class", ""), z["calculated"]["act"], int(z["char"].get("level") or 1), not ai.limit_chars(), point_numbers(status, z["char"])["ascendancy"]["free"])
+        points = point_numbers(status, z["char"])
+        return tree.summary(status, z["char"].get("class", ""), z["calculated"]["act"], int(z["char"].get("level") or 1), not ai.limit_chars(), points["ascendancy"]["free"], points["passive"]["free"])
     except Exception as e:  # noqa: BLE001 - the tree must never prevent a question to the AI
         return f"Not available ({e})."
 

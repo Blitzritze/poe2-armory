@@ -817,8 +817,8 @@ def overview(status: dict, class_text: str, target_key: str = "final", level: in
     }
 
 
-def summary(status: dict, class_text: str, act: int = 0, level: int | None = None, limits: bool = True, free: int = 0) -> str:
-    """Text for the AI: what is allocated, what is missing from the target (of the current act, otherwise the final tree), what comes next. limits: not for models with little room. free: ascendancy points that are not used yet."""
+def summary(status: dict, class_text: str, act: int = 0, level: int | None = None, limits: bool = True, free: int = 0, points: int | None = None) -> str:
+    """Text for the AI: what is allocated, what is missing from the target (of the current act, otherwise the final tree), what comes next. limits: not for models with little room. free: ascendancy points that are not used yet, points: the same for passive points, None if nobody knows."""
     K = passives(*find_class(class_text))
     key = active_target_key(status, act)
     current, target = status["current"], get_target(status, key)
@@ -832,7 +832,7 @@ def summary(status: dict, class_text: str, act: int = 0, level: int | None = Non
         return K[k]["n"] + (f" (only appears with {' and '.join(needs)})" if needs else "")
 
     def tree_text(title: str, b: dict) -> None:
-        kn = b["nodes"]
+        kn, later = b["nodes"], at_level(b, level)[1]
         z = count_nodes(kn)
         info = f", as of {b['changed']}" if b.get("changed") else ""
         source = f", based on: {translation.english(b['source'])}" if b.get("source") else ""
@@ -844,12 +844,12 @@ def summary(status: dict, class_text: str, act: int = 0, level: int | None = Non
             ids = sorted((k for k in kn if K[k]["t"] == kind and not K[k].get("a")), key=lambda k: K[k]["n"])
             if ids:
                 lines.append(f"{label}:")
-                lines.extend([f"- {K[k]['n']}{' [weapon set ' + kn[k][-1] + ']' if kn[k] != 'main' else ''}: "
+                lines.extend([f"- {K[k]['n']}{' [weapon set ' + kn[k][-1] + ']' if kn[k] != 'main' else ''}{f' [only from level {later[k]}]' if k in later else ''}: "
                            f"{'; '.join(K[k]['s'])}" for k in ids])
         asc = sorted((k for k in kn if K[k].get("a") and K[k]["t"] == "notable"), key=lambda k: K[k]["n"])
         if asc:
             lines.append("Ascendancy notables:")
-            lines.extend([f"- {K[k]['n']}: {'; '.join(K[k]['s'])}" for k in asc])
+            lines.extend([f"- {K[k]['n']}{f' [only from level {later[k]}]' if k in later else ''}: {'; '.join(K[k]['s'])}" for k in asc])
         small = [k for k in kn if K[k]["t"] in ("normal",) and not K[k].get("a")]
         if small:
             lines.append("Small nodes in total: " + "; ".join(_totals(small, K)))
@@ -872,6 +872,8 @@ def summary(status: dict, class_text: str, act: int = 0, level: int | None = Non
         tree_text("Current tree (actually allocated)", current)
     else:
         lines.append("## Current tree: not recorded yet")
+    if points is not None:
+        lines.append(f"Free right now according to level, ticked quests and trials: {points} passive points, {free} ascendancy points")
     if target["nodes"]:
         tree_text(f"Target tree ({target_name(status, key)})", target)
         lines.append(f"Target nodes still missing: {u['open']}")
@@ -880,7 +882,8 @@ def summary(status: dict, class_text: str, act: int = 0, level: int | None = Non
         if u["extra"]:
             lines.append("Allocated, but not in the target: " + ", ".join(K[k]["n"] for k in u["extra"][:20]))
         if u["next"]:
-            lines.append("Next points towards the target: " + ", ".join(map(named, u["next"])))
+            lines.append("Next points towards the target, in this order:")
+            lines.extend(f"- {named(k)}{' [ascendancy point]' if K[k].get('a') else ''}: {'; '.join(K[k]['s']) or 'only on the way'}" for k in u["next"])
         if u["later"]:
             lines.append(f"Only later according to the guide: {u['later']['amount']} more target nodes, the first from level {u['later']['level']}")
     return "\n".join(lines)

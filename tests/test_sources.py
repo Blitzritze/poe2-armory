@@ -613,7 +613,8 @@ class Tree(Folder):
             status = {**tree.empty(), "current": {"nodes": dict.fromkeys(have, "main"), "attributes": {}}, "target": {"nodes": dict.fromkeys("345", "main"), "attributes": {}}}
             text = tree.summary(status, "Druid / Oracle")
             self.assertIn("Missing notables/keystones of the target: " + ", ".join(filter(None, (bite, cower, "Unseen" if not have else None))) + "\n", text)
-            self.assertIn("Next points towards the target: " + ", ".join(filter(None, ("Unseen" if not have else None, cower, bite))), text)
+            lines = text.split("\n")
+            self.assertEqual([z.partition(" [ascendancy point]: ")[0] for z in lines[lines.index("Next points towards the target, in this order:") + 1:]], [f"- {n}" for n in ("Unseen" if not have else None, cower, bite) if n])
 
     def test_no_passive_is_connected_with_itself(self):
         """As one is in the official tree. In a picture such a line is only the middle of its symbol: if that is light, the app took the way there for allocated."""

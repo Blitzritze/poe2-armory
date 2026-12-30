@@ -117,6 +117,33 @@ class Weapons(unittest.TestCase):
         self.assertIn("\nNeeds no particular weapon\n", sent[0])
         self.assertNotIn("Skills in the question", sent[1])
 
+    def test_the_tree_in_a_question(self):
+        """The AI only got the names of the next points and guessed what they do. It did not know how many points are free, and what the target only wants at a later level."""
+        nodes = {"start": {"t": "start"}, "1": {"n": "Spell Damage", "s": ["10% increased Spell Damage"]}, "2": {"n": "Critical Overload", "t": "notable", "s": ["20% increased Spell Damage", "Second line"]},
+                 "3": {"n": "Momentum", "t": "keystone", "s": ["Move faster"]}, "4": {"n": "", "s": []}, "5": {"n": "Elsewhere", "t": "notable", "a": "Other", "s": ["Of another ascendancy"]}, "x": {"t": "asc-start", "a": "One"},
+                 "6": {"n": "Unseen", "t": "notable", "a": "One", "s": ["Hidden"]}}
+        nodes = {k: {"n": k, "s": [], "t": "normal", "x": 0, "y": 0, **v} for k, v in nodes.items()}
+        T, target = server.tree, {"nodes": dict.fromkeys("1234", "main"), "attributes": {}, "levels": {"3": [[60, 100, "main"]]}}
+        small = {"nodes": nodes, "edges": [["start", "4"], ["4", "1"], ["1", "2"], ["2", "3"], ["x", "6"]], "classes": [], "version": "1.0.0"}
+        (self.dir / "tree").mkdir()
+        (self.dir / "tree" / "compact.json").write_text("{}", encoding="utf-8")
+        with mock.patch.object(T, "DIR", self.dir / "tree"), mock.patch.object(T, "compact", lambda: small), mock.patch.object(T, "_GRAPH", None), mock.patch.object(T, "_OWN", (None, {})), \
+                mock.patch.object(T, "find_class", lambda text: ({"name": "Druid", "start": "start"}, {"id": "One", "name": "Oracle", "start": "x"})), mock.patch.object(server, "game_language") as words:
+            words.stored.return_value = mock.Mock(passives={"Critical Overload": "Kritische Überlastung"})
+            server.write_json(server.C.tree, {"current": {"nodes": {"4": "main"}, "attributes": {}}, "target": target, "targets": {}})
+            server.write_json(server.C.character, {**server.read_char(), "level": 40, "quests": []})
+            text = server.tree_text(z := server.state())
+            self.assertIn("Next points towards the target, in this order:\n- Spell Damage: 10% increased Spell Damage\n- Critical Overload: 20% increased Spell Damage; Second line\n", text)
+            self.assertIn("quests and trials: 38 passive points, 0 ascendancy points", text)
+            self.assertIn("- Momentum [only from level 60]: Move faster", text)
+            asked = lambda q: server.passives_in_question(q, z).split("\n")[3:]  # noqa: E731
+            self.assertEqual(asked("Lohnt sich Kritische Überlastung vor Momentum?"), ["- Critical Overload (“Kritische Überlastung”): 20% increased Spell Damage; Second line [in the target, not allocated yet]",
+                                                                                    "- Momentum: Move faster [in the target from level 60, not allocated yet]"])
+            self.assertEqual((asked("How do I gain momentum? Elsewhere?"), asked("critical overload or Unseen")), ([], [
+                "- Critical Overload (“Kritische Überlastung”): 20% increased Spell Damage; Second line [in the target, not allocated yet]", "- Unseen: Hidden [neither allocated nor in the target]"]))
+            server.write_json(server.C.tree, {"current": {"nodes": dict.fromkeys("412", "main"), "attributes": {}}, "target": {"nodes": {}, "attributes": {}}, "targets": {}})
+            self.assertIn("Second line [allocated]", asked("Critical Overload")[0])
+
     def test_the_language_of_the_app_counts_too(self):
         """The game is in English, the app and the question are not."""
         words = mock.Mock(local_name=lambda name, kinds: {"Lightning Arrow": "Blitzpfeil"}.get(name))
