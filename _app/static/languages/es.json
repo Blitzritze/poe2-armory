@@ -1327,6 +1327,8 @@
     "Add a modifier, e.g. movement speed": "Añadir un mod, p. ej. velocidad de movimiento",
     "Build a search": "Montar una búsqueda",
     "Cannot be told apart from another modifier, so left out: {0}": "No se distingue de otro mod, por eso se ha omitido: {0}",
+    "No value reaches 1, so the number is left out: {0}": "Ningún valor llega a 1, por eso se omite el número: {0}",
+    "{0} (the highest value is {1})": "{0} (el valor más alto es {1})",
     "The game has the same name for these skills, so they are found as well: {0}": "El juego usa el mismo nombre para más de una habilidad, por eso también se encuentra: {0}",
     "Change": "Cambiar",
     "Click what you are looking for.": "Haz clic en lo que buscas.",

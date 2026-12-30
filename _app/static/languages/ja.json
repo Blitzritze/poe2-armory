@@ -1327,6 +1327,8 @@
     "Add a modifier, e.g. movement speed": "モッドを追加、例：移動速度",
     "Build a search": "検索を組み立てる",
     "Cannot be told apart from another modifier, so left out: {0}": "別のモッドと区別できないため除外：{0}",
+    "No value reaches 1, so the number is left out: {0}": "1に届く値がないため、数値は使いません：{0}",
+    "{0} (the highest value is {1})": "{0}（最高値は{1}）",
     "The game has the same name for these skills, so they are found as well: {0}": "ゲーム内で同じ名前のスキルなので、次も見つかります：{0}",
     "Change": "変更",
     "Click what you are looking for.": "探しているものをクリックしてください。",

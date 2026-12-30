@@ -1327,6 +1327,8 @@
     "Add a modifier, e.g. movement speed": "เพิ่มม็อด เช่น ความเร็วเคลื่อนที่",
     "Build a search": "ประกอบคำค้นหา",
     "Cannot be told apart from another modifier, so left out: {0}": "แยกจากม็อดอื่นไม่ได้ จึงไม่รวม: {0}",
+    "No value reaches 1, so the number is left out: {0}": "ไม่มีค่าใดถึง 1 จึงไม่ใช้ตัวเลข: {0}",
+    "{0} (the highest value is {1})": "{0} (ค่าสูงสุดคือ {1})",
     "The game has the same name for these skills, so they are found as well: {0}": "ในเกมสกิลเหล่านี้ใช้ชื่อเดียวกัน จึงค้นพบด้วย: {0}",
     "Change": "แก้ไข",
     "Click what you are looking for.": "คลิกสิ่งที่กำลังหา",

@@ -1328,6 +1328,8 @@
     "Add a modifier, e.g. movement speed": "Добавить мод, например здоровье",
     "Build a search": "Собрать строку поиска",
     "Cannot be told apart from another modifier, so left out: {0}": "Не отличить от другого мода, поэтому пропущено: {0}",
+    "No value reaches 1, so the number is left out: {0}": "Ни одно значение не достигает 1, поэтому число не учитывается: {0}",
+    "{0} (the highest value is {1})": "{0} (наибольшее значение: {1})",
     "The game has the same name for these skills, so they are found as well: {0}": "В игре у этих умений то же название, поэтому они тоже находятся: {0}",
     "Change": "Изменить",
     "Click what you are looking for.": "Выбери, что ищешь.",

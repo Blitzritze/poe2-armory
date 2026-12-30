@@ -561,8 +561,9 @@ def build(choice: dict, words: Words) -> dict:
 
     choice: {"classes": […], "rarities": […], "level": least item level, "rows": [{"mods": [{"text", "min"}], "not": bool}], "rest": [terms to keep]}.
     Every row has to fit, inside a row one modifier is enough. → {"string", "length", "unknown": modifiers without words in this language,
-    "unclear": modifiers that cannot be told apart from another one, "also": other skills with the same name}"""
-    terms, unknown, unclear, also, wanted = [], [], [], [], tuple(c for c in classes() if c in (choice.get("classes") or []))
+    "unclear": modifiers that cannot be told apart from another one, "also": other skills with the same name, "low": [{"text", "to"}], modifiers that never
+    reach 1, with their highest value: their number is left out}"""
+    terms, unknown, unclear, also, low, wanted = [], [], [], [], [], tuple(c for c in classes() if c in (choice.get("classes") or []))
     if chosen := [r for r in RARITIES if r in (choice.get("rarities") or [])]:
         if len(chosen) < len(RARITIES):
             terms.append(_labelled(words, words.rarity_label, [words.rarity(r) for r in chosen]))
@@ -577,22 +578,25 @@ def build(choice: dict, words: Words) -> dict:
     out = [f'"{t}"' for t in terms if t]
     for row in choice.get("rows") or []:
         text, *more = _row(row, words, wanted)
-        unknown, unclear, also = unknown + more[0], unclear + more[1], also + more[2]
+        unknown, unclear, also, low = unknown + more[0], unclear + more[1], also + more[2], low + more[3]
         if text:
             out.append(f'"{text}"' if not row.get("not") else f'"!({text})"' if not _complete(text) else f'"!{text}"')
     string = " ".join(out + [str(t) for t in choice.get("rest") or []])
-    return {"string": string, "length": len(string), "limit": LIMIT, "unknown": list(dict.fromkeys(unknown)), "unclear": list(dict.fromkeys(unclear)), "also": list(dict.fromkeys(also))}
+    return {"string": string, "length": len(string), "limit": LIMIT, "unknown": list(dict.fromkeys(unknown)), "unclear": list(dict.fromkeys(unclear)), "also": list(dict.fromkeys(also)), "low": low}
 
 
-def _row(row: dict, words: Words, wanted: tuple[str, ...]) -> tuple[str, list[str], list[str], list[str]]:
-    """(expression, modifiers without words in this language, modifiers that cannot be told apart from another one, other skills it finds)"""
+def _row(row: dict, words: Words, wanted: tuple[str, ...]) -> tuple[str, list[str], list[str], list[str], list[dict]]:
+    """(expression, modifiers without words in this language, modifiers that cannot be told apart from another one, other skills it finds, modifiers that never reach 1)"""
     mods = [m for m in row.get("mods") or [] if m.get("text") in everything()]
     unknown = [m["text"] for m in mods if not words.known(m["text"])]
     mods = [m for m in mods if words.known(m["text"])]
+    # “Charms gain 0.35 charges per Second”: an expression for “from 1” would find every value
+    low = [{"text": m["text"], "to": top} for m in mods if m.get("min") and "#" in m["text"] and (top := words.highest(m["text"], wanted)) < 1]
+    mods = [{**m, "min": None} if any(x["text"] == m["text"] for x in low) else m for m in mods]
     same = frozenset(z for m in mods for z in words.wordings(m["text"])) if len({m.get("min") or 0 for m in mods}) == 1 else frozenset()
     found = [(m["text"], modifier(words, m["text"], m.get("min"), same, wanted)) for m in mods]
     text = join([p for _, p in found if p])
-    return text, unknown, [t for t, p in found if not p], _same_name(text, [t for t, _ in found if words.skill(t)], words)
+    return text, unknown, [t for t, p in found if not p], _same_name(text, [t for t, _ in found if words.skill(t)], words), low
 
 
 def _same_name(text: str, skills: list[str], words: Words) -> list[str]:

@@ -67,6 +67,7 @@ function drawResult() {
     L`<div class="small ${r.length > r.limit ? 'error' : 'quiet'}">${r.length} of ${r.limit} characters${r.length > r.limit ? L('. That is too long for the search field. Leave something out or split it into two searches.') : ''}</div>` +
     (r.unknown.length ? L`<div class="note small">Not known in the language of your game, so left out: ${r.unknown.map(t => esc(modText(t))).join(', ')}</div>` : '') +
     (r.unclear.length ? L`<div class="note small">Cannot be told apart from another modifier, so left out: ${r.unclear.map(t => esc(modText(t))).join(', ')}</div>` : '') +
+    (r.low.length ? L`<div class="note small">No value reaches 1, so the number is left out: ${r.low.map(m => L`${esc(modText(m.text))} (the highest value is ${m.to})`).join(', ')}</div>` : '') +
     (r.also.length ? L`<div class="note small">The game has the same name for these skills, so they are found as well: ${r.also.map(esc).join(', ')}</div>` : '') +
     L`<div class="button-group"><button type="button" class="button gold small" data-build="copy">Copy</button><input type="text" id="sb-name" maxlength="80" placeholder="Name" value="${esc(BUILDER.name || '')}"><button type="button" class="button small" data-build="save">${BUILDER.id ? L('Save changes') : L('Save')}</button></div>`;
 }

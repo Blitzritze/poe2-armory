@@ -130,6 +130,16 @@ class Builder(unittest.TestCase):
             for z in bad:
                 self.assertFalse(finds(s, z), f"{s} {z}")
 
+    def test_a_modifier_that_never_reaches_1(self):
+        """“From 1” found every value, and nothing said so."""
+        charges, foes = "Charms gain # charges per Second", "Enemies in your Storms have #% to all Elemental Resistances"
+        with mock.patch.dict(DATA["pages"], {"Belts": {"normal": mod("Charms gain (0.08-0.58) charges per Second", "Enemies in your Storms have (-25--15)% to all Elemental Resistances")}}), mock.patch.dict(DATA, loaded="low"):
+            words = sb.Words()
+            for t, top in ((charges, .58), (foes, -15)):
+                r = sb.build({"rows": [{"mods": [{"text": t, "min": 1}]}]}, words)
+                self.assertEqual((r["low"], r["string"]), ([{"text": t, "to": top}], sb.build({"rows": [{"mods": [{"text": t}]}]}, words)["string"]))
+            self.assertEqual(sb.build({"rows": [{"mods": [{"text": charges}, {"text": REGEN, "min": 2}]}]}, words)["low"], [])
+
     def test_the_higher_one_of_two_numbers(self):
         """“1 to 60”: the higher one says how good a modifier is, in every line like this and not only in “Adds # to #”."""
         allies, thorns = "Allies in your Presence deal # to # added Attack Lightning Damage", "# to # Physical Thorns damage"
