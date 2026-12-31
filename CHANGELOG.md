@@ -5,6 +5,45 @@ What has changed for players, newest version first. The app shows this text befo
 <!-- For every version: ## 1.2.3 (2026-12-31), a short text if there is something to say, then any of
 ### Important, ### New, ### Changed, ### Fixed, ### Known issues with a list. Other headings are not shown. -->
 
+## 1.20.0 (2026-12-31)
+
+### Important
+
+- **All quests** in the Campaign tab showed wrong acts and “Act 1” as a reward, and many quests were missing, because poe2db.tw has changed its page. The list is right again, and your ticks are still there
+- After this update the app loads the game data once more, which takes about two minutes. The bar at the bottom right shows how far it is
+
+### New
+
+- **Third ring:** if you have allocated the notable Unfurled Finger, the third ring has its own slot and counts everywhere
+- **Quests of the endgame:** 18 more quests with a reward are listed under **Endgame** in the Campaign tab
+- **Copied characters:** if you copy the folder of a character into the app's folder by hand, the list of characters offers to add it
+
+### Changed
+
+- **Names and marks:** every field and button has a name for screen readers, and what is chosen in the settings has a ✓ and not only another colour
+- **Recommended supports** in the Skills tab: a higher tier counts as there, and for a lower one you see which tier you have
+- **Parts of a skill** such as Fissures have the name of your game
+- **Messages about errors** say in plain words what went wrong, for example without a connection or with a full disk
+
+### Fixed
+
+- **Stash:** you can type amounts such as `1.234` or `1,234`, and the app says so if it does not understand one. The list is sorted by the names you see
+- **Changing the character in the game** while the AI is answering: the app follows as soon as the answer is there, and what you copy meanwhile goes to the new character
+- **Overlay:** `Esc` closes open suggestions first and the overlay after that. The window stays where you have moved it, also over a taskbar at the top. Keys have the names of your keyboard
+- **Loot:** prices of market offers name every currency. An item for an empty slot is better and no longer only mostly better. Lower attribute requirements are listed once
+- **Endgame:** the checks name the ascendancy trial that really comes next, a higher maximum of your resistances, and say so if the app knows no gear yet
+- **Crafting:** the Raven-Touched Shard is offered for helmets, and a rune shows what it gives in this item
+- **Damage numbers** are calculated again if you update Path of Building 2 while the app is calculating. Two uniques that give more than the bar in **What to look for** can show say “at least”
+- **Passive tree:** passives that cost no point are no longer suggested, and the lists show every value of a passive
+- **Search strings:** a string you paste only becomes clicks if it still finds the same. The builder says so if a modifier never reaches your number
+- **What killed me?** also reads pictures taken with another brightness of the game
+- **AI:** questions are shortened to what a small local model can take. A key you have typed stays in its field until you save it. Names in the plural are translated in answers
+- **Languages:** 26 items and 172 skills have their name in your language now. Bases with the same name are told apart. +1 from the corruption of a gem is told from your gear where the text allows it
+- **Keyboard and narrow windows:** the focus stays where you were after a click, and nothing is cut off in windows below 480 pixels
+- **Archive:** new entries appear while the tab is open, and dates of another year show the year
+- **Start:** **Start with Windows** still works after you have moved the folder. Two apps on one PC never use the same characters at once. Wrong start options are explained
+- **Updates:** a new version is no longer taken back because its first start ended early, for example because no port was free. Files left over from an interrupted update are removed
+
 ## 1.19.0 (2026-12-30)
 
 ### Important
