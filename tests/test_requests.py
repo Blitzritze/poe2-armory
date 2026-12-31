@@ -3,6 +3,7 @@ Run: python -m unittest discover tests"""
 import contextlib
 import http.client
 import json
+import socket
 import sys
 import tempfile
 import threading
@@ -148,6 +149,31 @@ class QuestionsInLine(unittest.TestCase):
             with self.assertRaises(urllib.error.HTTPError) as e:
                 urllib.request.urlopen(q, timeout=30)
             self.assertEqual(e.exception.code, 403)
+
+
+class Refused(unittest.TestCase):
+    """After a restart the page that is still open has an old token. The app refuses it, and then the page gets the new one."""
+
+    def ask(self, announced, body=b"", wait=.05):
+        """What arrives, and whether the app cut the connection. Windows throws the answer away then, Linux only remembers it as an error."""
+        with a_server(self), socket.create_connection(("127.0.0.1", server.STATUS["port"]), timeout=10) as s:
+            s.sendall(f"POST /api/ai/question HTTP/1.1\r\nHost: 127.0.0.1:{server.STATUS['port']}\r\nX-Token: old\r\n{announced}\r\n".encode())
+            time.sleep(wait)  # a browser sends the rest on its own
+            if body:
+                s.sendall(body)
+            answer = b"".join(iter(lambda: s.recv(65536), b""))
+            return answer.split(b"\r\n")[0], s.getsockopt(socket.SOL_SOCKET, socket.SO_ERROR)
+
+    def test_the_answer_arrives(self):
+        """The app answered before it had read what was sent. The page then said that the app is not running any more."""
+        for size in (2, 60_000):
+            with self.subTest(size=size):
+                self.assertEqual(self.ask(f"Content-Length: {size}\r\n", b"x" * size), (b"HTTP/1.0 403 Forbidden", 0))
+
+    def test_it_does_not_wait_for_what_never_comes(self):
+        for announced in ("", "Content-Length: 0\r\n", "Content-Length: -1\r\n", "Content-Length: much\r\n", "Content-Length: 10\r\n"):
+            with self.subTest(announced=announced):
+                self.assertEqual(self.ask(announced)[0], b"HTTP/1.0 403 Forbidden")
 
 
 class Files(unittest.TestCase):

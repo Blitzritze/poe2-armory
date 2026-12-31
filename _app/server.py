@@ -7529,8 +7529,17 @@ class Handler(BaseHTTPRequestHandler):
             translation.problem(e, urlparse(self.path).path)
             return self._json({"error": trouble.text(e)}, 500)
 
+    def _read_refused(self) -> None:
+        """What a refused request has sent. If it stays unread, the connection is cut, and Windows throws away the answer that the other side has not read yet."""
+        try:
+            self.connection.settimeout(1)  # for one that announces more than it sends
+            self.rfile.read(max(0, min(int(self.headers.get("Content-Length") or 0), 64 * 1024)))
+        except (ValueError, OSError):
+            pass
+
     def do_POST(self):
         if not self._host_ok() or self.headers.get("X-Token") != TOKEN:
+            self._read_refused()
             return self._send(403, b"forbidden", "text/plain")
         try:
             length = int(self.headers.get("Content-Length") or 0)
