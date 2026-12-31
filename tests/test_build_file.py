@@ -97,6 +97,13 @@ class Format(Case):
         for value, expected in (([10, 100], [10, 100]), ([0, 100], None), (12, [12, 100]), ([5], [5, 100]), ([1, 30], [1, 30]), ([31.0, 100.0], [31, 100]), ([31.5, 100], [31, 100]), (float("inf"), None), ("x", None), (None, None)):
             self.assertEqual(build_file.levels({"level_interval": value}), expected)
 
+    def test_levels_written_backwards(self):
+        """From level 60 to level 50 is no level at all, so the skill was never shown."""
+        for value, expected in (([60, 50], [50, 60]), ([1, 0], [0, 1]), ([100, 0], None), (150, [150, 150])):
+            self.assertEqual(build_file.levels({"level_interval": value}), expected)
+        t = self.passives("id2", {"id": "id3", "level_interval": [60, 50]})
+        self.assertEqual([tree.at_level(t, n)[0].get("3") for n in (49, 50, 60, 61)], [None, "main", "main", None])
+
     def test_acts_in_names(self):
         for name, expected in (("Act 1 - Guide", ["1"]), ("Acts 5 & 6 - Guide", ["5", "6"]), ("Act 2-4", ["2", "3", "4"]), ("act_3.build", ["3"]), ("My Endgame", ["final"]),
                                ("SRS · Akt 1–2 · Bosse · 1.0", ["1", "2"]), ("End Game - Build", ["final"]), ("Campaign Variant", list("123456")), ("ZiggyD - Leveling", list("123456")),

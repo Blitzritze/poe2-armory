@@ -57,7 +57,7 @@ def levels(x: dict) -> list[int] | None:
     v = [n for n in map(whole, v if isinstance(v, list) else [v]) if n is not None][:2]
     if not v:
         return None
-    a, b = v[0], v[1] if len(v) == 2 else 100
+    a, b = sorted(v) if len(v) == 2 else (v[0], max(100, v[0]))
     return [a, b] if a > 1 or b < 100 else None
 
 
