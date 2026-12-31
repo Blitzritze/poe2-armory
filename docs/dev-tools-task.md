@@ -119,7 +119,7 @@ Fill in the state and one sentence of evidence, and push the table after every s
 | 3. Build files | done | 3 rules. One mistake, fixed |
 | 3. Passive tree | done | 2 rules, up to 20 passives for `shortest` and 11 for `cheapest`. No mistake |
 | 3. More examples, and `CI=1` twice | done | Five times 2000 examples for each rule: nothing new. The first two runs with `CI=1` were not quite the same, because of the order of sets. Fixed: every example of three starts is the same. One normal run takes about 25 seconds |
-| 4. All checks, fresh clone | | |
+| 4. All checks, fresh clone | done | On `a6d19bc`, afterwards only this table has changed: `ruff check .` without a message, unittest 1747 tests with 18 skipped, pytest 1729 passed and 18 skipped, everything is translated. The same in a fresh clone with `CI=1` and without network. All 46 files also pass by themselves. One test of `test_pob_calc` failed on the way: it counted before the page was told about an answer, in 2 of 300 runs, also in 1.20.0. Fixed, 0 of 500. Not checked: Windows, the real Path of Building 2, the page in a browser and in the overlay |
 
 **Mistakes found by the made-up input:**
 
