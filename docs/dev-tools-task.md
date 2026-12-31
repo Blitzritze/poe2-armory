@@ -114,11 +114,15 @@ Fill in the state and one sentence of evidence, and push the table after every s
 | 1. Every file by itself | done | All 45 files, without network. Two tests in `test_skill_weapons` failed: they needed a tree that `test_interrupted` had loaded from the network. Fixed, and also two tests that wrote into `_app/game-data` |
 | 2. B023, one line for each real mistake | done | No real mistake. All 21 are functions that are only called in the same turn of the loop |
 | 2. The other rules | done | 10 `from e`, 4 imports nobody used, 4 names with a `_`. Two of B007 and the one of B008 are false alarms: `held` is used by a function above the loop, and the time is meant to be read only once |
-| 3. Items | | |
-| 3. Export codes | | |
-| 3. Build files | | |
-| 3. Passive tree | | |
+| 3. Items | done | 4 rules. One mistake that no player can see, fixed |
+| 3. Export codes | done | 3 rules, also for everything the app does with a code it has read. No mistake |
+| 3. Build files | done | 3 rules. One mistake, fixed |
+| 3. Passive tree | done | 2 rules, up to 20 passives for `shortest` and 11 for `cheapest`. No mistake |
 | 3. More examples, and `CI=1` twice | | |
 | 4. All checks, fresh clone | | |
 
-**Mistakes found by the made-up input:** (what, in which commit, or why it is left open)
+**Mistakes found by the made-up input:**
+
+- `build_file.levels`: a level range written backwards, [60, 50], applied at no level, so the skill, item or passive was never shown. Fixed in “read level ranges that a build file has backwards”
+- `poeitem.base_values`: an error for “+5 to Physical Damage”, a modifier the game does not have. Fixed in “do not expect two numbers in “+5 to Physical Damage””
+- Nothing is marked with `expectedFailure`
