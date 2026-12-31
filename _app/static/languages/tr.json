@@ -1653,7 +1653,9 @@
     "You need this key in the game. Please choose a different one.": "Bu tuş sana oyunda lazım. Lütfen başka bir tuş seç.",
     "there was no backup, the app has found the characters by their folders": "yedek yoktu, uygulama karakterleri klasörlerinden buldu",
     "The damaged files are still in their folder, with “damaged” in their names.": "Hasarlı dosyalar hâlâ kendi klasörlerinde, adlarında “damaged” geçiyor.",
-    "Please check at the top whether the right character is selected.": "Lütfen yukarıda doğru karakterin seçili olup olmadığına bak."
+    "Please check at the top whether the right character is selected.": "Lütfen yukarıda doğru karakterin seçili olup olmadığına bak.",
+    "Effects on holidays": "Özel günlerde efektler",
+    "For example fireworks at New Year and snow at Christmas. Only on these days, and only while the app is in front.": "Örneğin yılbaşında havai fişek, Noel’de kar. Yalnızca o günlerde ve yalnızca uygulama öndeyken."
   },
   "server": {
     "Texts of your game": "Oyununun metinleri",

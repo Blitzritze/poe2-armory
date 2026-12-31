@@ -16,8 +16,8 @@ const DESIGN_PALETTES = [
 function readDesign() {
   try {
     const d = JSON.parse(localStorage.getItem('armory-design') || '{}');
-    return { theme: d.theme === 'classic' ? 'classic' : 'modern', palette: DESIGN_PALETTES.some(p => p.id === d.palette) ? d.palette : 'sapphire' };
-  } catch { return { theme: 'modern', palette: 'sapphire' }; }
+    return { theme: d.theme === 'classic' ? 'classic' : 'modern', palette: DESIGN_PALETTES.some(p => p.id === d.palette) ? d.palette : 'sapphire', holidays: d.holidays !== false };
+  } catch { return { theme: 'modern', palette: 'sapphire', holidays: true }; }
 }
 
 function applyDesign(d) {
@@ -74,6 +74,7 @@ function designChoiceHtml() {
     <div class="dw-palettes ${modern ? '' : 'off'}">${DESIGN_PALETTES.map(p =>
       `<button class="dw-colour ${p.id === d.palette ? 'active' : ''}" data-dw-palette="${p.id}" aria-pressed="${p.id === d.palette}" title="${esc(p.name)}" style="--s1:${p.a};--s2:${p.b}"><i></i><span>${p.name}</span></button>`).join('')}
     </div>
+    ${modern ? L`<label class="set-row dw-holidays" title="For example fireworks at New Year and snow at Christmas. Only on these days, and only while the app is in front."><span>Effects on holidays</span><span class="switch"><input type="checkbox" data-dw-holidays ${d.holidays ? 'checked' : ''}><span class="track"></span></span></label>` : ''}
     ${languageChoiceHtml()}
   </div>`;
 }
@@ -91,6 +92,7 @@ document.addEventListener('click', e => {
   if (t) return setDesign({ theme: t.dataset.dwTheme });
   if (p) return setDesign({ palette: p.dataset.dwPalette, theme: 'modern' });
 });
+document.addEventListener('change', e => { if (e.target.matches('[data-dw-holidays]')) setDesign({ holidays: e.target.checked }); });
 // If the design is changed in another window of the same view (e.g. a second browser tab), follow here
 window.addEventListener('storage', e => {
   if (e.key !== 'armory-design') return;

@@ -1652,7 +1652,9 @@
     "You need this key in the game. Please choose a different one.": "このキーはゲームで使います。別のキーを選んでください。",
     "there was no backup, the app has found the characters by their folders": "バックアップがなかったため、アプリがフォルダからキャラクターを見つけました",
     "The damaged files are still in their folder, with “damaged” in their names.": "破損したファイルは、名前に「damaged」が付いて元のフォルダに残っています。",
-    "Please check at the top whether the right character is selected.": "上部で正しいキャラクターが選ばれているか確認してください。"
+    "Please check at the top whether the right character is selected.": "上部で正しいキャラクターが選ばれているか確認してください。",
+    "Effects on holidays": "祝日の演出",
+    "For example fireworks at New Year and snow at Christmas. Only on these days, and only while the app is in front.": "たとえば新年には花火、クリスマスには雪。その日だけ、アプリが前面にある間だけ表示されます。"
   },
   "server": {
     "Texts of your game": "ゲームのテキスト",

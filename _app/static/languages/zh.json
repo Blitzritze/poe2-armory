@@ -1652,7 +1652,9 @@
     "You need this key in the game. Please choose a different one.": "這個按鍵在遊戲中會用到，請選擇其他按鍵。",
     "there was no backup, the app has found the characters by their folders": "沒有備份，程式已從資料夾找到角色",
     "The damaged files are still in their folder, with “damaged” in their names.": "損壞的檔案仍在原本的資料夾裡，檔名帶有「damaged」。",
-    "Please check at the top whether the right character is selected.": "請在上方確認選取的是正確的角色。"
+    "Please check at the top whether the right character is selected.": "請在上方確認選取的是正確的角色。",
+    "Effects on holidays": "節日特效",
+    "For example fireworks at New Year and snow at Christmas. Only on these days, and only while the app is in front.": "例如新年的煙火和聖誕節的雪。只在這些日子，而且只在程式位於最前面時顯示。"
   },
   "server": {
     "Texts of your game": "遊戲文字",

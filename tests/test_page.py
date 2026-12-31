@@ -2479,6 +2479,56 @@ class Chances(Page):
         self.assertEqual(shown[4], "Worst case: the wrong modifier stays for good.")
 
 
+class Holidays(Page):
+    # The whole file in a page that only counts. “tick” is the next picture, “later” what waits for its time
+    PAGE = r"""
+        const heard = {}, listen = (n, f) => { (heard[n] ??= []).push(f); }, fire = n => heard[n].forEach(f => f()), waiting = new Map(), html = { dataset: {}, style: { setProperty(k, v) { this[k] = v; }, removeProperty(k) { delete this[k]; } } };
+        const canvases = [], frames = new Map(); let ids = 0, clock = 0, design = { theme: 'modern', holidays: true }, focus = true, calm = false, minute;
+        const drawn = { calls: 0, bad: 0 }, context = new Proxy({}, { set: () => true, get: (_, k) => (...x) => { drawn.calls++; if (x.some(v => typeof v === 'number' && !Number.isFinite(v))) drawn.bad++; return k === 'createRadialGradient' ? { addColorStop() {} } : undefined; } });
+        class Now extends Date { constructor(...x) { super(...(x.length ? x : [Now.at])); } } Now.at = new Date(2027, 11, 24, 12).getTime();
+        const page = { readDesign: () => design, window: { devicePixelRatio: 1, addEventListener: listen }, location: { search: given?.search || '' }, innerWidth: 1300, innerHeight: 800, Date: Now, performance: { now: () => clock },
+            document: { hidden: false, hasFocus: () => focus, addEventListener: listen, documentElement: html, querySelector: () => null, body: { prepend: x => canvases.push(x) },
+                createElement: () => ({ setAttribute() {}, getContext: () => context, classes: new Set(), classList: { toggle(n, on) { this.on = on; } }, remove() { canvases.splice(canvases.indexOf(this), 1); } }) },
+            matchMedia: () => ({ matches: calm }), requestAnimationFrame: f => { frames.set(++ids, f); return ids; }, cancelAnimationFrame: i => frames.delete(i), setInterval: f => { minute = f; },
+            setTimeout: f => { waiting.set(++ids, f); return ids; }, clearTimeout: i => waiting.delete(i) };
+        const start = () => new Function(...Object.keys(page), code + '\nreturn { easterSunday, holidayOn, HOLIDAYS, Holiday };')(...Object.values(page));
+        const tick = (n = 1) => { for (; n--;) { clock += 34; const now = [...frames.values()]; frames.clear(); now.forEach(f => f(clock)); } }, later = () => { const now = [...waiting.values()]; waiting.clear(); now.forEach(f => f()); };
+        """
+
+    def test_easter(self):
+        sundays = {2024: "3-31", 2025: "4-20", 2026: "4-5", 2027: "3-28", 2028: "4-16", 2029: "4-1", 2030: "4-21", 2038: "4-25", 2049: "4-18", 2285: "3-22"}
+        self.assertEqual(self.run_page("holidays.js", [], self.PAGE + "const d = start().easterSunday(given.year); return `${d.getMonth() + 1}-${d.getDate()}`;", *({"year": y} for y in sundays)), list(sundays.values()))
+
+    def test_the_days(self):
+        days = {"2027-12-23": None, "2027-12-24": "christmas", "2027-12-26": "christmas", "2027-12-27": None, "2027-12-30": None, "2027-12-31": "newyear", "2028-01-01": "newyear", "2028-01-02": None,
+                "2027-03-25": None, "2027-03-26": "easter", "2027-03-29": "easter", "2027-03-30": None, "2028-04-17": "easter"}
+        shown = self.run_page("holidays.js", [], self.PAGE + "const [y, m, d] = given.day.split('-').map(Number), { holidayOn } = start(); return [0, 23].map(h => holidayOn(new Date(y, m - 1, d, h, 59))?.id ?? null);", *({"day": d} for d in days))
+        self.assertEqual(shown, [[x, x] for x in days.values()])
+
+    def test_every_effect_can_be_drawn_for_a_long_time(self):
+        """Ten minutes: nothing without a place, and it does not get more and more."""
+        shown = self.run_page("holidays.js", [], self.PAGE + """start(); tick(600); const first = drawn.calls; tick(17000); const before = drawn.calls; tick(600);
+            return [html.dataset.holiday, first > 0, drawn.bad, drawn.calls - before < first * 3];""", *({"search": f"?holiday={x}"} for x in ("newyear", "christmas", "easter")))
+        self.assertEqual(shown, [[x, True, 0, True] for x in ("newyear", "christmas", "easter")])
+
+    def test_only_while_the_app_is_in_front(self):
+        """On top of the game it must not cost anything."""
+        shown = self.run_page("holidays.js", [], self.PAGE + """start(); const out = [], look = () => out.push([frames.size, canvases[0].classList.on]);
+            tick(3); look(); focus = false; fire('blur'); tick(); look(); later(); tick(); look(); focus = true; fire('focus'); tick(); look(); page.document.hidden = true; fire('visibilitychange'); later(); look(); return out;""", {})[0]
+        self.assertEqual(shown, [[1, True], [1, False], [0, False], [1, True], [0, False]])
+
+    def test_when_there_is_none(self):
+        shown = self.run_page("holidays.js", [], self.PAGE + """Object.assign(design, given.design); calm = !!given.calm; start(); return [html.dataset.holiday ?? null, html.style['--holiday-mark'] ?? null, canvases.length, frames.size];""",
+                              {}, {"design": {"theme": "classic"}}, {"design": {"holidays": False}}, {"search": "?holiday=none"}, {"calm": True})
+        self.assertEqual(shown, [["christmas", '"🎄"', 1, 1], [None, None, 0, 0], [None, None, 0, 0], [None, None, 0, 0], ["christmas", '"🎄"', 0, 0]])
+
+    def test_a_page_that_stays_open(self):
+        """It begins and ends at midnight, and with the switch in the settings."""
+        shown = self.run_page("holidays.js", [], self.PAGE + """start(); const out = [], look = () => out.push([html.dataset.holiday ?? null, canvases.length, frames.size]);
+            look(); minute(); look(); Now.at = new Date(2027, 11, 27).getTime(); minute(); look(); Now.at = new Date(2027, 11, 31).getTime(); minute(); look(); design.holidays = false; fire('designchange'); look(); return out;""", {})[0]
+        self.assertEqual(shown, [["christmas", 1, 1], ["christmas", 1, 1], [None, 0, 0], ["newyear", 1, 1], [None, 0, 0]])
+
+
 class WordsOfTheGame(Page):
     def test_the_note_about_the_language_of_the_game(self):
         """The settings are drawn before the page has heard in which language the game runs. Whoever chose a language there read “Your game is in English” until they opened the tab again."""

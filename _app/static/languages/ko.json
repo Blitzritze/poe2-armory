@@ -1652,7 +1652,9 @@
     "You need this key in the game. Please choose a different one.": "이 키는 게임에서 쓰입니다. 다른 키를 선택하세요.",
     "there was no backup, the app has found the characters by their folders": "백업이 없어 앱이 폴더를 보고 캐릭터를 찾았습니다",
     "The damaged files are still in their folder, with “damaged” in their names.": "손상된 파일은 이름에 “damaged”가 붙어 원래 폴더에 그대로 있습니다.",
-    "Please check at the top whether the right character is selected.": "위쪽에서 올바른 캐릭터가 선택되어 있는지 확인하세요."
+    "Please check at the top whether the right character is selected.": "위쪽에서 올바른 캐릭터가 선택되어 있는지 확인하세요.",
+    "Effects on holidays": "기념일 효과",
+    "For example fireworks at New Year and snow at Christmas. Only on these days, and only while the app is in front.": "예를 들어 새해에는 불꽃놀이, 크리스마스에는 눈이 나옵니다. 해당 날짜에만, 앱이 맨 앞에 있을 때만 보입니다."
   },
   "server": {
     "Texts of your game": "게임 텍스트",

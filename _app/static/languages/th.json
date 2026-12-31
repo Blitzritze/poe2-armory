@@ -1652,7 +1652,9 @@
     "You need this key in the game. Please choose a different one.": "ปุ่มนี้ต้องใช้ในเกม โปรดเลือกปุ่มอื่น",
     "there was no backup, the app has found the characters by their folders": "ไม่มีข้อมูลสำรอง แอปจึงหาตัวละครจากโฟลเดอร์",
     "The damaged files are still in their folder, with “damaged” in their names.": "ไฟล์ที่เสียหายยังอยู่ในโฟลเดอร์เดิม โดยมีคำว่า “damaged” ในชื่อ",
-    "Please check at the top whether the right character is selected.": "โปรดดูด้านบนว่าเลือกตัวละครถูกตัวหรือไม่"
+    "Please check at the top whether the right character is selected.": "โปรดดูด้านบนว่าเลือกตัวละครถูกตัวหรือไม่",
+    "Effects on holidays": "เอฟเฟกต์ในวันเทศกาล",
+    "For example fireworks at New Year and snow at Christmas. Only on these days, and only while the app is in front.": "เช่น ดอกไม้ไฟในวันปีใหม่และหิมะในวันคริสต์มาส เฉพาะในวันเหล่านั้น และเฉพาะตอนที่แอปอยู่ด้านหน้าสุด"
   },
   "server": {
     "Texts of your game": "ข้อความของเกม",

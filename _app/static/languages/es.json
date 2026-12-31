@@ -1652,7 +1652,9 @@
     "You need this key in the game. Please choose a different one.": "Esta tecla la necesitas en el juego. Elige otra.",
     "there was no backup, the app has found the characters by their folders": "no había copia de seguridad, la app ha encontrado los personajes por sus carpetas",
     "The damaged files are still in their folder, with “damaged” in their names.": "Los archivos dañados siguen en su carpeta, con «damaged» en el nombre.",
-    "Please check at the top whether the right character is selected.": "Comprueba arriba si está seleccionado el personaje correcto."
+    "Please check at the top whether the right character is selected.": "Comprueba arriba si está seleccionado el personaje correcto.",
+    "Effects on holidays": "Efectos en los días festivos",
+    "For example fireworks at New Year and snow at Christmas. Only on these days, and only while the app is in front.": "Por ejemplo, fuegos artificiales en Año Nuevo y nieve en Navidad. Solo en esos días y solo mientras la app está en primer plano."
   },
   "server": {
     "Texts of your game": "Textos de tu juego",

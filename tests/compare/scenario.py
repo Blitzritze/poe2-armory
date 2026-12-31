@@ -185,7 +185,7 @@ class Run:
         page.on("console", lambda m: self.notes.append(f"console: {m.text}") if m.type == "error" and "Failed to load resource" not in m.text else None)
         page.on("dialog", self.dialog)
         ctx.route(re.compile(r"^https?://(?!127\.0\.0\.1)"), lambda r: r.fulfill(body=""))
-        page.goto(f"http://127.0.0.1:{self.port}{path}")
+        page.goto(f"http://127.0.0.1:{self.port}{path}{'&' if '?' in path else '?'}holiday=none")  # whatever day it is
         self.page = page
         return page
 

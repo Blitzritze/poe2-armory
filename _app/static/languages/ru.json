@@ -1653,7 +1653,9 @@
     "You need this key in the game. Please choose a different one.": "Эта клавиша нужна тебе в игре. Выбери другую.",
     "there was no backup, the app has found the characters by their folders": "резервной копии не было, приложение нашло персонажей по их папкам",
     "The damaged files are still in their folder, with “damaged” in their names.": "Повреждённые файлы остались в своей папке, в их именах есть «damaged».",
-    "Please check at the top whether the right character is selected.": "Проверь вверху, выбран ли нужный персонаж."
+    "Please check at the top whether the right character is selected.": "Проверь вверху, выбран ли нужный персонаж.",
+    "Effects on holidays": "Эффекты в праздники",
+    "For example fireworks at New Year and snow at Christmas. Only on these days, and only while the app is in front.": "Например, фейерверк на Новый год и снег на Рождество. Только в эти дни и только пока приложение на переднем плане."
   },
   "server": {
     "Texts of your game": "Тексты твоей игры",

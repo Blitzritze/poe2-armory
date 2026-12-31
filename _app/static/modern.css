@@ -51,6 +51,12 @@ html[data-theme="modern"] input[type=checkbox], html[data-theme="modern"] input[
 html[data-theme="modern"] kbd { background: var(--m-f3); border-color: var(--m-line2); border-radius: 6px; font-family: var(--m-font); }
 html[data-theme="modern"] main { padding: 24px 26px 50px; }
 
+/* ---------- Holidays (holidays.js): behind everything, the windows let a little of it through ---------- */
+html[data-theme="modern"][data-holiday] body { isolation: isolate; }
+.holiday { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .6s; } .holiday.on { opacity: .9; }
+html[data-theme="modern"][data-holiday]:not(.overlay) main .window { --m-f1: rgba(18, 18, 23, .55); }  /* in the overlay they are glass anyway */
+html[data-theme="modern"][data-holiday] .brand .plate.large::before { content: var(--holiday-mark); content: var(--holiday-mark) / ""; font-size: 16px; color: #000; }
+
 /* ---------- Header (browser) ---------- */
 html[data-theme="modern"] .topbar {
   position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 18px; padding: 10px 22px;
