@@ -12,6 +12,7 @@
 - `test_item_text.py`: odd item texts: strange price notes, long gaps, corrupted and enchanted items.
 - `test_data_files.py`: files of the app with a wrong letter or a mark at the start, as an editor may save them.
 - `test_interrupted.py`: a full disk or a file that is open in another program, in the middle of an action.
+- `test_properties.py`: rules that have to be true for any input, tried with made-up items, export codes, build files and trees. Needs Hypothesis (`python -m pip install -r tests/requirements.txt`). `ARMORY_EXAMPLES=2000` tries ten times as many.
 - `test_page.py`: single functions of the page, run by Node.js without a browser.
 - `test_languages.py`: the language files, and the note about translations that nobody has proofread. Needs Node.js.
 - `compare`: compares two versions of the app, see below.
