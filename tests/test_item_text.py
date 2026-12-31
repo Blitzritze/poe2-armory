@@ -197,6 +197,13 @@ class Lines(unittest.TestCase):
         self.assertEqual(self.changes("Gloves", "10% reduced Cast Speed"), ({"Cast Speed": -10}, {}))
 
 
+class WhatTheBaseHas(unittest.TestCase):
+    def test_one_number_where_two_belong(self):
+        """No modifier of the game says “+5 to Physical Damage”. If one does some day, it is not known what the base has without it, but the rest goes on."""
+        item = ring("+5 to Physical Damage", "Adds 1 to 2 Physical Damage", "--------", "Physical Damage: 5-9", "Armour: 30", "+10 to Armour")
+        self.assertEqual(poeitem.base_values(item), {"Physical Damage": [4.0, 7.0], "Armour": [20.0]})
+
+
 class OlderPanel(unittest.TestCase):
     """Until 1.12.1 the app did not know these mods. Whatever they gave became part of the base when the character panel was read, and must not count twice now."""
     LIFE = RING.replace("Sapphire", "Ruby").replace("Rings", "Belts") + '\n{ Prefix Modifier "Virile" (Tier: 1) — Life  — 20% Increased }\n+100(100-109) to maximum Life'

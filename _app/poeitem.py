@@ -436,7 +436,7 @@ def base_values(item: dict) -> dict[str, list[float]]:
     for label, shown in item["properties"]:
         if label in ("Armour", "Evasion Rating", "Energy Shield", "Physical Damage"):
             word, both = label.removesuffix(" Rating"), label == "Physical Damage"
-            added = [v for t, v in lines if t in (f"Adds # to # {label}", f"# to {label}", f"# to maximum {label}")]
+            added = [v for t, v in lines if t in ((f"Adds # to # {label}",) if both else (f"# to {label}", f"# to maximum {label}"))]
             more = sum(v[0] for t, v in lines if t.startswith("#% increased ") and word in t and (_LOCAL_WEAPON if both else _LOCAL_ARMOUR).fullmatch(t))
             values_ = [_decimal(x) for x in re.findall(r"\d+(?:[.,]\d+)?", shown)]
             share = max(.01, 1 + more / 100) * max(.01, 1 + (item["quality"] or 0) / 100)
