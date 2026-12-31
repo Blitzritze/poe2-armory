@@ -39,6 +39,11 @@ class Demo(unittest.TestCase):
 class Equip(Demo):
     def setUp(self):
         super().setUp()
+        clean = mock.patch.dict(server.STATUS, {"_gear_done": [], "_gear_setup": False, "gear_set": 1})  # a new list: the app adds to it, and the one of another test stays as it is
+        clean.start()
+        self.addCleanup(clean.stop)
+        for key in ("gear_last", "_gear_before"):
+            server.STATUS.pop(key, None)
         server.new_drop(GLOVES)
         server.new_drop(OTHER)  # with something left in it the file is written and not deleted
         self.web = server.SingleServer(("127.0.0.1", 0), server.Handler)
