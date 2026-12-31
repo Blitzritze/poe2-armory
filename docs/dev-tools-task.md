@@ -118,7 +118,7 @@ Fill in the state and one sentence of evidence, and push the table after every s
 | 3. Export codes | done | 3 rules, also for everything the app does with a code it has read. No mistake |
 | 3. Build files | done | 3 rules. One mistake, fixed |
 | 3. Passive tree | done | 2 rules, up to 20 passives for `shortest` and 11 for `cheapest`. No mistake |
-| 3. More examples, and `CI=1` twice | | |
+| 3. More examples, and `CI=1` twice | done | Five times 2000 examples for each rule: nothing new. The first two runs with `CI=1` were not quite the same, because of the order of sets. Fixed: every example of three starts is the same. One normal run takes about 25 seconds |
 | 4. All checks, fresh clone | | |
 
 **Mistakes found by the made-up input:**
