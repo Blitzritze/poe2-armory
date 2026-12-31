@@ -755,5 +755,19 @@ class Import(Case):
             server.check_build_files([{"id": "../../character.json"}])
 
 
+class Hints(unittest.TestCase):
+    def test_a_long_hint(self):
+        """Whether a line is an item was looked up for every group of its words, however long. The names of bases have up to four."""
+        self.assertTrue(build_file.is_item("Cracked Withered Old Wand of the Spark", {"Withered Old Wand"}))
+        asked = []
+
+        class Bases(set):
+            def __contains__(self, name):
+                asked.append(name)
+                return False
+        self.assertFalse(build_file.is_item("a " * 1000, Bases()))
+        self.assertLess(len(asked), 10_000)
+
+
 if __name__ == "__main__":
     unittest.main()

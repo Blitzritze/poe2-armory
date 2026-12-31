@@ -216,11 +216,14 @@ def skills(d: dict, names: dict[str, str]) -> tuple[list[dict], list[str]]:
 
 # --- Gear ---------------------------------------------------------------------------------------
 
+MOST_WORDS = 8  # of the name of a base. The longest one has four
+
+
 def is_item(row: str, bases: set[str]) -> bool:
     """“Withered Wand”, “Crone Knife (Dex/Int Base)” or a magic item such as “Withered Wand of the Spark”"""
     name = re.sub(r"\s*\(.*?\)$", "", row)
     words = name.split()
-    return name in bases or not re.search(r"[\d%:]", row) and any(" ".join(words[i:j]) in bases for i in range(len(words)) for j in range(i + 2, len(words) + 1))
+    return name in bases or not re.search(r"[\d%:]", row) and any(" ".join(words[i:j]) in bases for i in range(len(words)) for j in range(i + 2, min(len(words), i + MOST_WORDS) + 1))
 
 
 def item_text(text: str, bases: set[str]) -> tuple[str, list[str], list[str], str]:
