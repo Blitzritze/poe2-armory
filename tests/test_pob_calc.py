@@ -1305,6 +1305,9 @@ class App(WithApp):
         self.assertIsNone(server.pob_news(), "it is the newest")
         server.POB_NEWEST.update(version="0.28.0")
         self.assertEqual(server.pob_news(), {"newest": "0.28.0", "seen": False})
+        end = time.monotonic() + 10
+        while server.CALCULATOR.thread and time.monotonic() < end:  # the answer is there a moment before the page is told about it
+            time.sleep(.005)
         started, results = self.process.started, server.STATUS["pob_results"]
         self.assertTrue(server.pob_action({"action": "seen", "version": "0.28.0"})["ok"])
         self.assertEqual((server.pob_news(), self.process.started, server.STATUS["pob_results"]), ({"newest": "0.28.0", "seen": True}, started, results), "nothing is calculated again")
