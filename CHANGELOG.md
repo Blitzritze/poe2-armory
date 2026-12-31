@@ -5,6 +5,15 @@ What has changed for players, newest version first. The app shows this text befo
 <!-- For every version: ## 1.2.3 (2026-12-31), a short text if there is something to say, then any of
 ### Important, ### New, ### Changed, ### Fixed, ### Known issues with a list. Other headings are not shown. -->
 
+## 1.20.1 (2026-12-31)
+
+### Fixed
+
+- **Export codes and build files:** one with content that the game cannot have written no longer blocks the app. Such lines are left out
+- **Build files:** level ranges written backwards, such as 60 to 50, are read. Until now the skill, item or passive was never shown
+- **Passive tree:** a passive that a guide gives to both weapon sets no longer stands under set 2 in the final tree
+- **Restart:** a page that is still open goes on after the app was restarted. Now and then it said that the app is not running
+
 ## 1.20.0 (2026-12-31)
 
 ### Important
