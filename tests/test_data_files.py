@@ -88,8 +88,7 @@ class Files(unittest.TestCase):
             with mock.patch.object(translation, "save", side_effect=OSError(28, "No space left on device")):
                 self.assertEqual([server.state()["calculated"] for _ in range(2)], [shown] * 2, "it is worked out again every time")
                 full = server.with_enchants(server.read_char())
-                with mock.patch.object(tree, "DIR", self.base), mock.patch.object(tree, "find_class", lambda name: (None, {"title": "Brute", "name": "Warbringer"})):
-                    (self.base / "compact.json").write_text("{}", encoding="utf-8")
+                with mock.patch.object(tree, "there", lambda: True), mock.patch.object(tree, "find_class", lambda name: (None, {"title": "Brute", "name": "Warbringer"})):
                     self.assertEqual(server.right_ascendancy({**char, "class": "Warrior / Brute"})["class"], "Warrior / Warbringer")
                 with mock.patch.multiple(ai, not_ready=lambda: None, _ai_settings=dict):
                     self.assertFalse(ai.off())

@@ -22,7 +22,7 @@ import server  # noqa: E402
 class Profiles(unittest.TestCase):
     def setUp(self):
         self.old = (server.BASE, server.C, characters.recycle, dict(server.STATUS))
-        self.base, self.bin = Path(tempfile.mkdtemp()), Path(tempfile.mkdtemp())
+        self.base, self.bin = Path(tempfile.mkdtemp()).resolve(), Path(tempfile.mkdtemp()).resolve()  # on GitHub it is a short name, RUNNER~1
         for n in ("A", "B", "C"):
             shutil.copytree(ROOT / "tests" / "demo" / "Briarwen", self.base / n)
         characters.write_index(self.base, {"active": "A", "profiles": [{"folder": n, "created": ""} for n in "ABC"]})

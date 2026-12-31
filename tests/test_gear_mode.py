@@ -68,6 +68,17 @@ class GearMode(unittest.TestCase):
         f = server.archive_file()
         return f.read_text(encoding="utf-8") if f.exists() else ""
 
+    def small_tree(self) -> None:
+        """Only what the app looks up for the ring. The real tree is loaded from the network, so it is not there on GitHub."""
+        class Nodes(dict):
+            def __missing__(self, k):
+                return {"n": k, "t": "small"}
+        nodes = Nodes({"34785": {"n": "Unfurled Finger", "t": "notable", "s": ["+1 Ring Slot"]}})
+        for p in (mock.patch.object(server.tree, "there", lambda: True), mock.patch.object(server.tree, "compact", lambda load=True: {"nodes": nodes, "edges": [], "classes": []}),
+                  mock.patch.dict(server._ALLOCATED, clear=True)):
+            p.start()
+            self.addCleanup(p.stop)
+
     def third_ring(self, there: bool) -> None:
         """Allocates the notable “Unfurled Finger” (+1 Ring Slot), or takes it back."""
         t = server.tree.read(server.C.tree)
@@ -77,6 +88,7 @@ class GearMode(unittest.TestCase):
 
     def test_the_third_ring(self):
         """The app had no place for it, although one notable gives a third ring slot."""
+        self.small_tree()
         life = lambda: poeitem.total(server.read_gear()[0]).get("life")  # noqa: E731
         self.assertEqual(poeitem.ring_slots(), ["ring1", "ring2"])
         self.third_ring(True)
@@ -94,6 +106,7 @@ class GearMode(unittest.TestCase):
         self.assertEqual((self.worn()["ring3"], server.no_place(poeitem.parse(new), "ring3")), ("New Three", ""), "nothing is lost")
 
     def test_a_ring_that_was_in_the_third_slot(self):
+        self.small_tree()
         self.third_ring(True)
         self.copy(item("New Three"))
         self.third_ring(False)
