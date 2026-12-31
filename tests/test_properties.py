@@ -82,7 +82,7 @@ def damaged(draw, whole, by: str = "\n", most: int = 4):
 
 # --- Items --------------------------------------------------------------------------------------------
 
-CLASSES = [*poeitem.SLOT_FOR_CLASS, *sorted(poeitem.TWO_HANDED | poeitem.PAIRS | poeitem.CASTER | {"Spears"}), "Stackable Currency", "Skill Gems", "Jewels"]
+CLASSES = [*sorted(poeitem.SLOT_FOR_CLASS), *sorted(poeitem.TWO_HANDED | poeitem.PAIRS | poeitem.CASTER | {"Spears"}), "Stackable Currency", "Skill Gems", "Jewels"]
 number = st.one_of(st.integers(0, 40), st.integers(0, 3000), pick([0, 1, 100, 4_000_000_000])).map(str)
 amount = often(number, st.tuples(number, pick(".,"), st.integers(0, 99)).map(lambda x: f"{x[0]}{x[1]}{x[2]}"))
 rolled = st.tuples(pick(["", "+", "-", "+", ""]), amount, st.one_of(st.just(""), st.tuples(pick(["", "-"]), amount, pick(["", "-"]), amount).map(lambda x: f"({x[0]}{x[1]}-{x[2]}{x[3]})"))).map("".join)
@@ -353,11 +353,11 @@ def made_tree(draw, most: int, ascendancy: bool = False):
     edges = [["start" if not i else draw(often(pick(names[max(0, i - 3):i]), st.just("start"))), k] for i, k in enumerate(names)]
     edges += draw(some(st.lists(pick(["start", *names]), min_size=2, max_size=2, unique=True), 4))
     nodes = {"start": {"t": "start"}, **{k: {"t": "normal"} for k in names}}
-    for k in draw(st.sets(pick(names), max_size=2)):
+    for k in sorted(draw(st.sets(pick(names), max_size=2))):  # the order of a set is another one at every start, then a release would not see the same examples
         nodes[k]["u"] = draw(st.lists(pick([x for x in names if x != k]), min_size=1, max_size=2, unique=True))
-    for k in draw(st.sets(pick(names), max_size=3)) if ascendancy else ():
+    for k in sorted(draw(st.sets(pick(names), max_size=3))) if ascendancy else ():
         nodes[k]["a"] = "Druid1"
-    for k in draw(st.sets(pick(names), max_size=1)) if ascendancy else ():
+    for k in sorted(draw(st.sets(pick(names), max_size=1))) if ascendancy else ():
         nodes[k]["t"] = "asc-start"
     return {"nodes": nodes, "edges": edges}
 
@@ -398,7 +398,7 @@ class PassiveTree(unittest.TestCase):
         there are only points of the same set), and nothing stays that needs a passive that is gone. Some passives cost no point."""
         names, edges = [k for k in d["nodes"] if k != "start"], d["edges"]
         kinds = {k: data.draw(often(st.just("main"), pick(["set1", "set2"]))) for k in names}
-        for k in data.draw(st.sets(pick(names), max_size=2)):
+        for k in sorted(data.draw(st.sets(pick(names), max_size=2))):
             d["nodes"][k]["f"] = 1
         cost = {k: data.draw(st.integers(0 if "f" in d["nodes"][k] else -1, 12)) / 2 for k in names}  # one that is free gives no point back, so it is never taken back on its own, whatever that is worth
         need, more = data.draw(st.integers(1, 4)), data.draw(st.integers(0, 2))
@@ -411,7 +411,7 @@ class PassiveTree(unittest.TestCase):
                 seen |= new
             return seen - {"start"}
         whole = held(set(names))
-        free = {k for k in whole if data.draw(often(st.just(True), st.just(False)))}
+        free = {k for k in sorted(whole) if data.draw(often(st.just(True), st.just(False)))}
         there = {k: set(u) for k in whole if whole.issuperset(u := d["nodes"][k].get("u", ()))}  # others are there although what they need is not: nobody knows why, so that says nothing about them
         points = lambda x: sum("f" not in d["nodes"][k] for k in x)  # noqa: E731
         fits = [x for n in range(len(free) + 1) for x in map(set, itertools.combinations(sorted(free), n))
