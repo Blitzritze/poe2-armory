@@ -20,7 +20,7 @@ import updates  # noqa: E402
 NEW = "New"
 AREAS = {"ai": "AI", "tree": "Passive tree", "search": "Search strings", "import": "Build files and export codes", "update": "Updates", "app": "The app itself", "pob": "Path of Building 2",
          "data": "Game data and saving", "market": "Loot", "death": "What killed me?", "deaths": "What killed me?", "ui": "Design", "i18n": "Languages", "language": "Languages", "numbers": "Damage",
-         "gems": "Skills", "profiles": "Characters", "example": "Introduction", "advisor": "AI", "self-test": "Self-test"}
+         "gems": "Skills", "profiles": "Characters", "example": "Introduction", "advisor": "AI", "self-test": "Self-test", "server": "The app itself"}
 AREA = re.compile(r"(feat|fix|perf)(?:\(([^)]+)\))?!?: (.+)")
 
 
