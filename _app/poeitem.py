@@ -124,15 +124,25 @@ def read_price(note: str) -> dict | None:
 to_english = lambda text: None  # noqa: E731 - set by server.py: English form of an item from a game in another language
 
 
+MAX_ROWS, MAX_ROW, MAX_NUMBERS = 120, 500, 30  # of an item, in any language. The longest real ones have 40 lines, and 270 characters and 8 numbers in a line
+
+
+def like_the_game(row: str) -> bool:
+    """Whether the game could have written this line. Its numbers never have ten digits."""
+    return len(row) <= MAX_ROW and len(digits := re.findall(r"\d+", row)) <= MAX_NUMBERS and all(len(x) < 10 for x in digits)
+
+
 def parse(text: str) -> dict | None:
-    """Takes a copied item text apart. Returns None if it is not a PoE item text."""
+    """Takes a copied item text apart. Returns None if it is not a PoE item text. Lines that cannot be from the game are left out."""
     text = (text or "").replace("\r\n", "\n").strip()
     if not text.startswith("Item Class:"):
         text = to_english(text)  # only stored texts from before 1.0.0, new ones are translated when they are copied
         if not text:
             return None
     sections, cur = [], []
-    for line in text.split("\n"):
+    for line in text.split("\n")[:MAX_ROWS]:
+        if not like_the_game(_GAP.sub(" ", line)):
+            continue
         if line.strip() == SEP:
             sections.append(cur)
             cur = []

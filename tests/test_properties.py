@@ -54,7 +54,7 @@ pick_long = lambda x: st.integers(0, len(x) - 1).map(lambda i: x[i])  # noqa: E7
 
 # --- Damage -------------------------------------------------------------------------------------------
 
-BITS = ["", " ", "\n", "-", "--------", "{", "}", "(", ")", ":", "%", "+", "1", "0", "-1", "9" * 9, "1.5", "1,5", ".", ",", "/", '"', "—", "–", "\u00a0", "\ufeff", "٣", "²", "½", "力", "ß", "\x00", "<", ">", "&", "#"]
+BITS = ["", " ", "\n", "-", "--------", "{", "}", "(", ")", ":", "%", "+", "1", "0", "-1", "9" * 9, "9" * 400, "1.5", "1,5", ".", ",", "/", '"', "—", "–", "\u00a0", "\ufeff", "٣", "²", "½", "力", "ß", "\x00", "<", ">", "&", "#"]
 
 
 @st.composite
@@ -148,7 +148,7 @@ class Items(unittest.TestCase):
         if item is None:
             return
         for work in (poeitem.values, poeitem.more_stats, poeitem.effects, poeitem.base_values, poeitem.flask_values, poeitem.charm_values, poeitem.stack_amount, poeitem.category_of):
-            work(item)
+            json.dumps(work(item), allow_nan=False)  # the page can read it
         self.assertGreaterEqual((item["price"] or {"quantity": 0})["quantity"], 0)
 
     @settings(RULES)
@@ -158,7 +158,7 @@ class Items(unittest.TestCase):
         event(f"item: {item is not None}, worn: {sum(x is not None for x in equip.values())}")
         with mock.patch.object(poeitem, "allocated", lambda: allocated):
             poeitem.total(equip)
-            poeitem.calculate(equip, char)
+            json.dumps(poeitem.calculate(equip, char), allow_nan=False)
             poeitem.other_sets(equip, char)
             if item:
                 comparison = poeitem.compare(item, equip, char)

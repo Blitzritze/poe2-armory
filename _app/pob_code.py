@@ -315,7 +315,7 @@ def affix_names(name: str, bases: dict) -> dict[str, str]:
 def harmless(row: str) -> bool:
     """The files of the app and the texts of the game have lines with a meaning: “helmet:” begins a slot in gear.txt, “=====” an entry in the archive, dashes a
     part of an item, “{ …” a modifier. A name or a modifier from a code must not look like one of them."""
-    return bool(row) and not re.search(r"^\S+(?: \S+)?:$|^gold:|^={3,}|^-{3,}|^\{|^(?:Item Class|Rarity|Requires|Sockets|Item Level|Quality|Stack Size|Note):|\d{10}", row, re.I)
+    return bool(row) and not re.search(r"^\S+(?: \S+)?:$|^gold:|^={3,}|^-{3,}|^\{|^(?:Item Class|Rarity|Requires|Sockets|Item Level|Quality|Stack Size|Note):", row, re.I) and poeitem.like_the_game(row)
 
 
 def rounded(x: float) -> int:
@@ -427,7 +427,7 @@ def _item(node: Node, rows: list[str], bases: dict, broken: dict) -> dict:
     if rows and rows[0].startswith("Item Class:"):  # put in as the game gives it
         found = poeitem.parse("\n".join(rows))
         known = found["class"] in CLASS.values() and found["name"] != "?"
-        if not known or any(re.search(r"^\S+(?: \S+)?:$|^gold:|^={3,}", r, re.I) for r in rows):
+        if not known or len(rows) > poeitem.MAX_ROWS or not all(map(poeitem.like_the_game, rows)) or any(re.search(r"^\S+(?: \S+)?:$|^gold:|^={3,}", r, re.I) for r in rows):
             return {**broken, "name": line(found["name"])}
         return {"name": found["name"], "text": "\n".join(rows), "unread": [], "problem": None}
     rarity = RARITY.get(rows[0].removeprefix("Rarity:").strip().upper()) if rows and rows[0].startswith("Rarity:") else None
@@ -553,7 +553,8 @@ def _item(node: Node, rows: list[str], bases: dict, broken: dict) -> dict:
                 [f"Sockets: {'S ' * sockets}"] if sockets else [], [f"Item Level: {one('Item Level')}"] if number(one("Item Level")) else [], [f"{r} (rune)" for r in runes], skills,
                 [z for m in mods if m["head"].startswith(("Implicit", "Enchant")) for z in (header(m), *m["lines"])],
                 [z for m in mods if not m["head"].startswith(("Implicit", "Enchant")) for z in (header(m), *m["lines"])], *([f] for f in dict.fromkeys(flags))]
-    return {"name": title, "text": f"\n{poeitem.SEP}\n".join("\n".join(s) for s in sections if any(s)), "unread": unread, "problem": None}
+    text = f"\n{poeitem.SEP}\n".join("\n".join(s) for s in sections if any(s))
+    return {"name": title, "text": text, "unread": unread, "problem": None} if text.count("\n") < poeitem.MAX_ROWS else {**broken, "name": title}
 
 
 def alike(a: dict | None, b: dict | None) -> bool:

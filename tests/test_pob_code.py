@@ -488,6 +488,19 @@ class Hostile(unittest.TestCase):
         gear, _ = pob_code.gear(code, code["item_sets"][0], BASES)
         self.assertEqual((gear["ring1"]["text"], bool(gear["ring2"]["text"])), (None, True))
 
+    def test_lines_the_game_never_writes(self):
+        """They are not taken over, on both ways an item can be in a code. And an item that is stored with them already can still be shown."""
+        game = "Item Class: Rings\nRarity: Rare\nLoop\nTopaz Ring\n--------\nItem Level: 5\n--------\n+7 to Dexterity\n"
+        for odd in (f"+{'9' * 400} to maximum Life", "+1 to " * 100, "x" * 600):
+            with self.subTest(odd=odd[:20]):
+                code = pob_code.read(pack(build(f'<Item id="1">{game}{odd}</Item><Item id="2">{game}</Item>', worn(Ring_1=1, Ring_2=2))))
+                gear, _ = pob_code.gear(code, code["item_sets"][0], BASES)
+                self.assertEqual((gear["ring1"]["text"], bool(gear["ring2"]["text"])), (None, True))
+                if len(odd) != 600:  # there it is cut off after 400 characters, as before
+                    self.assertEqual([z for m in poeitem.parse(first("+7 to Dexterity", odd)["text"])["mods"] for z in m["lines"]], ["+7 to Dexterity"])
+                self.assertEqual({k: v for k, v in poeitem.parse(game + odd).items() if k != "text"}, {k: v for k, v in poeitem.parse(game).items() if k != "text"})
+        self.assertIsNone(first(*["+7 to Dexterity"] * 300)["text"], "nor one with that many lines")
+
 
 class Links(unittest.TestCase):
     def test_only_the_list(self):
