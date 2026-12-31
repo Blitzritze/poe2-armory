@@ -172,6 +172,8 @@ Modern comes in seven accent colours:
 
 Switch under **Settings**. The browser and the overlay each remember their own theme.
 
+On a few holidays, Modern has effects behind the page, such as snow at Christmas or bats at Halloween. A switch in the settings turns them off.
+
 ## Quick start
 
 You need Windows (tested on Windows 11) and Path of Exile 2. Everything else is in the package. Two more things are optional, but make the app a lot better:
