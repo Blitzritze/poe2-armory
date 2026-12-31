@@ -28,7 +28,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent.parent
 APP = ROOT / "_app"
 NAME = "PoE 2 Armory"  # folder inside the package
-LEFT_OUT = ("tests/", ".github/", ".gitignore", ".gitattributes", "CONTRIBUTING.md", "Install.cmd", "docs/images/")  # nobody needs them for playing
+LEFT_OUT = ("tests/", ".github/", ".gitignore", ".gitattributes", "CONTRIBUTING.md", "CLAUDE.md", "ruff.toml", "Install.cmd", "docs/images/")  # nobody needs them for playing
 LOCALES = {"en-US", "en-GB", "de", "fr", "es", "es-419", "pt-BR", "ru", "th", "ko", "ja", "zh-TW", "zh-CN"}  # of Electron, the languages of the game
 UA = {"User-Agent": "PoE2-Armory-local/1.0 (private tool)"}
 sys.path.insert(0, str(APP))
