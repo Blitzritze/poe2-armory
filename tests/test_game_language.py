@@ -618,6 +618,11 @@ class Lines(unittest.TestCase):
         page = lambda i: "new ModsView(" + json.dumps({"normal": [{"Name": m[i], "str": t[i]} for m, t in ((("Gesunder", "Hale"), ("+(10—19) zu maximalem Leben", "+(10—19) to maximum Life")), (("des Fuchses", "of the Fox"), ("+(5—8) zu Geschick", "+(5—8) to Dexterity")))]}, ensure_ascii=False) + ");"  # noqa: E731
         self.assertEqual(gl.mod_names(page(0), page(1)), {"Hale": "Gesunder", "of the Fox": "des Fuchses"})
         self.assertEqual(gl.mod_names(*(f'new ModsView({json.dumps({"normal": [{"Name": n, "str": "x"}]})});' for n in ("- 여우", "of the Fox"))), {"of the Fox": "여우"})
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        elsewhere = mock.patch.object(gamedata, "DIR", Path(folder.name))  # otherwise it replaces the texts that the app has loaded for a German game
+        elsewhere.start()
+        self.addCleanup(elsewhere.stop)
         asked, pages = [], {"de/Boots": page(0), "us/Boots": page(1)}
         source = lambda url: asked.append(url) or pages[url.removeprefix(gl.DB_URL)]  # noqa: E731
         d = gl.Dictionary({**json.loads(json.dumps(DATA["dictionary"])), "code": "de", "pages": ["Boots"], "classes": {"Stiefel": "Boots"}})

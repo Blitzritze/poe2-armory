@@ -144,7 +144,7 @@ class Weapons(unittest.TestCase):
         small = {"nodes": nodes, "edges": [["start", "4"], ["4", "1"], ["1", "2"], ["2", "3"], ["x", "6"]], "classes": [], "version": "1.0.0"}
         (self.dir / "tree").mkdir()
         (self.dir / "tree" / "compact.json").write_text("{}", encoding="utf-8")
-        with mock.patch.object(T, "DIR", self.dir / "tree"), mock.patch.object(T, "compact", lambda: small), mock.patch.object(T, "_GRAPH", None), mock.patch.object(T, "_OWN", (None, {})), \
+        with mock.patch.object(T, "DIR", self.dir / "tree"), mock.patch.object(T, "compact", lambda load=True: small), mock.patch.object(T, "_GRAPH", None), mock.patch.object(T, "_OWN", (None, {})), \
                 mock.patch.object(T, "find_class", lambda text: ({"name": "Druid", "start": "start"}, {"id": "One", "name": "Oracle", "start": "x"})), mock.patch.object(server, "game_language") as words:
             words.stored.return_value = mock.Mock(passives={"Critical Overload": "Kritische Überlastung"})
             server.write_json(server.C.tree, {"current": {"nodes": {"4": "main"}, "attributes": {}}, "target": target, "targets": {}})
@@ -236,7 +236,7 @@ class Levels(unittest.TestCase):
         gamedata.load_supports(["Contagion", "Lightning Arrow"], pause=0)
         nodes = {"1": {"n": "Endless Blizzard", "t": "notable", "s": ["+1 to Level of all Cold Skills"]}, "2": {"n": "Dark Entries", "t": "notable", "s": ["+1 to Level of all Chaos Skills"]}, "3": {"n": "Cold Damage", "t": "normal", "s": ["12% increased Cold Damage"]}}
         yours: dict = {}
-        with mock.patch.object(server.tree, "compact", lambda: {"nodes": nodes, "classes": []}), mock.patch.object(server.tree, "read", lambda _: {"current": {"nodes": yours}}), \
+        with mock.patch.object(server.tree, "compact", lambda load=True: {"nodes": nodes, "classes": []}), mock.patch.object(server.tree, "read", lambda _: {"current": {"nodes": yours}}), \
                 mock.patch.object(server.tree, "DIR", self.dir):
             for there, tree, worn, levels in ((False, {"1": "main"}, {}, (10, 10)), (True, {}, {}, (10, 10)), (True, {"1": "main", "3": "main"}, {}, (11, 10)), (True, {"1": "set1", "2": "set2"}, {"weapon": "x", "weapon2": "y"}, (11, 10)),
                                               (True, {"2": "main"}, {"amulet": "Allocates Endless Blizzard (enchant)\n+2 to Level of all Cold Skills"}, (13, 11)),

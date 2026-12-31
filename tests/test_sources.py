@@ -475,7 +475,8 @@ class NewTree(unittest.TestCase):
 
     def look(self, *messages):
         answer = json.dumps([{"commit": {"message": m}} for m in messages]).encode()
-        with mock.patch.object(tree, "VERSION", "1.0.1"), mock.patch.object(server.network, "urlopen", lambda *a, **k: io.BytesIO(answer)):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(gamedata, "DIR", Path(folder)), mock.patch.object(tree, "VERSION", "1.0.1"), \
+                mock.patch.object(server.network, "urlopen", lambda *a, **k: io.BytesIO(answer)):
             return server.facts_tree()
 
     def test_versions(self):

@@ -275,6 +275,9 @@ class Answers(Demo):
             self.assertIn(x, e.exception.answer)
 
     def test_an_answer_with_a_place_of_its_own(self):
+        no_tree = mock.patch.object(server.tree, "compact", side_effect=OSError("no connection"))  # it would be loaded, 8 MB, and other tests would find it
+        no_tree.start()
+        self.addCleanup(no_tree.stop)
         self.not_saved("endgame.json", '{"points": [{"text": "Buy a ring", "why": "Cold is low"}]}', server.ai_endgame, ["Buy a ring (Cold is low)"])
         self.not_saved("search-strings.json", '{"name": "Rings", "string": "\\"ring\\"", "explanation": "Finds rings"}', lambda: server.ai_search("rings"), ["Rings", '"ring"', "Finds rings"])
         summary = json.dumps({"build_name": "Vines", "section": "## Build: Vines\n- Physical spells", "vendor_regex": "vine"})
@@ -495,7 +498,7 @@ class Background(Demo):
             for error in (PermissionError(13, "in use"), AttributeError("'list' object has no attribute 'get'")):
                 jobs = {n: mock.Mock(return_value=None, side_effect=error if n == broken else None) for n in ("monsters", *names)}
                 with self.subTest(broken=broken, error=error), mock.patch.multiple(server, **{n: jobs[n] for n in names}), \
-                        mock.patch.multiple(server.gamedata, monsters=jobs["monsters"], is_due=lambda patch: "no data yet"), \
+                        mock.patch.multiple(server.gamedata, monsters=jobs["monsters"], currencies=mock.Mock(), is_due=lambda patch: "no data yet"), \
                         mock.patch.object(server.time, "sleep", mock.Mock(side_effect=self.End)), self.assertRaises(self.End):
                     server.check_loop()
                 self.assertEqual({n: j.call_count for n, j in jobs.items()}, dict.fromkeys(jobs, 1), broken)
