@@ -5,6 +5,12 @@ What has changed for players, newest version first. The app shows this text befo
 <!-- For every version: ## 1.2.3 (2026-12-31), a short text if there is something to say, then any of
 ### Important, ### New, ### Changed, ### Fixed, ### Known issues with a list. Other headings are not shown. -->
 
+## 1.21.0 (2026-12-31)
+
+### New
+
+- **Holidays:** the modern design has effects behind the page on a few days of the year: fireworks at New Year, petals and eggs at Easter, bats and pumpkins at Halloween, filled boots for St Nicholas, and snow and lights at Christmas. They stop while another window is in front, such as the game, and **Effects on holidays** in the settings switches them off
+
 ## 1.20.1 (2026-12-31)
 
 ### Fixed
