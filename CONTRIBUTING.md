@@ -89,7 +89,15 @@ The app compares these with the sources and says in the **Settings** tab under *
    python server.py --base C:\path\to\test-folder --port 8790 --no-overlay --no-logger
    ```
 
-2. Run `python tools\languages.py`. It must end with "Everything is translated." Then run `python -m unittest discover tests` in the main folder.
+2. Run `python tools\languages.py`. It must end with "Everything is translated." Then, in the main folder:
+
+   ```
+   python -m pip install -r tests/requirements.txt
+   ruff check .
+   python -m unittest discover tests
+   ```
+
+   The first line is only needed once. Without it the tests with made-up input (`tests\test_properties.py`) are skipped.
 3. Look at your change in both designs and in the overlay (`http://127.0.0.1:8790/?overlay=1`).
 
 ## Commit messages
