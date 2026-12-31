@@ -551,7 +551,7 @@ If something is wrong, please [report it](../CONTRIBUTING.md#reporting-a-bug) wi
 
 Everything you set once is in the **Settings** tab: design and language, the AI, what the app takes from the game log, Path of Building 2, updates, patches and game data. What belongs to the overlay, such as its key and the quest tracker, is only there when you open the tab in the overlay. The palette icon in the browser and ⚙ in the overlay lead there as well.
 
-**Design:** **Modern** in seven colours, which is the default, or **Classic**. The browser and the overlay remember their design separately. On some holidays the modern design has effects behind the page: fireworks on 31 December and 1 January, snow from 24 to 26 December, and petals and eggs from Good Friday to Easter Monday. They stop while another window is in front, and **Effects on holidays** switches them off.
+**Design:** **Modern** in seven colours, which is the default, or **Classic**. The browser and the overlay remember their design separately. On some holidays the modern design has effects behind the page: fireworks on 31 December and 1 January, petals and eggs from Good Friday to Easter Monday, bats and pumpkins on 31 October, filled boots for St Nicholas on 6 December, and snow from 24 to 26 December. They stop while another window is in front, and **Effects on holidays** switches them off.
 
 The app speaks English, German, French, Spanish, Portuguese (Brazil), Russian, Korean, Japanese, Traditional Chinese, Thai and Turkish. All of them except English and German were translated by an AI and not proofread yet. The app says so below the languages, and **Report a mistake** opens a new issue on GitHub.
 

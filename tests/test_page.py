@@ -2501,15 +2501,16 @@ class Holidays(Page):
 
     def test_the_days(self):
         days = {"2027-12-23": None, "2027-12-24": "christmas", "2027-12-26": "christmas", "2027-12-27": None, "2027-12-30": None, "2027-12-31": "newyear", "2028-01-01": "newyear", "2028-01-02": None,
-                "2027-03-25": None, "2027-03-26": "easter", "2027-03-29": "easter", "2027-03-30": None, "2028-04-17": "easter"}
+                "2027-03-25": None, "2027-03-26": "easter", "2027-03-29": "easter", "2027-03-30": None, "2028-04-17": "easter",
+                "2027-10-30": None, "2027-10-31": "halloween", "2027-11-01": None, "2027-12-05": None, "2027-12-06": "nicholas", "2027-12-07": None}
         shown = self.run_page("holidays.js", [], self.PAGE + "const [y, m, d] = given.day.split('-').map(Number), { holidayOn } = start(); return [0, 23].map(h => holidayOn(new Date(y, m - 1, d, h, 59))?.id ?? null);", *({"day": d} for d in days))
         self.assertEqual(shown, [[x, x] for x in days.values()])
 
     def test_every_effect_can_be_drawn_for_a_long_time(self):
         """Ten minutes: nothing without a place, and it does not get more and more."""
         shown = self.run_page("holidays.js", [], self.PAGE + """start(); tick(600); const first = drawn.calls; tick(17000); const before = drawn.calls; tick(600);
-            return [html.dataset.holiday, first > 0, drawn.bad, drawn.calls - before < first * 3];""", *({"search": f"?holiday={x}"} for x in ("newyear", "christmas", "easter")))
-        self.assertEqual(shown, [[x, True, 0, True] for x in ("newyear", "christmas", "easter")])
+            return [html.dataset.holiday, first > 0, drawn.bad, drawn.calls - before < first * 3];""", *({"search": f"?holiday={x}"} for x in ("newyear", "christmas", "easter", "halloween", "nicholas")))
+        self.assertEqual(shown, [[x, True, 0, True] for x in ("newyear", "christmas", "easter", "halloween", "nicholas")])
 
     def test_only_while_the_app_is_in_front(self):
         """On top of the game it must not cost anything."""
