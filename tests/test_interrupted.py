@@ -275,7 +275,7 @@ class Answers(Demo):
             self.assertIn(x, e.exception.answer)
 
     def test_an_answer_with_a_place_of_its_own(self):
-        no_tree = mock.patch.object(server.tree, "compact", side_effect=OSError("no connection"))  # it would be loaded, 8 MB, and other tests would find it
+        no_tree = mock.patch.multiple(server.tree, compact=mock.Mock(side_effect=OSError("no connection")), there=lambda: False)  # it would be loaded, 8 MB, and other tests would find it
         no_tree.start()
         self.addCleanup(no_tree.stop)
         self.not_saved("endgame.json", '{"points": [{"text": "Buy a ring", "why": "Cold is low"}]}', server.ai_endgame, ["Buy a ring (Cold is low)"])
