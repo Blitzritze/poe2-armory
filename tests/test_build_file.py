@@ -242,6 +242,18 @@ class Passives(Case):
                 status["current"]["nodes"] = dict.fromkeys(mine, "main")
                 self.assertEqual(tree.overview(status, "Druid / Oracle")["next_point"], point, mine)
 
+    def test_for_both_weapon_sets_in_every_part(self):
+        """A passive that both sets have in each part of the guide was one of set 2 in the final tree, because the ranges of the two sets lay between each other."""
+        both = lambda *spans: [{"id": "id3", "weapon_set": n, "level_interval": list(s)} for s in spans for n in (1, 2)]  # noqa: E731
+        self.assertEqual(build_file.merge([[0, 30, "set1"], [0, 30, "set2"], [31, 100, "set1"], [31, 100, "set2"]]), [[0, 100, "set1"], [0, 100, "set2"]])
+        self.assertEqual(build_file.merge([[0, 30, "set1"], [20, 50, "set2"], [32, 40, "set1"], [41, 100, "set1"]]), [[0, 30, "set1"], [20, 50, "set2"], [32, 100, "set1"]])
+        for entries, kind, ranges in ((both((0, 30), (31, 100)), "main", {}),
+                                      (both((20, 100)), "main", {"3": [[20, 100, "set1"], [20, 100, "set2"]]}),
+                                      ([*both((0, 30)), {"id": "id3", "weapon_set": 1, "level_interval": [31, 100]}], "set1", {"3": [[0, 100, "set1"], [0, 30, "set2"]]})):
+            t = self.passives("id2", *entries)
+            self.assertEqual((t["nodes"]["3"], t["levels"]), (kind, ranges), entries)
+            self.assertEqual(tree.at_level(t, 100)[0]["3"], kind, "the same as at the last level")
+
     def test_not_part_of_the_tree(self):
         """Rewards of quests and notables from an amulet cost no points."""
         t = self.passives("id2", "id3", "id5", "id4", "QuestFlagRewardPassiveTattoo1_", "DeliriumAnoint_Dominion")

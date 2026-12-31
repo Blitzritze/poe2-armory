@@ -84,14 +84,22 @@ def attribute(text: str) -> str | None:
 
 
 def merge(stages: list[list]) -> list[list]:
-    """[[from, to, weapon set]], ranges that follow each other without a gap become one."""
-    out: list[list] = []
+    """[[from, to, weapon set]], ranges of the same set that follow each other without a gap become one."""
+    out, last = [], {}
     for a, b, kind in sorted(stages):
-        if out and out[-1][2] == kind and a <= out[-1][1] + 1:
-            out[-1][1] = max(b, out[-1][1])
+        if kind in last and a <= last[kind][1] + 1:
+            last[kind][1] = max(b, last[kind][1])
         else:
-            out.append([a, b, kind])
+            last[kind] = [a, b, kind]
+            out.append(last[kind])
     return out
+
+
+def in_the_end(stages: list[list]) -> str:
+    """The weapon set at the last level. In both sets at once is the same as a main point."""
+    end = max(b for _, b, _ in stages)
+    kinds = {kind for _, b, kind in stages if b == end}
+    return kinds.pop() if len(kinds) == 1 else "main"
 
 
 def class_of(d: dict, own: dict | None) -> tuple[dict | None, dict | None]:
@@ -153,9 +161,8 @@ def passives(d: dict, class_: dict | None, asc: dict | None) -> dict | None:
             notes[k] = note
     ranges, nodes = {}, {}
     for k, s in stages.items():
-        kinds = {kind for _, _, kind in s}
         s = merge(s)
-        nodes[k] = s[-1][2] if len(kinds) == 1 or any(a > 0 for a, _, _ in s) else "main"  # in both sets at once: the same as a main point
+        nodes[k] = in_the_end(s)
         if any(a > 1 or b < 100 for a, b, _ in s):
             ranges[k] = s
     loose = set(nodes) - tree.connected_nodes(set(nodes), class_["start"], asc["start"] if asc else None) if class_ else set()
@@ -393,7 +400,7 @@ def combine(parts: list[tuple[int, dict]], level: int) -> dict:
         attributes = {**attributes, **t["attributes"]} if a <= level else {**t["attributes"], **attributes}  # what applies now goes first
     stages = {k: merge(s) for k, s in stages.items() if s}
     if stages:
-        out["tree"] = {"nodes": {k: s[-1][2] for k, s in stages.items()}, "levels": {k: s for k, s in stages.items() if s != [[0, 100, s[0][2]]]}, "steps": steps, "notes": notes,
+        out["tree"] = {"nodes": {k: in_the_end(s) for k, s in stages.items()}, "levels": {k: s for k, s in stages.items() if s != [[0, 100, s[0][2]]]}, "steps": steps, "notes": notes,
                        "attributes": attributes}
     return out
 
