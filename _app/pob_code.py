@@ -64,7 +64,7 @@ def fetch(link: str) -> str:
             raw = r.read(MAX_CODE + 1)
     except (OSError, http.client.HTTPException) as e:
         translation.report(f"The link could not be opened: {e}")
-        raise RuntimeError(why_not(e, site))
+        raise RuntimeError(why_not(e, site)) from e
     if len(raw) > MAX_CODE:
         raise RuntimeError("This build is too large.")
     text = raw.decode("utf-8", "replace").strip()
@@ -99,15 +99,15 @@ def unpack(text: str) -> str:
     try:
         t = t[:-1] if len(t) % 4 == 1 else t  # cut off: zlib notices that something is missing
         packed = base64.b64decode(t + "=" * (-len(t) % 4))
-    except binascii.Error:
-        raise RuntimeError("This is not an export code of Path of Building 2.")
+    except binascii.Error as e:
+        raise RuntimeError("This is not an export code of Path of Building 2.") from e
     if len(packed) < 2 or packed[0] & 15 != 8 or (packed[0] * 256 + packed[1]) % 31:  # the first two bytes of everything zlib has packed
         raise RuntimeError("This is not an export code of Path of Building 2.")
     d = zlib.decompressobj()
     try:
         out = d.decompress(packed, MAX_XML + 1)
-    except zlib.error:
-        raise RuntimeError("The code is damaged or not complete. Please copy it again.")
+    except zlib.error as e:
+        raise RuntimeError("The code is damaged or not complete. Please copy it again.") from e
     if len(out) > MAX_XML:
         raise RuntimeError("This build is too large.")
     if not d.eof:
@@ -155,8 +155,8 @@ def read_xml(text: str) -> Node:
     p.StartDoctypeDeclHandler = p.EntityDeclHandler = refuse
     try:
         p.Parse(re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", text).encode("utf-8", "replace"), True)
-    except expat.ExpatError:
-        raise RuntimeError("The content of the code is damaged, it cannot be read.")
+    except expat.ExpatError as e:
+        raise RuntimeError("The content of the code is damaged, it cannot be read.") from e
     root = top.children[0]
     if root.tag == "PathOfBuilding":
         raise RuntimeError("This build is for the first Path of Exile.")

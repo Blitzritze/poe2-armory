@@ -294,9 +294,9 @@ def _alone(base: Path, patience: float = 120):
                     import fcntl
                     fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
                 break
-            except OSError:
+            except OSError as e:
                 if time.monotonic() > end:
-                    raise RuntimeError("Another Armory is changing the files of the app right now.")
+                    raise RuntimeError("Another Armory is changing the files of the app right now.") from e
                 time.sleep(.2)
         yield
 

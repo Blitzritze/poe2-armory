@@ -25,7 +25,7 @@ import time
 from pathlib import Path
 
 import compare
-from scenario import HERE, TABS, Overlay, Run, sync_playwright
+from scenario import HERE, Overlay, Run, sync_playwright
 
 sys.path.insert(0, str(HERE.parent.parent / "_app"))
 import game_language  # noqa: E402

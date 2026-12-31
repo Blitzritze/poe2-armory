@@ -586,7 +586,7 @@ class Run:
         self.tab("Stash")()
         first = "main section button"
         names = [x for x in self.page.locator(first).locator("visible=true").all_inner_texts() if x.strip()]
-        for i, n in enumerate(names[:-1]):
+        for i, _n in enumerate(names[:-1]):
             self.step(f"stash: tab {i + 1}", lambda i=i: self.page.locator(first).locator("visible=true").nth(i).click(), looks=True)
             for j in range(4):  # groups with a second row of tabs
                 more = self.page.locator(first).locator("visible=true")

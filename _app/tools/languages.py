@@ -67,7 +67,7 @@ def server_texts() -> dict[str, str]:
                 for x in n.values:
                     add(x)
             elif (t := pattern(n)) and re.search(r"[^\W\d_]{2}", t) and not INTERNAL.fullmatch(t) and t.strip() not in COMPOSED:
-                out.setdefault(t.strip().replace(CONTEXT, "|"), f"{file}:{n.lineno}")
+                out.setdefault(t.strip().replace(CONTEXT, "|"), f"{file}:{n.lineno}")  # noqa: B023 - only called in this turn of the loop
 
         def walk(n: ast.AST, fn: str) -> None:
             fn = n.name if isinstance(n, ast.FunctionDef) else fn
@@ -89,7 +89,7 @@ def server_texts() -> dict[str, str]:
                 column = CONSTANTS[n.targets[0].id]
                 for x in [n.value] if column is None else [row.elts[column] for row in n.value.elts]:
                     add(x)
-            elif isinstance(n, ast.Return) and n.value and (file == "trouble.py" or fn in SENTENCES):
+            elif isinstance(n, ast.Return) and n.value and (file == "trouble.py" or fn in SENTENCES):  # noqa: B023 - only called in this turn of the loop
                 add(n.value)
             elif isinstance(n, ast.Dict):
                 for k, v in zip(n.keys, n.values):

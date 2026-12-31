@@ -78,8 +78,8 @@ def main() -> None:
             item, char = poeitem.parse(text), server.read_char()
 
             def ask() -> dict:
-                comparison = poeitem.compare(item, equip, char)
-                server.pob_for(item, text, comparison, equip, asked)
+                comparison = poeitem.compare(item, equip, char)  # noqa: B023 - only called in this turn of the loop
+                server.pob_for(item, text, comparison, equip, asked)  # noqa: B023 - only called in this turn of the loop
                 return {va["slot"]: va["pob"] for va in comparison.get("variants", []) if va.get("pob")}
             if found := finished(ask, lambda r: any(p.get("pending") for p in r.values())):
                 out["items"][item["name"]] = found

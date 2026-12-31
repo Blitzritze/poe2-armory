@@ -1941,7 +1941,7 @@ def read_gear_blocks(file: Path | None = None):
 def read_gear(file: Path | None = None) -> tuple[dict, dict]:
     blocks, _ = read_gear_blocks(file)
     equip, raw = {}, {}
-    for header, slot, lines in blocks:
+    for _header, slot, lines in blocks:
         text = "\n".join(lines).strip()
         raw[slot] = text
         equip[slot] = poeitem.parse(text)
@@ -4666,7 +4666,7 @@ def read_build_files(chosen: list[dict]) -> list[dict]:
         try:
             raw.append((name, build_file.load(text), c))
         except RuntimeError as e:
-            raise RuntimeError(f"{name}: {e}")
+            raise RuntimeError(f"{name}: {e}") from e
     tree.node_ids()  # in the setup of the first character the tree is not there yet: this loads it
     gems, bases = gamedata.names([i for _, d, _ in raw for i in build_file.gem_ids(d)])
     own_class, own_asc = tree.find_class(read_char().get("class", ""))
@@ -5520,7 +5520,7 @@ def pob_wanted() -> dict:
         rows = [{**{k: m[k] for k in ("kind", "name", "groups", "text")}, "have": mine.get((tuple(m["groups"]), gamedata._template(m["text"])), ""), "taken": bool(taken & set(m["groups"])), "effect": effect, "search": search_builder.template(m["text"])}
                 for m, x in zip(mods, after) if not x.get("unknown") and (effect := pob_effect(before, x, n))]
         found = wanted.slot(rows, own, choices)
-        on_top = functools.cache(lambda k: pob_added(slot, found["rows"][k], asked, known))  # the same modifier is often the first one for several choices
+        on_top = functools.cache(lambda k: pob_added(slot, found["rows"][k], asked, known))  # noqa: B023 - only called in the next line. The same modifier is often the first one for several choices
         first = {c: wanted.missing_most(found["rows"], c, on_top) for c in choices}
         if not all(done for _, done in first.values()):
             out["pending"] += sum(not done for _, done in first.values())

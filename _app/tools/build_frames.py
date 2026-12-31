@@ -191,7 +191,7 @@ def stash(tab: dict) -> None:
         f.glow_at(np.clip(1 - f.y / h * 2.6, 0, 1) ** 2 * .9, (16, 18, 36))
     elif motif in ("veins", "ritual"):
         m = np.zeros_like(f.height)
-        for i in range(13 if motif == "veins" else 18):
+        for _i in range(13 if motif == "veins" else 18):
             s = f.rng.integers(4)
             x, y = [(f.rng.uniform(0, b), 14), (f.rng.uniform(0, b), h - 14), (14, f.rng.uniform(0, h)), (b - 14, f.rng.uniform(0, h))][s]
             m = np.maximum(m, f.crack(x, y, np.arctan2(cy - y, cx - x) + f.rng.normal(0, .5), f.rng.uniform(90, 240), 1.6, 3))

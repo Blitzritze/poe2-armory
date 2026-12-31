@@ -812,7 +812,7 @@ def _names(missing, source=None) -> dict:
         except UNREADABLE as e:
             if not gems:
                 translation.report(f"The names of the gems could not be loaded: {e}")
-                raise RuntimeError(f"The names of the gems could not be loaded: {trouble.text(e, 'GitHub')}")
+                raise RuntimeError(f"The names of the gems could not be loaded: {trouble.text(e, 'GitHub')}") from e
             return d
         everything = {i: {**x, "name": x["name"].removesuffix(": {0}")} for i, x in everything.items() if x.get("name") and not x["name"].startswith("[DNT")}  # “Spectre: {0}”
         items = {i: x for i, x in everything.items() if re.match(r"Metadata/Items/(?:Armours|Weapons|Wands|Staves|Amulets?|Rings?|Belts?|Flasks|Charms|Quivers|Jewels)\b", i)}
@@ -1093,12 +1093,12 @@ def affected(changes: list[dict], items: list[tuple[str, dict]]) -> list[dict]:
         def has(a: dict) -> bool:
             texts = [re.sub(r" \(from item level \d+\)$", "", z) for z in a["old"].split("; ")]  # many have the same name, so the text decides
             if a["part"] == "normal":  # a wording that is not in the data: the name is enough if only one modifier has it
-                own = {t for _, n, t in affixes if n == a["name"]}
-                same = {(e[1], tuple(e[3])): _template(e[4]) for e in (data().get("pages") or {}).get(page, {}).get("normal") or [] if e[0] == a["name"]}
+                own = {t for _, n, t in affixes if n == a["name"]}  # noqa: B023 - only called in this turn of the loop
+                same = {(e[1], tuple(e[3])): _template(e[4]) for e in (data().get("pages") or {}).get(page, {}).get("normal") or [] if e[0] == a["name"]}  # noqa: B023 - only called in this turn of the loop
                 return bool(own & set(map(_template, texts))) or bool(own) and len(same) < 2 and not own & set(same.values())
             if a["part"] in ("corrupted", "upgraded"):  # only the values say which of the two it is
-                return any(all(any(_in_range(part, z) for z in lines) for part in t.split(" / ")) for t in texts)
-            return any(t in map(_template, texts) and (n == a["name"] or a["part"] == "bloodmark" and kind == "suffix") for kind, n, t in affixes)
+                return any(all(any(_in_range(part, z) for z in lines) for part in t.split(" / ")) for t in texts)  # noqa: B023 - only called in this turn of the loop
+            return any(t in map(_template, texts) and (n == a["name"] or a["part"] == "bloodmark" and kind == "suffix") for kind, n, t in affixes)  # noqa: B023 - only called in this turn of the loop
         for a in changes:
             if page in a["pages"] and a["part"] not in ("essence", "perfect", "sockets") and a["kind"] != "new" and has(a):
                 out.append({"place": place, "item": it["name"], "page": page, "mod": a["name"], "old": a["old"], "new": a["new"]})

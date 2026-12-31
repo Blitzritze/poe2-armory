@@ -1278,13 +1278,13 @@ server.handle_request()
             real(a, b)
         real, package = updates._put, self.package(self.NEW)
         with mock.patch.object(updates, "_put", put):
-            for held in ({"server.py", "README.md"}, {"server.py"}):
+            for held in ({"server.py", "README.md"}, {"server.py"}):  # noqa: B007 - put() above uses it
                 self.assertRegex(self.click(package), self.NO_FILE)
                 self.assertNotEqual(self.content(), self.before)
             held = set()
             updates.repair(self.base)
             self.assertEqual(self.content(), self.before, "the next start")
-            for held in ({"server.py", "README.md"}, {"README.md"}):
+            for held in ({"server.py", "README.md"}, {"README.md"}):  # noqa: B007 - put() above uses it
                 self.assertRegex(self.click(package), self.NO_FILE)
             held = set()
             self.assertIsNone(self.click(package, mock.Mock()))

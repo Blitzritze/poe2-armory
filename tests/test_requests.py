@@ -139,7 +139,7 @@ class QuestionsInLine(unittest.TestCase):
             self.assertEqual((sorted(asked[4:]), server.STATUS["ai_active"]), (["4", "5"], 0))
             self.assertEqual(self.ask("/api/ai/answer?id=unknown"), (500, {"error": "The app was restarted in the meantime. Please ask again."}))
             self.assertEqual(self.ask("/api/ai/question", {"question": "0"}), (200, {"answer": "about 0"}), "without the line as before")
-            with mock.patch.object(server.time, "monotonic", lambda now=time.monotonic(): now + 1000):
+            with mock.patch.object(server.time, "monotonic", lambda now=time.monotonic(): now + 1000):  # noqa: B008 - meant that way: the time before it is replaced
                 self.ask("/api/ai/question", {"question": "0"}, **{"X-In-Line": "1"})
             self.assertEqual(len(server.AI_LINE.jobs), 1, "answers nobody has asked for are not kept for ever, they are in the history")
 

@@ -3,6 +3,7 @@
 pob-codes.json has codes of characters that do not exist. Path of Building 2 itself made them, “expected” is what it calculates for each item."""
 import base64
 import contextlib
+import io
 import json
 import re
 import shutil
@@ -21,7 +22,9 @@ import gamedata  # noqa: E402
 import pob_code  # noqa: E402
 import poeitem  # noqa: E402
 import server  # noqa: E402
+import translation  # noqa: E402
 import tree  # noqa: E402
+import trouble  # noqa: E402
 import updates  # noqa: E402
 
 DATA = json.loads((ROOT / "tests/pob-codes.json").read_text(encoding="utf-8"))
@@ -69,6 +72,22 @@ def lines(item: dict) -> list[str]:
 
 def numbers(text: str) -> list[float]:
     return [float(x) for x in re.findall(r"\d+(?:\.\d+)?", text.replace("-", " "))]
+
+
+class Reasons(unittest.TestCase):
+    def test_what_zlib_says_is_only_kept(self):
+        """The error remembers its reason. The player and the log have the same sentence as before."""
+        code, recent = pack(build()), []
+        text = "The code is damaged or not complete. Please copy it again."
+        with mock.patch.object(translation, "RECENT", recent), contextlib.redirect_stdout(io.StringIO()) as out:
+            try:
+                pob_code.unpack(code[:40] + "AAAA" + code[44:])
+            except RuntimeError as e:
+                self.assertIsInstance(e.__cause__, zlib.error)
+                self.assertEqual(trouble.text(e), text)
+                translation.problem(e, "/api/import")
+        self.assertRegex(recent[0], rf"^[-\d]+ [:\d]+  /api/import: RuntimeError: {re.escape(text)} in pob_code\.py:\d+ \(unpack\)$")
+        self.assertEqual((len(recent), out.getvalue()), (1, recent[0] + "\n"))
 
 
 class Reading(unittest.TestCase):
@@ -747,7 +766,7 @@ class TakingOver(unittest.TestCase):
         """The same two rings in the other order: the texts of the game stay, and nothing has been taken off."""
         code = pob_code.unpack(CODES["Briarwen"])
         a, b = (re.search(rf'<Slot [^>]*itemId="(\d+)"[^>]*name="Ring {n}"', code)[1] for n in (1, 2))
-        for x, y, n in ((a, b, 1), (b, a, 2)):
+        for _x, y, n in ((a, b, 1), (b, a, 2)):
             code = re.sub(rf'(<Slot [^>]*itemId=")\d+("[^>]*name="Ring {n}")', rf"\g<1>{y}\2", code)
         own = server.read_gear()[1]
         server.import_pob_code({"code": pack(code), "parts": {"slots": ["ring1", "ring2"]}})

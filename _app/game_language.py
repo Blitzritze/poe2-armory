@@ -810,11 +810,11 @@ class Patterns:
             rest = iter(order or range(len(mine)))
 
             def put(m: re.Match) -> str:
-                i = next(rest)
+                i = next(rest)  # noqa: B023 - only called in this turn of the loop
                 direction = _DIRECTION.match(m.string, m.end())
-                word = not m[1] and (own[i] and (mine[i][0] == "-" or direction) or own[i] is None and mine[i][0] == "+" and direction)
-                add = "+" if mine[i][0].isdigit() and _ADDITION.match(m.string, m.end()) else ""
-                return mine[i][1:] if word else _signed(m[1] or add, mine[i])
+                word = not m[1] and (own[i] and (mine[i][0] == "-" or direction) or own[i] is None and mine[i][0] == "+" and direction)  # noqa: B023 - only called in this turn of the loop
+                add = "+" if mine[i][0].isdigit() and _ADDITION.match(m.string, m.end()) else ""  # noqa: B023 - only called in this turn of the loop
+                return mine[i][1:] if word else _signed(m[1] or add, mine[i])  # noqa: B023 - only called in this turn of the loop
             text = re.sub(r"([+-]?)#", put, target)
             if key in self.loose:
                 text = re.sub(r"(?<![\d.])((?!1 )[\d.]+) (Second|Charge)\b", r"\1 \2s", text)
@@ -1104,7 +1104,7 @@ class Dictionary:
             if len(numbers) != places:
                 continue
             rest = iter(numbers)
-            filled = _OPEN.sub(lambda m: next(rest), line)
+            filled = _OPEN.sub(lambda m: next(rest), line)  # noqa: B023 - only called in this turn of the loop
             if (out := self.shown(filled)) != filled:
                 for n in numbers:
                     out = re.sub(rf"(?<![\d.,]){re.escape(n)}(?![.,]?\d)", "x", out, count=1)

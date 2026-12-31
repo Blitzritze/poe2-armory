@@ -3,7 +3,6 @@
 it is not a verdict."""
 from __future__ import annotations
 
-import poeitem
 
 PARTS = {"dps_phys", "dps_ele", "dps_chaos"}  # already in the total
 WEAPON = {"dps", "aps", "crit_weapon", "reload"}

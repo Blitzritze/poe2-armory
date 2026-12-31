@@ -108,12 +108,12 @@ Fill in the state and one sentence of evidence, and push the table after every s
 
 | Step | State | Result |
 |---|---|---|
-| Set up, first run of all tests | | |
-| 1. `Equip.test_gear_and_keep_mode` | | |
-| 1. `test_only_with_the_token` | | |
-| 1. Every file by itself | | |
-| 2. B023, one line for each real mistake | | |
-| 2. The other rules | | |
+| Set up, first run of all tests | done | Python 3.13: 1712 passed, 18 skipped (they need Path of Building 2), none failed |
+| 1. `Equip.test_gear_and_keep_mode` | done | A real dependency: with a slot in `_gear_done` before, it failed. Now it passes, and what was there is still there afterwards |
+| 1. `test_only_with_the_token` | done | The suspicion was right. On Linux the connection was cut in 29 of 300 requests with 2 bytes and in 300 of 300 with 60,000, but the answer still arrived. Since the fix in 0 of 300. Not tried on Windows. A refused request of more than 64 KB is still cut |
+| 1. Every file by itself | done | All 45 files, without network. Two tests in `test_skill_weapons` failed: they needed a tree that `test_interrupted` had loaded from the network. Fixed, and also two tests that wrote into `_app/game-data` |
+| 2. B023, one line for each real mistake | done | No real mistake. All 21 are functions that are only called in the same turn of the loop |
+| 2. The other rules | done | 10 `from e`, 4 imports nobody used, 4 names with a `_`. Two of B007 and the one of B008 are false alarms: `held` is used by a function above the loop, and the time is meant to be read only once |
 | 3. Items | | |
 | 3. Export codes | | |
 | 3. Build files | | |

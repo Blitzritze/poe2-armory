@@ -463,14 +463,14 @@ def _claude(prompt: str, system: str, image: Path | None, timeout: int, folder: 
     try:
         r = subprocess.run(cmd, input=prompt, capture_output=True, text=True, encoding="utf-8", errors="replace",
                            timeout=timeout, cwd=str(folder), env=ai_accounts.environment(), creationflags=NO_WINDOW)
-    except FileNotFoundError:
-        raise AiError("Claude Code is not installed on this PC. You can choose another provider in the settings under “AI”.")
-    except subprocess.TimeoutExpired:
-        raise AiError(f"Claude did not answer within {timeout} s.")
+    except FileNotFoundError as e:
+        raise AiError("Claude Code is not installed on this PC. You can choose another provider in the settings under “AI”.") from e
+    except subprocess.TimeoutExpired as e:
+        raise AiError(f"Claude did not answer within {timeout} s.") from e
     try:
         j = json.loads(r.stdout)
-    except json.JSONDecodeError:
-        raise AiError((r.stderr.strip() or r.stdout.strip() or "no output")[:600])
+    except json.JSONDecodeError as e:
+        raise AiError((r.stderr.strip() or r.stdout.strip() or "no output")[:600]) from e
     if isinstance(j, list):  # with “verbose” switched on in Claude Code it prints every step, and the result is the last one
         j = next((x for x in reversed(j) if isinstance(x, dict) and x.get("type") == "result"), None)
     j = j if isinstance(j, dict) else {}
